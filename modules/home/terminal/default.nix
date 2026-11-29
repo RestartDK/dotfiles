@@ -12,13 +12,18 @@ let
   # The 26.05 pin trails upstream by a minor release.
   ghostty =
     dotfilesInputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghostty;
+  herdrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr;
   tuicrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.tuicr;
 in
 {
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       (lib.mkIf cfg.groups.terminalTools {
-        home.packages = [ tuicrPackage ];
+        # On macOS the Herdr app brings its own herdr; elsewhere install the CLI.
+        home.packages = [
+          tuicrPackage
+        ]
+        ++ lib.optional (!pkgs.stdenv.hostPlatform.isDarwin) herdrPackage;
         programs.btop = {
           enable = true;
           # Stylix owns the theme wherever the palette drives the host.
