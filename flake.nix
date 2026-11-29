@@ -264,9 +264,6 @@
           default = traitor;
         }
         // nixpkgs.lib.optionalAttrs (system == linuxSystem) {
-          dstack = pkgs.callPackage ./packages/dstack/package.nix {
-            pi = self.packages.${system}.pi;
-          };
           hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
         }
       );
@@ -364,24 +361,10 @@
                   (pkgsFor system).bash
                   (pkgsFor system).coreutils
                   (pkgsFor system).jq
-                  (pkgsFor system).python3
                 ];
               }
               ''
-                SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} AGENTS_DIR=${./config/agents/agents} NATIVE_AGENTS_TEST=${./tests/native-agents.py} bash ${./tests/skills.sh}
-                touch $out
-              '';
-          watch-pr =
-            (pkgsFor system).runCommand "watch-pr-tests"
-              {
-                nativeBuildInputs = [
-                  (pkgsFor system).bash
-                  (pkgsFor system).coreutils
-                  (pkgsFor system).jq
-                ];
-              }
-              ''
-                WATCH_PR_BIN=${./config/agents/skills/dstack/dstack-mode/scripts/watch-pr} bash ${./tests/watch-pr.sh}
+                SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} bash ${./tests/skills.sh}
                 touch $out
               '';
           pi-todos =
@@ -473,7 +456,6 @@
             ) (inputs.deploy-rs.lib.${linuxSystem}.deployChecks (self.deploy // { nodes.${nodeName} = node; }))
           ) self.deploy.nodes
           // {
-            dstack = self.packages.${system}.dstack;
             srv-nana-policy = import ./tests/srv-nana/policy.nix {
               pkgs = pkgsFor system;
               inherit self;

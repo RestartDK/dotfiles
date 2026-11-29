@@ -143,7 +143,6 @@ pkgs.runCommand "personal-secrets-tests"
     ];
     MODELS_FILE = nativeHome.home.file.".pi/agent/models.json".source;
     BASE_MODELS = ../config/pi/agent/models.json;
-    MODEL_POLICY = ../config/agents/model-profiles/personal.json;
     SECRET_PATH = nativeHost.config.services.onepassword-secrets.secretPaths.openrouterApiKey;
     OPENCODE_SECRET_PATH = nativeHost.config.services.onepassword-secrets.secretPaths.opencodeApiKey;
   }

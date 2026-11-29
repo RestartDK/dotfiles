@@ -10,4 +10,4 @@ For old sessions without a native snapshot, the extension reads array-shaped `*T
 
 Every model context request receives one hidden, request-local reference reconstructed from the active branch. It includes the title, every stable id and literal status, all notes, and blocked or skipped reasons, regardless of visibility. A clear produces `No active saved todos.` The reference is not saved to the session and does not start a turn or authorize work. Current user instructions win, and saved `done` status is not proof. Automatic continuation is not part of this extension.
 
-Dstack uses the tool as its single todo source when available. Generic codemode storage remains for other task state. A fresh Pi session or `/reload` discovers the extension. No host rebuild or planning-mode tool restrictions are required.
+Generic codemode storage remains for other task state. A fresh Pi session or `/reload` discovers the extension. No host rebuild or planning-mode tool restrictions are required.
