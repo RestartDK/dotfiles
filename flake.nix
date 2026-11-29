@@ -44,6 +44,14 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Rex terminal multiplexer: prebuilt CLI plus its home-manager module.
+    # Preview channel to match the Rex Beta app; the app itself is installed
+    # by hand because Rex ships no cask and the flake only packages the CLI.
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     private = {
       url = "github:RestartDK/dotfiles-private";
       flake = false;
@@ -253,6 +261,7 @@
           inherit fleet traitor;
           repo-exec = pkgs.callPackage ./packages/repo-exec { };
           agent-desktop = pkgs.callPackage ./packages/agent-desktop { };
+          dokploy = pkgs.callPackage ./packages/dokploy/package.nix { };
           ha-devices = mkHaDevicesPackage pkgs;
           deploy-rs = inputs.deploy-rs.packages.${system}.default;
           home-manager = inputs.home-manager.packages.${system}.default;
@@ -260,13 +269,9 @@
           opnix = inputs.opnix.packages.${system}.default;
           pi = inputs.llm-agents.packages.${system}.pi;
           pi-package-updater = piPackageUpdater;
-          herdr = inputs.llm-agents.packages.${system}.herdr;
           default = traitor;
         }
         // nixpkgs.lib.optionalAttrs (system == linuxSystem) {
-          dstack = pkgs.callPackage ./packages/dstack/package.nix {
-            pi = self.packages.${system}.pi;
-          };
           hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
         }
       );
@@ -364,34 +369,10 @@
                   (pkgsFor system).bash
                   (pkgsFor system).coreutils
                   (pkgsFor system).jq
-                  (pkgsFor system).python3
                 ];
               }
               ''
-                SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} AGENTS_DIR=${./config/agents/agents} NATIVE_AGENTS_TEST=${./tests/native-agents.py} bash ${./tests/skills.sh}
-                touch $out
-              '';
-          watch-pr =
-            (pkgsFor system).runCommand "watch-pr-tests"
-              {
-                nativeBuildInputs = [
-                  (pkgsFor system).bash
-                  (pkgsFor system).coreutils
-                  (pkgsFor system).jq
-                ];
-              }
-              ''
-                WATCH_PR_BIN=${./config/agents/skills/dstack/dstack-mode/scripts/watch-pr} bash ${./tests/watch-pr.sh}
-                touch $out
-              '';
-          pi-todos =
-            (pkgsFor system).runCommand "pi-todos-tests"
-              {
-                nativeBuildInputs = [ (pkgsFor system).bun ];
-              }
-              ''
-                export HOME=$TMPDIR
-                bun test ${./config/pi/agent/extensions/pi-todos}
+                SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} bash ${./tests/skills.sh}
                 touch $out
               '';
           pi-vim =
@@ -473,7 +454,6 @@
             ) (inputs.deploy-rs.lib.${linuxSystem}.deployChecks (self.deploy // { nodes.${nodeName} = node; }))
           ) self.deploy.nodes
           // {
-            dstack = self.packages.${system}.dstack;
             srv-nana-policy = import ./tests/srv-nana/policy.nix {
               pkgs = pkgsFor system;
               inherit self;

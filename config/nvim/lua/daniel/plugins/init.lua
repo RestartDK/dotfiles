@@ -7,7 +7,7 @@ return {
       vim.g.tmux_navigator_no_mappings = 1
     end,
     config = function()
-      require("daniel.core.herdr_nav")
+      require("daniel.core.terminal_nav")
     end,
   },
 }

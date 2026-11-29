@@ -124,20 +124,13 @@ assert builtins.all (
   && !home.programs.direnv.enableZshIntegration
   &&
     home.programs.direnv.config.whitelist.prefix == [ "${home.home.homeDirectory}/.herdr/worktrees/" ]
-  && pkgs.lib.hasPrefix "/nix/store/" home.xdg.configFile."dstack/models.json".source
-  &&
-    home.xdg.configFile."dstack/models.json".source
-    == ../config/agents/model-profiles + "/${profile}.json"
   && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".agents/skills".source
   && home.home.file.".agents/skills".source == skillsSource
   && home.home.file.".agents/skills".recursive == true
-  && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".agents/agents".source
-  && home.home.file.".agents/agents".source == ../config/agents/agents
-  && home.home.file.".agents/agents".recursive == true
-  # Claude Code only discovers ~/.claude/skills/<name>/SKILL.md, so every skill,
-  # including the ones nested in the dstack bundle, is its own flat link.
+  # Claude Code only discovers ~/.claude/skills/<name>/SKILL.md, so every skill
+  # is its own flat link.
   && !(home.home.file ? ".claude/skills")
-  && home.home.file.".claude/skills/dstack-mode".source == ../config/agents/skills/dstack/dstack-mode
+  && home.home.file.".claude/skills/how".source == ../config/agents/skills/how
   && builtins.all (name: builtins.pathExists (home.home.file.${name}.source + "/SKILL.md")) (
     builtins.filter (pkgs.lib.hasPrefix ".claude/skills/") (builtins.attrNames home.home.file)
   )
@@ -146,13 +139,9 @@ assert builtins.all (
   && !(home.xdg.configFile ? "opencode/skills")
   && !(home.xdg.configFile ? "agents/skills")
   && !(home.xdg.configFile ? "agents/agents")
-  && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".pi/agent/lib".source
-  # The extensions import ../../lib, so lib has to be a sibling inside the same
-  # store copy rather than its own link.
-  &&
-    builtins.dirOf home.home.file.".pi/agent/lib".source
-    == builtins.dirOf home.home.file.".pi/agent/extensions".source
-  && home.home.file.".pi/agent/lib".recursive == true
+  && !(home.home.file ? ".agents/agents")
+  && !(home.home.file ? ".pi/agent/lib")
+  && !(home.xdg.configFile ? "dstack/models.json")
   && builtins.any (
     package:
     package.drvPath == self.packages.${system}.pi.drvPath
@@ -170,7 +159,6 @@ assert !(workMcp.mcpServers ? figma);
 pkgs.runCommand "agent-profile-tests"
   {
     nativeBuildInputs = [
-      pkgs.bun
       pkgs.jq
       self.packages.${pkgs.stdenv.hostPlatform.system}.pi
     ];
@@ -178,9 +166,5 @@ pkgs.runCommand "agent-profile-tests"
   ''
     export HOME=$TMPDIR
     ${settingsChecks}
-    cp -R ${../config} $TMPDIR/config
-    cp -R ${../tests} $TMPDIR/tests
-    cd $TMPDIR
-    bun test tests/agent-profiles
     touch $out
   ''

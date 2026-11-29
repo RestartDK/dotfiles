@@ -125,7 +125,14 @@
       "font-source-sans-3"
       "ghostty"
       "helium-browser"
-      "hex"
+      # anomalyco/tap is third-party, so Homebrew refuses to load its cask under
+      # HOMEBREW_REQUIRE_TAP_TRUST. Per-cask trust only applies to a
+      # fully-qualified name; a bare "hex" resolves through the tap and gets
+      # skipped, so the qualified form is the trustedCasks equivalent.
+      {
+        name = "anomalyco/tap/hex";
+        trusted = true;
+      }
       "godot"
       "karabiner-elements"
       "linear"

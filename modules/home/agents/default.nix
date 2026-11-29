@@ -23,8 +23,7 @@ let
   piPackages = dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system};
   repoCommands = pkgs.callPackage ../../../packages/repo-exec { };
   # One store copy of the whole agent tree. Home Manager links each
-  # subdirectory separately, and the extensions import ../../lib/model-policy,
-  # which only resolves while lib stays a sibling inside the same copy.
+  # subdirectory separately.
   piAgentRoot = pkgs.copyPathToStore ../../../config/pi/agent;
   # Keep the result a path. Home Manager copies paths into their own store
   # paths, but interpolating the flake root into a string instead makes the
@@ -32,7 +31,7 @@ let
   # on every commit.
   configPath = relative: ../../../. + "/${relative}";
   # Claude Code only discovers ~/.claude/skills/<name>/SKILL.md, one level deep,
-  # so the skills nested in the dstack bundle are linked flat beside the rest.
+  # so each skill gets its own link.
   sharedSkills = ../../../config/agents/skills;
   skillsIn =
     root:
@@ -46,10 +45,7 @@ let
           builtins.attrNames (builtins.readDir root)
         )
       );
-  claudeSkills =
-    skillsIn sharedSkills
-    ++ skillsIn (sharedSkills + "/dstack")
-    ++ skillsIn (sharedSkills + "/dstack/skills");
+  claudeSkills = skillsIn sharedSkills;
   claudeSkillNames = map (skill: skill.name) claudeSkills;
   claudeSkillsEnabled = (claude && agentSkillsEnabled) || cfg.groups.claudeSkills;
   piSettings = builtins.fromJSON (
@@ -92,8 +88,6 @@ let
       };
 in
 {
-  options.services.dstackJobs.enable = lib.mkEnableOption "the Linux durable PR-job daemon";
-
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       (lib.mkIf agentSkillsEnabled {
@@ -106,28 +100,11 @@ in
           recursive = true;
           force = true;
         };
-        home.file.".agents/agents" = {
-          source = ../../../config/agents/agents;
-          recursive = true;
-          force = true;
-        };
-      })
-
-      (lib.mkIf (agentSkillsEnabled || pi) {
-        xdg.configFile."dstack/models.json" = {
-          source = ../../../config/agents/model-profiles/${config.my.ai.profile}.json;
-          force = true;
-        };
       })
 
       (lib.mkIf (pi && !agentSkillsEnabled) {
         home.file.".agents/skills" = {
           source = configPath cfg.piSkillsPath;
-          recursive = true;
-          force = true;
-        };
-        home.file.".agents/agents" = {
-          source = ../../../config/agents/agents;
           recursive = true;
           force = true;
         };
@@ -199,10 +176,6 @@ in
       })
 
       (lib.mkIf pi {
-        home.file.".pi/agent/AGENTS.md" = {
-          source = ../../../config/pi/agent/AGENTS.md;
-          force = true;
-        };
         home.file.".pi/agent/keybindings.json" = {
           source = ../../../config/pi/agent/keybindings.json;
           force = true;
@@ -220,11 +193,6 @@ in
         };
         home.file.".pi/agent/extensions" = {
           source = "${piAgentRoot}/extensions";
-          recursive = true;
-          force = true;
-        };
-        home.file.".pi/agent/lib" = {
-          source = "${piAgentRoot}/lib";
           recursive = true;
           force = true;
         };
@@ -247,30 +215,6 @@ in
 
       (lib.mkIf pi {
         home.file = piPackageFiles;
-      })
-
-      (lib.mkIf (pi && pkgs.stdenv.hostPlatform.isLinux) {
-        home.packages = [ piPackages.dstack ];
-      })
-
-      (lib.mkIf (pi && pkgs.stdenv.hostPlatform.isLinux && config.services.dstackJobs.enable) {
-        systemd.user.services.dstackd = {
-          Unit = {
-            Description = "Durable PR jobs";
-            After = [ "network-online.target" ];
-          };
-          Service = {
-            ExecStart = "${piPackages.dstack}/bin/dstackd";
-            WorkingDirectory = "%h";
-            Restart = "on-failure";
-            RestartSec = 3;
-            UMask = "0077";
-            KillMode = "mixed";
-            TimeoutStopSec = 30;
-            NoNewPrivileges = true;
-          };
-          Install.WantedBy = [ "default.target" ];
-        };
       })
 
     ]
