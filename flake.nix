@@ -367,16 +367,6 @@
                 SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} bash ${./tests/skills.sh}
                 touch $out
               '';
-          pi-todos =
-            (pkgsFor system).runCommand "pi-todos-tests"
-              {
-                nativeBuildInputs = [ (pkgsFor system).bun ];
-              }
-              ''
-                export HOME=$TMPDIR
-                bun test ${./config/pi/agent/extensions/pi-todos}
-                touch $out
-              '';
           pi-vim =
             (pkgsFor system).runCommand "pi-vim-tests"
               {
