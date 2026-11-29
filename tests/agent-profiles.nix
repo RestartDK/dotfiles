@@ -122,8 +122,7 @@ assert builtins.all (
   home.my.ai.profile == profile
   && home.programs.direnv.enable
   && !home.programs.direnv.enableZshIntegration
-  &&
-    home.programs.direnv.config.whitelist.prefix == [ "${home.home.homeDirectory}/.herdr/worktrees/" ]
+  && !(home.programs.direnv.config ? whitelist)
   && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".agents/skills".source
   && home.home.file.".agents/skills".source == skillsSource
   && home.home.file.".agents/skills".recursive == true

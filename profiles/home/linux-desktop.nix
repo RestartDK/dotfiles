@@ -176,7 +176,6 @@ in
       terminalTools = true;
       ghostty = true;
       wayland = true;
-      multiplexer = true;
       agents = true;
     };
   };

@@ -13,13 +13,6 @@ let
   ghostty =
     dotfilesInputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghostty;
   tuicrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.tuicr;
-  # The Herdr app saves its config atomically, so a symlink at these paths is
-  # replaced on the first in-app save. Seed the tracked setup once instead.
-  herdrAppSeedFiles = [
-    "keys.json"
-    "settings.json"
-    "layouts/main-vim.json"
-  ];
 in
 {
   config = lib.mkIf cfg.enable (
@@ -79,19 +72,6 @@ in
             })
           ];
         };
-      })
-
-      (lib.mkIf cfg.groups.multiplexer {
-        home.activation.herdrAppSeed = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
-          lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            app_home="$HOME/.config/herdr-app"
-            ${lib.concatMapStrings (path: ''
-              if [ ! -e "$app_home/${path}" ]; then
-                run ${pkgs.coreutils}/bin/install -Dm 0644 "${../../../config/herdr-app}/${path}" "$app_home/${path}"
-              fi
-            '') herdrAppSeedFiles}
-          ''
-        );
       })
     ]
   );

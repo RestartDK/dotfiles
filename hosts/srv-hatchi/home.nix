@@ -19,7 +19,6 @@
       git = true;
       editors = true;
       terminalTools = true;
-      multiplexer = true;
       agents = true;
     };
   };

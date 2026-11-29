@@ -35,9 +35,7 @@ preparation even when the source shell inherited direnv's loaded-file marker.
 Direnv's own diff removes the previous project's exports. The launcher does not
 use `env -i`, clear caches, or copy the source project's exported environment.
 Terminal settings and credential-agent connections remain inherited.
-The launcher never grants direnv approval. Home Manager trusts environment files
-under `~/.herdr/worktrees/`, including later edits; outside that tree, normal
-direnv approval rules apply.
+The launcher never grants direnv approval; normal direnv approval rules apply.
 
 The supported Lorri adapter runs `lorri watch --once` before evaluating direnv.
 This handles a cold project cache where `lorri direnv` reports no completed
@@ -52,11 +50,10 @@ Exactly one pattern may match. The adapter uses that directory's default
 ```zsh
 repo_env_providers+=(
   "$HOME/src/project" lorri
-  "$HOME/.herdr/worktrees/project/*" lorri
 )
 ```
 
-Inspect and approve environments outside that tree before launching work there.
+Inspect and approve environments before launching work there.
 Selecting a provider authorizes its evaluation, not approval of the environment
 file. Other managers can replace or extend `repo_env_hooks`.
 Loaders that swallow failures or detach background work cannot be made reliable

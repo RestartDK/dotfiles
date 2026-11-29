@@ -1,16 +1,5 @@
 # Portable shell setup for macOS/Linux. Keep secrets out of this file.
 
-if [[ -n "${PI_HERDR_ENTER_NETNS:-}" ]]; then
-  namespace="$PI_HERDR_ENTER_NETNS"
-  unset PI_HERDR_ENTER_NETNS
-  /run/wrappers/bin/sudo -n -E "${PI_NETNS_RUN_DEV_NETNS:-/run/current-system/sw/bin/run-dev-netns}" "$namespace" "${SHELL:-/bin/zsh}" -l
-  result=$?
-  if (( result != 0 )) && [[ -n "${PI_HERDR_READY_FILE:-}" && -d "${PI_HERDR_READY_FILE:h}" && ! -e "$PI_HERDR_READY_FILE" ]]; then
-    print -r -- "$result" > "$PI_HERDR_READY_FILE"
-  fi
-  exit "$result"
-fi
-
 # Cobb generates this fragment on development hosts so Cursor/VS Code terminals
 # enter the user's base development namespace before the rest of the shell loads.
 [[ -r "$HOME/.config/shell/cobb-vscode-netns.zsh" ]] && source "$HOME/.config/shell/cobb-vscode-netns.zsh"

@@ -22,7 +22,7 @@
   # versions target the equivalent path `./.zshenv`, so a second
   # `home.file.".zshenv"` collides and fails the generation build. `envExtra`
   # merges into the file Home Manager already writes, runs for every non-login
-  # shell (including the `zsh -c` shells herdr's remote bridge spawns), and
+  # shell (including `zsh -c` shells), and
   # sources the shared snippet so interactive shells and dev hosts run one
   # implementation.
   programs.zsh.envExtra = ''
@@ -51,7 +51,6 @@
       editors = true;
       terminalTools = true;
       ghostty = true;
-      multiplexer = true;
       pi = true;
       # The consumer installs Claude Code but links no skills for it.
       claudeSkills = true;

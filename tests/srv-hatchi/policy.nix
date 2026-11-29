@@ -383,7 +383,6 @@ assert builtins.all (group: home.my.liveConfig.groups.${group}) [
   "git"
   "editors"
   "terminalTools"
-  "multiplexer"
   "agents"
 ];
 assert !home.my.liveConfig.groups.ghostty && !home.my.liveConfig.groups.wayland;
