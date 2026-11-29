@@ -392,9 +392,13 @@ assert builtins.all (name: builtins.elem name (map lib.getName home.home.package
   "claude-code"
   "opencode"
   "pi"
-  "herdr"
   "neovim"
 ];
+assert
+  !(builtins.any (name: builtins.elem name (map lib.getName home.home.packages)) [
+    "herdr"
+    "herdr-core"
+  ]);
 assert cfg.programs.zsh.enable;
 assert home.programs.go.enable;
 assert home.programs.go.package == null;

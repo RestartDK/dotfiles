@@ -8,10 +8,14 @@
 {
   xdg.enable = true;
 
-  home.packages = import ./dev-package-list.nix {
-    inherit pkgs;
-    inputs = dotfilesInputs;
-  };
+  # traitor (bin/traitor) rides here rather than in dev-package-list.nix, so the
+  # fleet hosts get it and the exported portable profile does not.
+  home.packages =
+    import ./dev-package-list.nix {
+      inherit pkgs;
+      inputs = dotfilesInputs;
+    }
+    ++ [ dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system}.traitor ];
 
   programs.git = {
     enable = true;

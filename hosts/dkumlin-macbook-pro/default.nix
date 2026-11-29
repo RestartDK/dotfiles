@@ -135,7 +135,13 @@
       "font-source-sans-3"
       "ghostty"
       "helium-browser"
-      "hex"
+      # Third-party tap, so the cask needs a qualified name plus explicit trust;
+      # a bare "hex" is resolved through the tap and skipped by
+      # HOMEBREW_REQUIRE_TAP_TRUST.
+      {
+        name = "anomalyco/tap/hex";
+        trusted = true;
+      }
       "godot"
       "karabiner-elements"
       "mactex"
