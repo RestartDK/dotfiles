@@ -25,21 +25,21 @@ version = 1
 "ctrl+alt+cmd+9" = "move 9"
 "ctrl+alt+cmd+0" = "move 10"
 
-"ctrl+alt+cmd+shift+b" = "switch B"  # Helium
+"ctrl+alt+cmd+shift+b" = "switch B" # Helium
 "ctrl+alt+cmd+b" = "move B"
-"ctrl+alt+cmd+shift+c" = "switch C"  # Codex
+"ctrl+alt+cmd+shift+c" = "switch C" # Codex
 "ctrl+alt+cmd+c" = "move C"
-"ctrl+alt+cmd+shift+e" = "switch E"  # Cursor
+"ctrl+alt+cmd+shift+e" = "switch E" # Cursor
 "ctrl+alt+cmd+e" = "move E"
-"ctrl+alt+cmd+shift+f" = "switch F"  # Figma
+"ctrl+alt+cmd+shift+f" = "switch F" # Figma
 "ctrl+alt+cmd+f" = "move F"
-"ctrl+alt+cmd+shift+i" = "switch I"  # Linear
+"ctrl+alt+cmd+shift+i" = "switch I" # Linear
 "ctrl+alt+cmd+i" = "move I"
-"ctrl+alt+cmd+shift+n" = "switch N"  # Obsidian
+"ctrl+alt+cmd+shift+n" = "switch N" # Obsidian
 "ctrl+alt+cmd+n" = "move N"
-"ctrl+alt+cmd+shift+s" = "switch S"  # Slack
+"ctrl+alt+cmd+shift+s" = "switch S" # Slack
 "ctrl+alt+cmd+s" = "move S"
-"ctrl+alt+cmd+shift+t" = "switch T"  # Ghostty
+"ctrl+alt+cmd+shift+t" = "switch T" # Ghostty
 "ctrl+alt+cmd+t" = "move T"
 
 # Named workspaces register Option+letter by default; that would steal
@@ -51,7 +51,7 @@ version = 1
 "alt+e" = "none"
 "alt+shift+e" = "none"
 "alt+f" = "none"
-"alt+shift+f" = "fullscreen"  # keep the built-in Fullscreen Layout key
+"alt+shift+f" = "fullscreen" # keep the built-in Fullscreen Layout key
 "alt+i" = "none"
 "alt+shift+i" = "none"
 "alt+n" = "none"
@@ -62,7 +62,7 @@ version = 1
 "alt+shift+t" = "none"
 
 [[rules]]
-bundle_id = "net.imput.helium"  # Helium
+bundle_id = "net.imput.helium" # Helium
 action = "route"
 workspace = "B"
 
@@ -71,31 +71,31 @@ workspace = "C"  # Codex
 monitor = "main"
 
 [[rules]]
-bundle_id = "com.todesktop.230313mzl4w4u92"  # Cursor
+bundle_id = "com.todesktop.230313mzl4w4u92" # Cursor
 action = "route"
 workspace = "E"
 
 [[rules]]
-bundle_id = "com.figma.Desktop"  # Figma
+bundle_id = "com.figma.Desktop" # Figma
 action = "route"
 workspace = "F"
 
 [[rules]]
-bundle_id = "com.linear"  # Linear
+bundle_id = "com.linear" # Linear
 action = "route"
 workspace = "I"
 
 [[rules]]
-bundle_id = "md.obsidian"  # Obsidian
+bundle_id = "md.obsidian" # Obsidian
 action = "route"
 workspace = "N"
 
 [[rules]]
-bundle_id = "com.tinyspeck.slackmacgap"  # Slack
+bundle_id = "com.tinyspeck.slackmacgap" # Slack
 action = "route"
 workspace = "S"
 
 [[rules]]
-bundle_id = "com.mitchellh.ghostty"  # Ghostty
+bundle_id = "com.mitchellh.ghostty" # Ghostty
 action = "route"
 workspace = "T"
