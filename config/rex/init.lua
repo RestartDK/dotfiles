@@ -39,44 +39,155 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
   end)
 end
 
+-- Every machine that runs a Rex server. Each one lists the others as hosts,
+-- so the pickers below see them all; `rex do` scripts reach these hosts.
+local REX_HOSTS = { "titan", "titan-2" }
+
+local function hostname()
+  local f = io.open("/etc/hostname")
+  if not f then
+    return nil
+  end
+  local name = f:read("*l")
+  f:close()
+  return name
+end
+
+local this_host = hostname()
+for _, label in ipairs(REX_HOSTS) do
+  if label ~= this_host then
+    rex.host({ label = label, endpoint = label })
+  end
+end
+
+-- Pickers --------------------------------------------------------------------
+-- A key-bound action can't call other servers (rex.servers() is empty there),
+-- so the pickers run their cross-host work as `rex do` scripts. The server's
+-- PATH is the system default, so find the rex CLI by its full path.
+
 local HERE = "here"
 
-local function each_host(collect)
-  collect(rex, HERE)
-  for _, host in ipairs(rex.servers()) do
-    local ok, err = pcall(collect, rex.server(host), host)
-    if not ok then
-      rex.log("warn", host .. " did not answer: " .. tostring(err))
+local REX_BIN = "rex"
+for _, path in ipairs({
+  "/etc/profiles/per-user/" .. (os.getenv("USER") or "") .. "/bin/rex",
+  (os.getenv("HOME") or "") .. "/.nix-profile/bin/rex",
+  "/run/current-system/sw/bin/rex",
+  "/opt/homebrew/bin/rex",
+  "/usr/local/bin/rex",
+}) do
+  local f = io.open(path)
+  if f then
+    f:close()
+    REX_BIN = path
+    break
+  end
+end
+
+local function rex_do(src, env)
+  local r, err = rex.exec({ REX_BIN, "do", "-e", src }, { env = env, timeout = 20 })
+  if not r then
+    error(err, 0)
+  end
+  if not r.ok then
+    error(r.stderr, 0)
+  end
+  return rex.json.decode(r.stdout)
+end
+
+-- Lists sessions, and with REX_SCAN_AGENTS=1 the agents in them, on this
+-- server and every host.
+local SCAN = [==[
+local AGENT_PROCESSES = {
+  claude = "claude-code",
+  [".claude-wrapped"] = "claude-code",
+  codex = "codex",
+  opencode = "opencode",
+  pi = "pi",
+}
+local want_agents = os.getenv("REX_SCAN_AGENTS") == "1"
+local out = { sessions = {}, agents = {} }
+
+local function scan(api, host)
+  for _, s in ipairs(api.call("session.list", {}).sessions or {}) do
+    out.sessions[#out.sessions + 1] = { host = host, session_id = s.session_id, label = s.label }
+    if want_agents then
+      local view = api.session.attach({ session_id = s.session_id }).view or {}
+      local tabs = {}
+      for _, w in ipairs(view.windows or {}) do
+        tabs[w.window_id] = w.label
+      end
+      for _, b in ipairs((api.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
+        if b.creator_name == "com.superlogical.terminal" and b.placement == "placed" then
+          local where = { session_id = s.session_id, block_id = b.block_id }
+          local status = api.call("com.superlogical.terminal.program_status", where)
+          local record = status and status.records and status.records[1]
+          local app = record and (record.effective_app or record.app)
+          if not app then
+            local p = api.call("com.superlogical.terminal.process", where)
+            local fg = p and p.foreground
+            app = fg and (AGENT_PROCESSES[fg.name] or AGENT_PROCESSES[fg.argv0 or ""])
+          end
+          if app then
+            local t = api.call("com.superlogical.terminal.title", where)
+            out.agents[#out.agents + 1] = {
+              title = t and t.title ~= "" and t.title or nil,
+              msg = record and record.msg,
+              host = host,
+              session_id = s.session_id,
+              session = s.label,
+              block_id = b.block_id,
+              tab = tabs[b.window_id] or s.label,
+              app = app,
+              state = record and record.state or "running",
+            }
+          end
+        end
+      end
     end
   end
 end
 
-local function app_labels()
-  local labels = {}
-  for _, c in ipairs(rex.call("client.list", {}).clients or {}) do
-    if c.info and c.info.kind == "app" then
-      labels[c.info.label] = true
-    end
+scan(rex, "here")
+for _, host in ipairs(rex.servers()) do
+  local ok, err = pcall(scan, rex.server(host), host)
+  if not ok then
+    rex.log("warn", host .. " did not answer: " .. tostring(err))
   end
-  return labels
 end
+return out
+]==]
 
-local function show(host, session_id)
+-- Focuses REX_BLOCK (if set) and shows REX_SESSION from host REX_HOST in this app.
+local SHOW_REMOTE = [==[
+local host, sid, bid = os.getenv("REX_HOST"), os.getenv("REX_SESSION"), os.getenv("REX_BLOCK")
+local srv = rex.server(host)
+srv.session.attach({ session_id = sid })
+if bid and bid ~= "" then
+  srv.call("session.focus_block", { session_id = sid, block_id = bid })
+end
+local labels = {}
+for _, c in ipairs(rex.call("client.list", {}).clients or {}) do
+  if c.info and c.info.kind == "app" then
+    labels[c.info.label] = true
+  end
+end
+for _, c in ipairs(srv.call("client.list", {}).clients or {}) do
+  if c.info and c.info.kind == "app" and labels[c.info.label] then
+    srv.call("client.perform", { client_id = c.client_id, action = "session.select", args = { session_id = sid } })
+    return true
+  end
+end
+error("this app is not connected to " .. host, 0)
+]==]
+
+local function show(host, session_id, block_id)
   if host == HERE then
+    if block_id then
+      rex.call("session.focus_block", { session_id = session_id, block_id = block_id })
+    end
     return rex.client.queue("session.select", { session_id = session_id })
   end
-  local server = rex.server(host)
-  local labels = app_labels()
-  for _, c in ipairs(server.call("client.list", {}).clients or {}) do
-    if c.info and c.info.kind == "app" and labels[c.info.label] then
-      return server.call("client.perform", {
-        client_id = c.client_id,
-        action = "session.select",
-        args = { session_id = session_id },
-      })
-    end
-  end
-  rex.log("warn", "this app is not connected to " .. host)
+  rex_do(SHOW_REMOTE, { REX_HOST = host, REX_SESSION = session_id, REX_BLOCK = block_id or "" })
 end
 
 rex.action({
@@ -84,19 +195,17 @@ rex.action({
   title = "Go to Session…",
   run = function(ctx)
     local items, targets = {}, {}
-    each_host(function(api, host)
-      for _, s in ipairs(api.call("session.list", {}).sessions or {}) do
-        local id = host .. "|" .. s.session_id
-        targets[id] = { host = host, session_id = s.session_id }
-        items[#items + 1] = {
-          id = id,
-          title = s.label,
-          subtitle = host,
-          icon = host == HERE and "terminal" or "server",
-          selected = s.session_id == ctx.session_id,
-        }
-      end
-    end)
+    for _, s in ipairs(rex_do(SCAN).sessions or {}) do
+      local id = s.host .. "|" .. s.session_id
+      targets[id] = s
+      items[#items + 1] = {
+        id = id,
+        title = s.label,
+        subtitle = s.host,
+        icon = s.host == HERE and "terminal" or "server",
+        selected = s.host == HERE and s.session_id == ctx.session_id,
+      }
+    end
 
     local choice = rex.ui.pick({ title = "Go to session", items = items })
     local target = choice and targets[choice.id or choice]
@@ -106,71 +215,22 @@ rex.action({
   end,
 })
 
-local AGENT_PROCESSES = {
-  claude = "claude-code",
-  [".claude-wrapped"] = "claude-code",
-  codex = "codex",
-  opencode = "opencode",
-  pi = "pi",
-}
 local STATE_ORDER = { blocked = 1, done = 2, working = 3, idle = 4, running = 5 }
-
-local function agents_on(api, host, found)
-  for _, s in ipairs(api.call("session.list", {}).sessions or {}) do
-    local view
-    if host == HERE then
-      view = api.call("session.view", { session_id = s.session_id }) or {}
-    else
-      view = api.session.attach({ session_id = s.session_id }).view or {}
-    end
-    local tabs = {}
-    for _, w in ipairs(view.windows or {}) do
-      tabs[w.window_id] = w.label
-    end
-    for _, b in ipairs((api.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
-      if b.creator_name == "com.superlogical.terminal" and b.placement == "placed" then
-        local where = { session_id = s.session_id, block_id = b.block_id }
-        local status = api.call("com.superlogical.terminal.program_status", where)
-        local record = status and status.records and status.records[1]
-        local app = record and (record.effective_app or record.app)
-        if not app then
-          local p = api.call("com.superlogical.terminal.process", where)
-          local fg = p and p.foreground
-          app = fg and (AGENT_PROCESSES[fg.name] or AGENT_PROCESSES[fg.argv0 or ""])
-        end
-        if app then
-          local t = api.call("com.superlogical.terminal.title", where)
-          found[#found + 1] = {
-            title = t and t.title ~= "" and t.title or nil,
-            msg = record and record.msg,
-            host = host,
-            session_id = s.session_id,
-            session = s.label,
-            block_id = b.block_id,
-            tab = tabs[b.window_id] or s.label,
-            app = app,
-            state = record and record.state or "running",
-          }
-        end
-      end
-    end
-  end
-end
 
 rex.action({
   name = "go_to_agent",
   title = "Go to Agent…",
   run = function(ctx)
     local found = {}
-    each_host(function(api, host)
-      agents_on(api, host, found)
-    end)
+    for _, a in ipairs(rex_do(SCAN, { REX_SCAN_AGENTS = "1" }).agents or {}) do
+      found[#found + 1] = a
+    end
     table.sort(found, function(a, b)
       local sa, sb = STATE_ORDER[a.state] or 9, STATE_ORDER[b.state] or 9
       if sa ~= sb then
         return sa < sb
       end
-      return a.tab < b.tab
+      return (a.title or a.tab) < (b.title or b.tab)
     end)
 
     local items, targets = {}, {}
@@ -181,22 +241,16 @@ rex.action({
         id = id,
         title = a.title or a.tab,
         subtitle = table.concat({ a.state, a.msg or a.app, a.session, a.host }, " · "),
-        icon = "terminal",
-        selected = a.block_id == ctx.block_id,
+        icon = a.host == HERE and "terminal" or "server",
+        selected = a.host == HERE and a.block_id == ctx.block_id,
       }
     end
 
     local choice = rex.ui.pick({ title = "Go to agent", items = items })
     local target = choice and targets[choice.id or choice]
-    if not target then
-      return
+    if target then
+      show(target.host, target.session_id, target.block_id)
     end
-    local api = target.host == HERE and rex or rex.server(target.host)
-    api.call("session.focus_block", {
-      session_id = target.session_id,
-      block_id = target.block_id,
-    })
-    show(target.host, target.session_id)
   end,
 })
 
@@ -271,7 +325,7 @@ rex.bind(L .. "s>w", "session.close")
 rex.bind(L .. "s>s", "go_to_session")
 
 -- f: find
-rex.bind(L .. "f>a", "go_to_agent")
+rex.bind(L .. "f>a", "client.sidebar.activity.toggle")
 rex.bind(L .. "a", "go_to_agent")
 rex.bind(L .. "f>w", "go_to_session")
 rex.bind(L .. "f>t", "pane.go_to")
