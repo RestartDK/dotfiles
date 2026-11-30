@@ -1,5 +1,9 @@
 version = 1
 
+[settings.gaps]
+inner = 10
+outer = 10
+
 # Hyper (held Shift in Karabiner: ctrl+alt+cmd+shift) switches workspace;
 # ctrl+alt+cmd moves the focused window there. Named workspaces take the
 # letters Raycast used to launch apps; h/j/k/l stay free for focus.
@@ -25,15 +29,23 @@ version = 1
 "ctrl+alt+cmd+9" = "move 9"
 "ctrl+alt+cmd+0" = "move 10"
 
-"ctrl+alt+cmd+shift+b" = "switch B" # Helium
+"ctrl+alt+cmd+shift+b" = "switch B"       # Helium
 "ctrl+alt+cmd+b" = "move B"
-"ctrl+alt+cmd+shift+e" = "switch E" # Rex
+"ctrl+alt+cmd+shift+e" = "switch E"       # Rex
 "ctrl+alt+cmd+e" = "move E"
-"ctrl+alt+cmd+shift+f" = "switch F" # Figma
-"ctrl+alt+cmd+f" = "move F"
-"ctrl+alt+cmd+shift+s" = "switch S" # Slack
+"ctrl+alt+cmd+shift+f" = "fullscreen"
+"ctrl+alt+cmd+shift+space" = "float"
+"ctrl+alt+cmd+shift+h" = "focus left"
+"ctrl+alt+cmd+shift+j" = "focus down"
+"ctrl+alt+cmd+shift+k" = "focus up"
+"ctrl+alt+cmd+shift+l" = "focus right"
+"ctrl+alt+cmd+h" = "move-direction left"
+"ctrl+alt+cmd+j" = "move-direction down"
+"ctrl+alt+cmd+k" = "move-direction up"
+"ctrl+alt+cmd+l" = "move-direction right"
+"ctrl+alt+cmd+shift+s" = "switch S"       # Slack
 "ctrl+alt+cmd+s" = "move S"
-"ctrl+alt+cmd+shift+t" = "switch T" # Ghostty
+"ctrl+alt+cmd+shift+t" = "switch T"       # Ghostty
 "ctrl+alt+cmd+t" = "move T"
 
 # Named workspaces register Option+letter by default; that would steal
@@ -42,12 +54,43 @@ version = 1
 "alt+shift+b" = "none"
 "alt+e" = "none"
 "alt+shift+e" = "none"
-"alt+f" = "none"
-"alt+shift+f" = "fullscreen" # keep the built-in Fullscreen Layout key
 "alt+s" = "none"
 "alt+shift+s" = "none"
 "alt+t" = "none"
 "alt+shift+t" = "none"
+
+# The built-in Option+1..0 / Option+Shift+1..0 workspace keys stay off;
+# workspaces use the hyper chords above.
+"alt+1" = "none"
+"alt+shift+1" = "none"
+"alt+2" = "none"
+"alt+shift+2" = "none"
+"alt+3" = "none"
+"alt+shift+3" = "none"
+"alt+4" = "none"
+"alt+shift+4" = "none"
+"alt+5" = "none"
+"alt+shift+5" = "none"
+"alt+6" = "none"
+"alt+shift+6" = "none"
+"alt+7" = "none"
+"alt+shift+7" = "none"
+"alt+8" = "none"
+"alt+shift+8" = "none"
+"alt+9" = "none"
+"alt+shift+9" = "none"
+"alt+0" = "none"
+"alt+shift+0" = "none"
+
+# Focus and swap use hyper and ctrl+alt+cmd above; the Option versions stay off.
+"alt+h" = "none"
+"alt+shift+h" = "none"
+"alt+j" = "none"
+"alt+shift+j" = "none"
+"alt+k" = "none"
+"alt+shift+k" = "none"
+"alt+l" = "none"
+"alt+shift+l" = "none"
 
 [[rules]]
 bundle_id = "net.imput.helium" # Helium
@@ -58,11 +101,6 @@ workspace = "B"
 bundle_id = "com.superlogical.rex" # Rex
 action = "route"
 workspace = "E"
-
-[[rules]]
-bundle_id = "com.figma.Desktop" # Figma
-action = "route"
-workspace = "F"
 
 [[rules]]
 bundle_id = "com.tinyspeck.slackmacgap" # Slack
