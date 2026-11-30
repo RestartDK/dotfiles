@@ -16,6 +16,14 @@
     neovim.enable = false;
     starship.enable = false;
 
+    # fzf takes its colours from the terminal palette in the live zshrc, so it
+    # follows light/dark switching. bat, lazygit and yazi keep their own
+    # defaults rather than a fixed Stylix palette.
+    bat.enable = false;
+    fzf.enable = false;
+    lazygit.enable = false;
+    yazi.enable = false;
+
     # The GNOME target is inert on the system side, which Stylix gates on GNOME or
     # GDM being enabled, but its Home Manager side always writes
     # `themes/Stylix/gnome-shell/gnome-shell.css`, and that basename trips the data
