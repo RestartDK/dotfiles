@@ -325,7 +325,7 @@ rex.bind(L .. "s>w", "session.close")
 rex.bind(L .. "s>s", "go_to_session")
 
 -- f: find
-rex.bind(L .. "f>a", "go_to_agent")
+rex.bind(L .. "f>a", "client.sidebar.activity.toggle")
 rex.bind(L .. "a", "go_to_agent")
 rex.bind(L .. "f>w", "go_to_session")
 rex.bind(L .. "f>t", "pane.go_to")
