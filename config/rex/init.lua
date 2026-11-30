@@ -40,19 +40,12 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
   end)
 end
 
--- Pickers: go to a session or an agent --------------------------------------
--- Both list this machine and every host in `rex hosts`. The app reaches a
--- host's session only through that host's server, so a remote pick is
--- performed by this app's client there. Prompts can't run inside pcall, so
--- only the collecting is guarded.
-
 local HERE = "here"
 
 local function api_for(host)
   return host == HERE and rex or rex.server(host)
 end
 
--- Runs collect(api, host) for each machine; an unreachable host is skipped.
 local function each_host(collect)
   collect(rex, HERE)
   for _, host in ipairs(rex.servers()) do
@@ -118,8 +111,6 @@ rex.action({
   end,
 })
 
--- Agents are panes whose program reports a status (OSC 7501), or, failing
--- that, whose foreground program is a known agent.
 local AGENT_PROCESSES = {
   claude = "claude-code",
   [".claude-wrapped"] = "claude-code",
