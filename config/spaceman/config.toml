@@ -27,16 +27,10 @@ version = 1
 
 "ctrl+alt+cmd+shift+b" = "switch B" # Helium
 "ctrl+alt+cmd+b" = "move B"
-"ctrl+alt+cmd+shift+c" = "switch C" # Codex
-"ctrl+alt+cmd+c" = "move C"
-"ctrl+alt+cmd+shift+e" = "switch E" # Cursor
+"ctrl+alt+cmd+shift+e" = "switch E" # Rex
 "ctrl+alt+cmd+e" = "move E"
 "ctrl+alt+cmd+shift+f" = "switch F" # Figma
 "ctrl+alt+cmd+f" = "move F"
-"ctrl+alt+cmd+shift+i" = "switch I" # Linear
-"ctrl+alt+cmd+i" = "move I"
-"ctrl+alt+cmd+shift+n" = "switch N" # Obsidian
-"ctrl+alt+cmd+n" = "move N"
 "ctrl+alt+cmd+shift+s" = "switch S" # Slack
 "ctrl+alt+cmd+s" = "move S"
 "ctrl+alt+cmd+shift+t" = "switch T" # Ghostty
@@ -46,16 +40,10 @@ version = 1
 # Option-typed characters, so only the hyper chords above remain.
 "alt+b" = "none"
 "alt+shift+b" = "none"
-"alt+c" = "none"
-"alt+shift+c" = "none"
 "alt+e" = "none"
 "alt+shift+e" = "none"
 "alt+f" = "none"
 "alt+shift+f" = "fullscreen" # keep the built-in Fullscreen Layout key
-"alt+i" = "none"
-"alt+shift+i" = "none"
-"alt+n" = "none"
-"alt+shift+n" = "none"
 "alt+s" = "none"
 "alt+shift+s" = "none"
 "alt+t" = "none"
@@ -66,12 +54,8 @@ bundle_id = "net.imput.helium" # Helium
 action = "route"
 workspace = "B"
 
-[[workspaces]]
-workspace = "C"  # Codex
-monitor = "main"
-
 [[rules]]
-bundle_id = "com.todesktop.230313mzl4w4u92" # Cursor
+bundle_id = "com.superlogical.rex" # Rex
 action = "route"
 workspace = "E"
 
@@ -79,16 +63,6 @@ workspace = "E"
 bundle_id = "com.figma.Desktop" # Figma
 action = "route"
 workspace = "F"
-
-[[rules]]
-bundle_id = "com.linear" # Linear
-action = "route"
-workspace = "I"
-
-[[rules]]
-bundle_id = "md.obsidian" # Obsidian
-action = "route"
-workspace = "N"
 
 [[rules]]
 bundle_id = "com.tinyspeck.slackmacgap" # Slack
