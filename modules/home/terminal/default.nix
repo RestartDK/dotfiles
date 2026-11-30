@@ -1,6 +1,5 @@
 {
   config,
-  dotfilesInputs,
   lib,
   pkgs,
   ...
@@ -8,12 +7,9 @@
 
 let
   cfg = config.my.liveConfig;
-  # Ghostty comes from the nixpkgs that llm-agents pins, which is unstable.
-  # The 26.05 pin trails upstream by a minor release.
-  ghostty =
-    dotfilesInputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghostty;
-  herdrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr;
-  tuicrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.tuicr;
+  inherit (config.my.packages) ghostty;
+  herdrPackage = config.my.packages.herdr;
+  tuicrPackage = config.my.packages.tuicr;
 in
 {
   config = lib.mkIf cfg.enable (

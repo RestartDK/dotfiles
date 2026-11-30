@@ -1,6 +1,5 @@
 {
   config,
-  dotfilesInputs,
   lib,
   pkgs,
   ...
@@ -8,8 +7,7 @@
 
 let
   cfg = config.my.piNetnsWrapper;
-  piCodingAgent = dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi;
-  realPi = "${piCodingAgent}/bin/pi";
+  realPi = "${config.my.packages.pi}/bin/pi";
   piWrapper = pkgs.writeShellScriptBin "pi" ''
     set -euo pipefail
 

@@ -1,6 +1,5 @@
 {
   config,
-  dotfilesInputs,
   lib,
   pkgs,
   ...
@@ -20,7 +19,6 @@ let
       ../../../config/pi/agent/mcp-work.json
     else
       ../../../config/pi/agent/mcp.json;
-  piPackages = dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system};
   repoCommands = pkgs.callPackage ../../../packages/repo-exec { };
   # One store copy of the whole agent tree. Home Manager links each
   # subdirectory separately.
@@ -52,7 +50,7 @@ let
     builtins.readFile (pkgs.copyPathToStore (configPath cfg.piSettingsFile))
   );
   piPackage = name: {
-    source = "${piPackages.${name}}/lib/node_modules/${name}";
+    source = "${config.my.packages.${name}}/lib/node_modules/${name}";
     recursive = false;
     force = true;
   };

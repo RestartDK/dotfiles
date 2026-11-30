@@ -237,10 +237,17 @@
           '';
         };
       privateValues = import inputs.private;
-      homeSpecialArgs = {
-        inherit inputs;
-        dotfilesInputs = inputs;
-        network = privateValues;
+      homePackagesModule = import ./modules/home/packages.nix { inherit self inputs; };
+      # The Home Manager block every host shares. `home` is the user's module.
+      homeManagerFor = user: home: {
+        home-manager = {
+          useGlobalPkgs = true;
+          useUserPackages = true;
+          backupFileExtension = "hm-backup";
+          extraSpecialArgs.network = privateValues;
+          sharedModules = [ homePackagesModule ];
+          users.${user} = home;
+        };
       };
       hatchiPkgsModule = {
         nixpkgs.pkgs = pkgsFor linuxSystem;
@@ -486,19 +493,12 @@
 
       inherit fleetInventory;
 
-      homeManagerModules =
-        let
-          withDotfilesInputs = module: { ... }: {
-            # Keep the embedding flake's generic `inputs` argument intact. A
-            # consumer passes its own inputs through Home Manager
-            # extraSpecialArgs.
-            _module.args.dotfilesInputs = inputs;
-            imports = [ module ];
-          };
-        in
-        {
-          default = withDotfilesInputs ./profiles/home/portable.nix;
-        };
+      homeManagerModules.default = {
+        imports = [
+          homePackagesModule
+          ./profiles/home/portable.nix
+        ];
+      };
 
       deploy = {
         autoRollback = true;
@@ -599,15 +599,7 @@
           ./hosts/srv-nana
           inputs.stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
-          {
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "hm-backup";
-              extraSpecialArgs = homeSpecialArgs;
-              users.dkumlin = import ./hosts/srv-nana/home.nix;
-            };
-          }
+          (homeManagerFor "dkumlin" ./hosts/srv-nana/home.nix)
         ];
       };
 
@@ -621,15 +613,7 @@
           ./hosts/dkumlin-framework
           inputs.stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
-          {
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "hm-backup";
-              extraSpecialArgs = homeSpecialArgs;
-              users.dkumlin = import ./hosts/dkumlin-framework/home.nix;
-            };
-          }
+          (homeManagerFor "dkumlin" ./hosts/dkumlin-framework/home.nix)
         ];
       };
 
@@ -643,15 +627,7 @@
           ./hosts/dkumlin-macbook-pro
           inputs.stylix.darwinModules.stylix
           home-manager.darwinModules.home-manager
-          {
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "hm-backup";
-              extraSpecialArgs = homeSpecialArgs;
-              users.danielkumlin = import ./hosts/dkumlin-macbook-pro/home.nix;
-            };
-          }
+          (homeManagerFor "danielkumlin" ./hosts/dkumlin-macbook-pro/home.nix)
         ];
       };
 
@@ -665,15 +641,12 @@
           ./hosts/dkumlin-twin-macbook-pro
           inputs.stylix.darwinModules.stylix
           home-manager.darwinModules.home-manager
-          {
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "hm-backup";
-              extraSpecialArgs = homeSpecialArgs;
-              users.danielkumlin = import ./hosts/dkumlin-twin-macbook-pro/home.nix;
-            };
-          }
+          (homeManagerFor "danielkumlin" {
+            imports = [
+              ./hosts/dkumlin-twin-macbook-pro/home.nix
+              inputs.rex.homeManagerModules.default
+            ];
+          })
         ];
       };
     };

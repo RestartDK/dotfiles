@@ -42,11 +42,13 @@ in
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "hm-backup";
-    extraSpecialArgs = {
-      inherit inputs;
-      dotfilesInputs = inputs;
-      inherit network;
-    };
+    extraSpecialArgs = { inherit network; };
+    sharedModules = [
+      (import ../../modules/home/packages.nix {
+        inherit (inputs) self;
+        inherit inputs;
+      })
+    ];
     users.${config.my.host.userName} = import ./home.nix;
   };
   users.users.root.openssh.authorizedKeys.keys = config.my.host.rootAuthorizedKeys ++ [

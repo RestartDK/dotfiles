@@ -2,14 +2,12 @@
   config,
   lib,
   pkgs,
-  dotfilesInputs,
   ...
 }:
 
 let
   cfg = config.my.devTools;
-  self = dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system};
-  llmAgents = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  flakePkgs = config.my.packages;
 in
 {
   options.my.devTools = {
@@ -84,20 +82,20 @@ in
       unzip
       stylua
 
-      self.fleet
-      self.agent-desktop
+      flakePkgs.fleet
+      flakePkgs.agent-desktop
     ]
     ++ lib.optionals stdenv.hostPlatform.isLinux [
       gcc
     ]
     ++ lib.optionals cfg.agents.enable [
-      llmAgents.agent-browser
-      llmAgents.codex
-      llmAgents.claude-code
-      self.opencode
-      self.pi
+      flakePkgs.agent-browser
+      flakePkgs.codex
+      flakePkgs.claude-code
+      flakePkgs.opencode
+      flakePkgs.pi
     ]
     ++ lib.optionals cfg.checkoutTools.enable [
-      self.traitor
+      flakePkgs.traitor
     ];
 }
