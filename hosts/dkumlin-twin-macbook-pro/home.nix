@@ -23,6 +23,11 @@
     homeDirectory = "/Users/danielkumlin";
     stateVersion = "26.05";
 
+    file."Library/Application Support/Spaceman/config.toml" = {
+      source = ../../config/spaceman/config.toml;
+      force = true;
+    };
+
     packages = with pkgs; [
       esp-generate
       dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system}.dokploy

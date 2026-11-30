@@ -1,0 +1,25 @@
+version = 1
+
+# Hyper (held Shift in Karabiner: ctrl+alt+cmd+shift) switches workspace;
+# ctrl+alt+cmd moves the focused window there.
+[shortcuts.bindings]
+"ctrl+alt+cmd+shift+1" = "switch 1"
+"ctrl+alt+cmd+shift+2" = "switch 2"
+"ctrl+alt+cmd+shift+3" = "switch 3"
+"ctrl+alt+cmd+shift+4" = "switch 4"
+"ctrl+alt+cmd+shift+5" = "switch 5"
+"ctrl+alt+cmd+shift+6" = "switch 6"
+"ctrl+alt+cmd+shift+7" = "switch 7"
+"ctrl+alt+cmd+shift+8" = "switch 8"
+"ctrl+alt+cmd+shift+9" = "switch 9"
+"ctrl+alt+cmd+shift+0" = "switch 10"
+"ctrl+alt+cmd+1" = "move 1"
+"ctrl+alt+cmd+2" = "move 2"
+"ctrl+alt+cmd+3" = "move 3"
+"ctrl+alt+cmd+4" = "move 4"
+"ctrl+alt+cmd+5" = "move 5"
+"ctrl+alt+cmd+6" = "move 6"
+"ctrl+alt+cmd+7" = "move 7"
+"ctrl+alt+cmd+8" = "move 8"
+"ctrl+alt+cmd+9" = "move 9"
+"ctrl+alt+cmd+0" = "move 10"
