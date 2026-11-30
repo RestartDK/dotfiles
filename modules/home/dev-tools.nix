@@ -23,22 +23,53 @@ in
     };
   };
 
+  # Tools with a Home Manager module are enabled through it, so each one is
+  # configured where it is installed. The live zshrc initialises fzf, eza and
+  # starship itself, so the modules add no shell integration; a consumer can
+  # turn it back on. Left as plain packages: go (programs.go only exports its
+  # environment), gh (its module would own config.yml, which gh rewrites),
+  # neovim (its module generates config into the live-linked ~/.config/nvim)
+  # and the agent CLIs (their modules would own the config files
+  # modules/home/agents writes).
+  config.programs = {
+    eza = {
+      enable = true;
+      enableZshIntegration = lib.mkDefault false;
+    };
+    fd.enable = true;
+    ripgrep.enable = true;
+    fzf = {
+      enable = true;
+      enableZshIntegration = lib.mkDefault false;
+    };
+    bat.enable = true;
+    jq.enable = true;
+    bun.enable = true;
+    uv.enable = true;
+    poetry.enable = true;
+    lazygit = {
+      enable = true;
+      enableZshIntegration = lib.mkDefault false;
+    };
+    yazi = {
+      enable = true;
+      enableZshIntegration = lib.mkDefault false;
+      package = lib.mkDefault (pkgs.yazi.override { _7zz = pkgs._7zz-rar; });
+    };
+    zoxide = {
+      enable = true;
+      enableZshIntegration = lib.mkDefault false;
+    };
+    # Installed by programs.direnv, programs.starship and programs.btop in the
+    # shell and terminal modules.
+  };
+
   # Host-specific packages go in the host's own `home.packages`, which merges
   # with this list.
   config.home.packages =
     with pkgs;
     [
-      eza
-      fd
-      ripgrep
-      fzf
-      direnv
-      bat
-      jq
       yq
-      btop
-      starship
-      bun
       go
       rustc
       cargo
@@ -49,18 +80,11 @@ in
       pkg-config
       openssl
       python3
-      uv
-      poetry
-      lazygit
       gh
-      (yazi.override {
-        _7zz = _7zz-rar;
-      })
       file
       ffmpeg
       _7zz-rar
       poppler-utils
-      zoxide
       resvg
       imagemagick
 
