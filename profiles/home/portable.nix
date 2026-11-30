@@ -37,6 +37,11 @@
 
   home.enableNixpkgsReleaseCheck = false;
 
+  xdg.configFile."rex/init.lua" = {
+    source = ../../config/rex/init.lua;
+    force = true;
+  };
+
   my.liveConfig = {
     enable = true;
     piSkillsPath = "config/agents/skills";
