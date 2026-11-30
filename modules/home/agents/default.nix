@@ -102,6 +102,13 @@ in
         };
       })
 
+      (lib.mkIf (agentSkillsEnabled || pi || claude || codex) {
+        home.file.".agents/hc-session.py" = {
+          source = ../../../config/agents/hc-session.py;
+          force = true;
+        };
+      })
+
       (lib.mkIf (pi && !agentSkillsEnabled) {
         home.file.".agents/skills" = {
           source = configPath cfg.piSkillsPath;
@@ -126,6 +133,10 @@ in
       })
 
       (lib.mkIf claude {
+        home.file.".claude/CLAUDE.md" = {
+          source = ../../../config/claude/CLAUDE.md;
+          force = true;
+        };
         home.file.".claude/settings.json" = {
           source = ../../../config/claude/settings.json;
           force = true;

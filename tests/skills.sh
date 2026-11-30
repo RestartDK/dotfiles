@@ -41,3 +41,5 @@ for dir in "$skills"/*/; do
 done
 
 printf 'skills: %s vendored, %s authored, layout ok\n' "${#vendored[@]}" "$authored"
+python3 "${HC_SESSIONS_TEST:-$root/tests/hc-sessions.py}"
+node --test "${HC_EXTENSION_TEST:-$root/tests/hc-session.test.mjs}"

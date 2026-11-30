@@ -74,6 +74,7 @@ When the user needs an interactive tuicr pane and no active session exists:
 |-------------|--------|
 | `$TMUX` is set | Run `tuicr-wrapper.sh /path/to/repo` |
 | `$ZELLIJ` is set | Run `tuicr-wrapper-zellij.sh /path/to/repo` |
+| `$HC_TERMINAL_ID` is set | Run `tuicr-wrapper-hc.sh /path/to/repo` |
 | None is set | Tell the user you are waiting for them to start `tuicr` in the repo, then attach with `tuicr review list` after they say it is ready |
 
 If more than one multiplexer marker is set, prefer the innermost multiplexer if
@@ -89,7 +90,10 @@ Wrapper paths are relative to this skill directory:
 ```bash
 <skill-directory>/tuicr-wrapper.sh /path/to/repo
 <skill-directory>/tuicr-wrapper-zellij.sh /path/to/repo
+<skill-directory>/tuicr-wrapper-hc.sh /path/to/repo
 ```
+
+The hc wrapper uses `jq` for terminal addresses and actual process exit results. It uses `herdr-app` only to show the review in a tab. It does not use output sentinels.
 
 If your tool supports command timeouts, use a long timeout, such as 10 minutes,
 because the wrappers wait for the TUI to exit. Once the TUI creates its active

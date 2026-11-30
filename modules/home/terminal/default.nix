@@ -12,6 +12,7 @@ let
   # The 26.05 pin trails upstream by a minor release.
   ghostty =
     dotfilesInputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghostty;
+  corePackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-core;
   tuicrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.tuicr;
   # The Herdr app saves its config atomically, so a symlink at these paths is
   # replaced on the first in-app save. Seed the tracked setup once instead.
@@ -82,6 +83,7 @@ in
       })
 
       (lib.mkIf cfg.groups.multiplexer {
+        home.packages = lib.optional (!pkgs.stdenv.hostPlatform.isDarwin) corePackage;
         home.activation.herdrAppSeed = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             app_home="$HOME/.config/herdr-app"

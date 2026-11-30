@@ -369,13 +369,15 @@
             (pkgsFor system).runCommand "skills-tests"
               {
                 nativeBuildInputs = [
+                  (pkgsFor system).nodejs
+                  (pkgsFor system).python3
                   (pkgsFor system).bash
                   (pkgsFor system).coreutils
                   (pkgsFor system).jq
                 ];
               }
               ''
-                SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} bash ${./tests/skills.sh}
+                SKILLS_ROOT=${./config/agents/skills} SKILLS_LOCK=${./config/agents/.skill-lock.json} HC_SESSIONS_TEST=${./tests/hc-sessions.py} HC_SESSION_HOOK=${./config/agents/hc-session.py} HC_EXTENSION_TEST=${./tests/hc-session.test.mjs} HC_SESSION_EXTENSION=${./config/pi/agent/extensions/hc-session.ts} bash ${./tests/skills.sh}
                 touch $out
               '';
           pi-vim =

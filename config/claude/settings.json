@@ -55,6 +55,14 @@
       {
         "hooks": [
           {
+            "type": "command",
+            "command": "python3 \"$HOME/.agents/hc-session.py\" claude"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
             "command": "[ -n \"$SUPERSET_HOME_DIR\" ] && [ -x \"$SUPERSET_HOME_DIR/hooks/notify.sh\" ] && SUPERSET_AGENT_ID=claude \"$SUPERSET_HOME_DIR/hooks/notify.sh\" || true",
             "type": "command"
           }

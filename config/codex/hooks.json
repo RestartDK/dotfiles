@@ -26,6 +26,14 @@
       {
         "hooks": [
           {
+            "type": "command",
+            "command": "python3 \"$HOME/.agents/hc-session.py\" codex"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
             "command": "[ -n \"$CMUX_SURFACE_ID\" ] && [ \"$CMUX_CODEX_HOOKS_DISABLED\" != \"1\" ] && command -v cmux >/dev/null 2>&1 && cmux hooks codex session-start || echo '{}'",
             "timeout": 5000,
             "type": "command"

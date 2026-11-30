@@ -5,7 +5,22 @@ local function nav(wincmd, dir)
     return
   end
 
-  if vim.env.REX_BLOCK and vim.env.REX_BLOCK ~= "" and vim.fn.executable("rex") == 1 then
+  if vim.env.HC_TERMINAL_ID and vim.env.HC_TERMINAL_ID ~= "" and vim.fn.executable("herdr-app") == 1 then
+    local home = vim.env.HERDR_APP_HOME
+    if not home or home == "" then
+      home = vim.env.SCATTER_APP_HOME
+    end
+    local session = vim.env.HC_SESSION
+    if (not home or home == "") and session and session ~= "" and session ~= "main" and session ~= "default" then
+      return
+    end
+    local command = { "herdr-app", "do", "pane.go", vim.json.encode({ direction = dir }) }
+    if home and home ~= "" then
+      table.insert(command, 1, "HERDR_APP_HOME=" .. home)
+      table.insert(command, 1, "env")
+    end
+    vim.fn.system(command)
+  elseif vim.env.REX_BLOCK and vim.env.REX_BLOCK ~= "" and vim.fn.executable("rex") == 1 then
     -- config/rex/init.lua types ctrl+h/j/k/l into nvim; at the edge, move Rex focus.
     local lua =
       string.format('rex.call("session.focus_direction", { session_id = rex.session_id, direction = %q })', dir)
