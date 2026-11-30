@@ -57,14 +57,18 @@ local function each_host(collect)
   collect(rex, HERE)
   for _, host in ipairs(rex.servers()) do
     local ok, err = pcall(collect, rex.server(host), host)
-    if not ok then rex.log("warn", host .. " did not answer: " .. tostring(err)) end
+    if not ok then
+      rex.log("warn", host .. " did not answer: " .. tostring(err))
+    end
   end
 end
 
 local function app_labels()
   local labels = {}
   for _, c in ipairs(rex.call("client.list", {}).clients or {}) do
-    if c.info and c.info.kind == "app" then labels[c.info.label] = true end
+    if c.info and c.info.kind == "app" then
+      labels[c.info.label] = true
+    end
   end
   return labels
 end
@@ -108,7 +112,9 @@ rex.action({
 
     local choice = rex.ui.pick({ title = "Go to session", items = items })
     local target = choice and targets[choice.id or choice]
-    if target then show(target.host, target.session_id) end
+    if target then
+      show(target.host, target.session_id)
+    end
   end,
 })
 
@@ -127,7 +133,9 @@ local function agents_on(api, host, found)
   for _, s in ipairs(api.call("session.list", {}).sessions or {}) do
     local view = api.session.attach({ session_id = s.session_id }).view or {}
     local tabs = {}
-    for _, w in ipairs(view.windows or {}) do tabs[w.window_id] = w.label end
+    for _, w in ipairs(view.windows or {}) do
+      tabs[w.window_id] = w.label
+    end
     for _, b in ipairs((api.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
       if b.creator_name == "com.superlogical.terminal" and b.placement == "placed" then
         local where = { session_id = s.session_id, block_id = b.block_id }
@@ -160,10 +168,14 @@ rex.action({
   title = "Go to Agent…",
   run = function(ctx)
     local found = {}
-    each_host(function(api, host) agents_on(api, host, found) end)
+    each_host(function(api, host)
+      agents_on(api, host, found)
+    end)
     table.sort(found, function(a, b)
       local sa, sb = STATE_ORDER[a.state] or 9, STATE_ORDER[b.state] or 9
-      if sa ~= sb then return sa < sb end
+      if sa ~= sb then
+        return sa < sb
+      end
       return a.tab < b.tab
     end)
 
@@ -182,7 +194,9 @@ rex.action({
 
     local choice = rex.ui.pick({ title = "Go to agent", items = items })
     local target = choice and targets[choice.id or choice]
-    if not target then return end
+    if not target then
+      return
+    end
     api_for(target.host).call("session.focus_block", {
       session_id = target.session_id,
       block_id = target.block_id,
