@@ -1,7 +1,8 @@
 version = 1
 
 # Hyper (held Shift in Karabiner: ctrl+alt+cmd+shift) switches workspace;
-# ctrl+alt+cmd moves the focused window there.
+# ctrl+alt+cmd moves the focused window there. Named workspaces take the
+# letters Raycast used to launch apps; h/j/k/l stay free for focus.
 [shortcuts.bindings]
 "ctrl+alt+cmd+shift+1" = "switch 1"
 "ctrl+alt+cmd+shift+2" = "switch 2"
@@ -23,3 +24,52 @@ version = 1
 "ctrl+alt+cmd+8" = "move 8"
 "ctrl+alt+cmd+9" = "move 9"
 "ctrl+alt+cmd+0" = "move 10"
+
+"ctrl+alt+cmd+shift+b" = "switch B" # Helium
+"ctrl+alt+cmd+b" = "move B"
+"ctrl+alt+cmd+shift+e" = "switch E" # Rex
+"ctrl+alt+cmd+e" = "move E"
+"ctrl+alt+cmd+shift+f" = "switch F" # Figma
+"ctrl+alt+cmd+f" = "move F"
+"ctrl+alt+cmd+shift+s" = "switch S" # Slack
+"ctrl+alt+cmd+s" = "move S"
+"ctrl+alt+cmd+shift+t" = "switch T" # Ghostty
+"ctrl+alt+cmd+t" = "move T"
+
+# Named workspaces register Option+letter by default; that would steal
+# Option-typed characters, so only the hyper chords above remain.
+"alt+b" = "none"
+"alt+shift+b" = "none"
+"alt+e" = "none"
+"alt+shift+e" = "none"
+"alt+f" = "none"
+"alt+shift+f" = "fullscreen" # keep the built-in Fullscreen Layout key
+"alt+s" = "none"
+"alt+shift+s" = "none"
+"alt+t" = "none"
+"alt+shift+t" = "none"
+
+[[rules]]
+bundle_id = "net.imput.helium" # Helium
+action = "route"
+workspace = "B"
+
+[[rules]]
+bundle_id = "com.superlogical.rex" # Rex
+action = "route"
+workspace = "E"
+
+[[rules]]
+bundle_id = "com.figma.Desktop" # Figma
+action = "route"
+workspace = "F"
+
+[[rules]]
+bundle_id = "com.tinyspeck.slackmacgap" # Slack
+action = "route"
+workspace = "S"
+
+[[rules]]
+bundle_id = "com.mitchellh.ghostty" # Ghostty
+action = "route"
+workspace = "T"
