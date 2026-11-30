@@ -133,6 +133,10 @@
         name = "anomalyco/tap/hex";
         trusted = true;
       }
+      {
+        name = "anomalyco/tap/spaceman";
+        trusted = true;
+      }
       "godot"
       "karabiner-elements"
       "linear"
