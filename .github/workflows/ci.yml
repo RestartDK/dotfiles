@@ -51,6 +51,7 @@ jobs:
             .#checks.x86_64-linux.skills \
             .#checks.x86_64-linux.personal-secrets \
             .#checks.x86_64-linux.agent-profiles \
+            .#checks.x86_64-linux.dev-tools \
             .#checks.x86_64-linux.srv-hatchi-policy \
             .#checks.x86_64-linux.fleet \
             .#checks.x86_64-linux.fleet-inventory \
