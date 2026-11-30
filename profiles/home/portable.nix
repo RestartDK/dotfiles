@@ -37,6 +37,13 @@
 
   home.enableNixpkgsReleaseCheck = false;
 
+  # The consumer's Rex server (a system service on Cobb's dev hosts) reads this
+  # account's init.lua, so only the config ships here, not the rex package.
+  xdg.configFile."rex/init.lua" = {
+    source = ../../config/rex/init.lua;
+    force = true;
+  };
+
   my.liveConfig = {
     enable = true;
     piSkillsPath = "config/agents/skills";
