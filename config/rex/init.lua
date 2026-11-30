@@ -39,8 +39,10 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
   end)
 end
 
--- `rex do` scripts reach the hosts `rex hosts` lists. The same file runs on
--- titan-2, which must not list itself.
+-- Every machine that runs a Rex server. Each one lists the others as hosts,
+-- so the pickers below see them all; `rex do` scripts reach these hosts.
+local REX_HOSTS = { "titan", "titan-2" }
+
 local function hostname()
   local f = io.open("/etc/hostname")
   if not f then
@@ -51,8 +53,11 @@ local function hostname()
   return name
 end
 
-if hostname() ~= "titan-2" then
-  rex.host({ label = "titan-2", endpoint = "titan-2" })
+local this_host = hostname()
+for _, label in ipairs(REX_HOSTS) do
+  if label ~= this_host then
+    rex.host({ label = label, endpoint = label })
+  end
 end
 
 -- Pickers --------------------------------------------------------------------
