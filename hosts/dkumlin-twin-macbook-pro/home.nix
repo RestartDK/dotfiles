@@ -44,7 +44,6 @@
       editors = true;
       terminalTools = true;
       ghostty = true;
-      multiplexer = true;
       agents = true;
       macos = true;
     };

@@ -1,7 +1,6 @@
 # Keep one shared SSH agent socket across the processes a dev host inherits.
 #
-# Herdr's server, its remote client bridge, and every dev-namespace process on
-# the Cobb hosts inherit SSH_AUTH_SOCK from whichever connection
+# Long-lived processes and every dev-namespace process on the Cobb hosts inherit SSH_AUTH_SOCK from whichever connection
 # started them. When that connection ends the inherited path is dead, and the
 # replacement socket arrives on a new path that nobody points at. Keep a stable
 # indirection at ~/.ssh/agent/current, repoint it whenever a connection brings a
@@ -17,7 +16,7 @@ if [[ "$OSTYPE" == linux* ]]; then
   if [[ -n "$incoming_agent" ]] &&
      [[ "$incoming_agent" != "$agent_link" ]] &&
      [[ -S "$incoming_agent" ]] &&
-     { [[ "${ZSH_EXECUTION_STRING:-}" == *"herdr remote-client-bridge"* ]] || [[ ! -S "$agent_link" ]]; }; then
+     [[ ! -S "$agent_link" ]]; then
     mkdir -p "$agent_dir"
     ln -sfn "$incoming_agent" "$agent_link"
   fi

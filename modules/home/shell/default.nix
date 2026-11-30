@@ -42,7 +42,6 @@ in
               warn_timeout = "0s";
               log_filter = "^direnv: (loading|using flake|export )";
             };
-            whitelist.prefix = [ "${config.home.homeDirectory}/.herdr/worktrees/" ];
           };
         };
         programs.zsh = {

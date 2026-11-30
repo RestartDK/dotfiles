@@ -48,7 +48,6 @@
       terminalTools = lib.mkEnableOption "terminal utility config";
       ghostty = lib.mkEnableOption "Ghostty terminal config";
       wayland = lib.mkEnableOption "Wayland desktop config";
-      multiplexer = lib.mkEnableOption "terminal multiplexer config (Herdr)";
       agents = lib.mkEnableOption "all AI agent config";
       agentSkills = lib.mkEnableOption "shared AI agent skills config";
       codex = lib.mkEnableOption "Codex config";

@@ -1,5 +1,4 @@
--- Rex keys, mirroring the Herdr app setup (config/herdr-app/keys.json and
--- its leader mod): cmd shortcuts, a ctrl+x leader tree, and vim-style
+-- Rex keys: cmd shortcuts, a ctrl+x leader tree, and vim-style
 -- ctrl+h/j/k/l that hands the key to (n)vim when it is in front.
 
 local L = "ctrl+x>"
@@ -7,7 +6,7 @@ local L = "ctrl+x>"
 -- Vim-aware pane navigation -------------------------------------------------
 -- In (n)vim the key is typed into the editor, so its own splits move first;
 -- config/nvim/lua/daniel/core/terminal_nav.lua hands off to Rex at the edge.
--- Anywhere else the key moves Rex focus, as Herdr's global ctrl+h/j/k/l did.
+-- Anywhere else the key moves Rex focus.
 
 local VIM = { nvim = true, vim = true, vi = true }
 local CTRL_BYTE = { h = "\b", j = "\n", k = "\v", l = "\f" }
@@ -107,7 +106,7 @@ rex.action({
   end,
 })
 
--- Direct shortcuts (Herdr keys.json "global") ---------------------------------
+-- Direct shortcuts --------------------------------------------------------
 
 rex.bind("cmd+t", "client.tab.new")
 rex.bind("cmd+w", "client.tab.close")
@@ -142,7 +141,7 @@ for i = 1, 9 do
   rex.bind("cmd+" .. i, "client.tab.goto", { index = i })
 end
 
--- Leader: ctrl+x (Herdr's leader mod tree) ----------------------------------
+-- Leader: ctrl+x -----------------------------------------------------------
 
 rex.bind(L .. "h", "pane.focus.left")
 rex.bind(L .. "j", "pane.focus.down")
@@ -172,7 +171,7 @@ rex.bind(L .. "t>x", "client.tab.close")
 rex.bind(L .. "t>n", "client.tab.next")
 rex.bind(L .. "t>p", "client.tab.previous")
 
--- s: sessions (Herdr spaces)
+-- s: sessions
 rex.bind(L .. "s>n", "session.new")
 rex.bind(L .. "s>w", "session.close")
 rex.bind(L .. "s>s", "go_to_session")

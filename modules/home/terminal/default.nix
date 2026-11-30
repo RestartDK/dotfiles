@@ -12,20 +12,18 @@ let
   # The 26.05 pin trails upstream by a minor release.
   ghostty =
     dotfilesInputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghostty;
+  herdrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr;
   tuicrPackage = dotfilesInputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.tuicr;
-  # The Herdr app saves its config atomically, so a symlink at these paths is
-  # replaced on the first in-app save. Seed the tracked setup once instead.
-  herdrAppSeedFiles = [
-    "keys.json"
-    "settings.json"
-    "layouts/main-vim.json"
-  ];
 in
 {
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       (lib.mkIf cfg.groups.terminalTools {
-        home.packages = [ tuicrPackage ];
+        # On macOS the Herdr app brings its own herdr; elsewhere install the CLI.
+        home.packages = [
+          tuicrPackage
+        ]
+        ++ lib.optional (!pkgs.stdenv.hostPlatform.isDarwin) herdrPackage;
         programs.btop = {
           enable = true;
           # Stylix owns the theme wherever the palette drives the host.
@@ -79,19 +77,6 @@ in
             })
           ];
         };
-      })
-
-      (lib.mkIf cfg.groups.multiplexer {
-        home.activation.herdrAppSeed = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
-          lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            app_home="$HOME/.config/herdr-app"
-            ${lib.concatMapStrings (path: ''
-              if [ ! -e "$app_home/${path}" ]; then
-                run ${pkgs.coreutils}/bin/install -Dm 0644 "${../../../config/herdr-app}/${path}" "$app_home/${path}"
-              fi
-            '') herdrAppSeedFiles}
-          ''
-        );
       })
     ]
   );
