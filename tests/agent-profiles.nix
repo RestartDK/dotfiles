@@ -29,8 +29,8 @@ let
           home =
             (inputs.home-manager.lib.homeManagerConfiguration {
               inherit pkgs;
-              extraSpecialArgs.dotfilesInputs = inputs;
               modules = [
+                (import ../modules/home/packages.nix { inherit self inputs; })
                 ../modules/home/live-config-options.nix
                 ../modules/home/shell
                 ../modules/home/agents

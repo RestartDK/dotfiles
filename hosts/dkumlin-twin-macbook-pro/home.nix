@@ -1,4 +1,4 @@
-{ dotfilesInputs, pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports = [
@@ -8,11 +8,10 @@
     ../../modules/home/desktop/stylix.nix
     ../../modules/theme/macos-observer.nix
     ../../modules/home/ssh.nix
-    dotfilesInputs.rex.homeManagerModules.default
   ];
 
   # The Rex app runs the server on macOS; this adds the CLI, terminfo, the ssh
-  # guard, and the tracked init.lua.
+  # guard, and the tracked init.lua. flake.nix imports the Rex module.
   programs.rex = {
     enable = true;
     config = ../../config/rex/init.lua;
@@ -30,7 +29,7 @@
 
     packages = with pkgs; [
       esp-generate
-      dotfilesInputs.self.packages.${pkgs.stdenv.hostPlatform.system}.dokploy
+      config.my.packages.dokploy
     ];
   };
 

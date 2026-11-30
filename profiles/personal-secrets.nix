@@ -10,7 +10,6 @@ in
 {
   imports = [
     ../modules/secrets
-    ../modules/secrets/consumers.nix
   ];
 
   my.secrets = {
@@ -24,9 +23,11 @@ in
       reference = network.personalSecretReferences.opencodeApiKey;
       path = "${home}/.opnix-opencode-api-key";
     };
-    consumers = {
-      piKeyFile = "openrouterApiKey";
-      piOpencodeKeyFile = "opencodeApiKey";
-    };
+  };
+
+  # Referencing an undeclared key fails evaluation as a missing attribute.
+  home-manager.users.${userName}.my.ai = {
+    openrouterKeyFile = config.my.secrets.paths.openrouterApiKey;
+    opencodeKeyFile = config.my.secrets.paths.opencodeApiKey;
   };
 }
