@@ -24,6 +24,23 @@ local function focus(ctx, direction)
   rex.call("session.focus_direction", { session_id = ctx.session_id, direction = direction })
 end
 
+-- Tiling-style swap: trade places with the neighbour in a direction and keep
+-- focus on the pane that moved.
+local function swap(ctx, direction)
+  local sid, me = ctx.session_id, ctx.block_id
+  focus(ctx, direction)
+  local view = rex.call("session.view", { session_id = sid })
+  local other
+  for _, w in ipairs(view.windows or {}) do
+    if w.window_id == view.active_window_id then other = w.focused_block_id end
+  end
+  if other and other ~= me then
+    rex.call("session.swap_blocks", { session_id = sid, block_id = me, other_block_id = other })
+    rex.call("session.focus_block", { session_id = sid, block_id = me })
+  end
+  return true
+end
+
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   rex.bind("ctrl+" .. key, function(ctx)
     if in_vim(ctx) then
@@ -291,16 +308,8 @@ end
 
 -- Leader: ctrl+x -----------------------------------------------------------
 
-rex.bind(L .. "h", "pane.focus.left")
-rex.bind(L .. "j", "pane.focus.down")
-rex.bind(L .. "k", "pane.focus.up")
-rex.bind(L .. "l", "pane.focus.right")
 rex.bind(L .. "shift+l", "pane.split.right")
 rex.bind(L .. "shift+j", "pane.split.down")
-rex.bind(L .. "shift+h", "pane.move.left")
-rex.bind(L .. "shift+k", "pane.move.up")
-rex.bind(L .. "x", "pane.close")
-rex.bind(L .. "z", "pane.zoom")
 rex.bind(L .. "c", "client.tab.new")
 rex.bind(L .. "w", "client.tab.close")
 rex.bind(L .. "n", "session.new")
@@ -312,6 +321,18 @@ end
 -- e: sidebar
 rex.bind(L .. "e>e", "client.sidebar.toggle")
 rex.bind(L .. "e>w", "client.sidebar.filter.focus")
+
+-- p: panes (focus stays on ctrl+h/j/k/l; p h/j/k/l swaps with the neighbour)
+rex.bind(L .. "p>x", "pane.close")
+rex.bind(L .. "p>z", "pane.zoom")
+rex.bind(L .. "p>=", "pane.balance")
+rex.bind(L .. "p>f", "pane.float")
+rex.bind(L .. "p>t", "pane.move_to_new_tab")
+rex.bind(L .. "p>m", "pane.move_to_tab")
+rex.bind(L .. "p>r", "pane.rename")
+for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind(L .. "p>" .. key, function(ctx) return swap(ctx, dir) end)
+end
 
 -- t: tabs
 rex.bind(L .. "t>o", "client.tab.new")
