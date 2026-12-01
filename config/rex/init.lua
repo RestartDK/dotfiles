@@ -32,7 +32,9 @@ local function swap(ctx, direction)
   local view = rex.call("session.view", { session_id = sid })
   local other
   for _, w in ipairs(view.windows or {}) do
-    if w.window_id == view.active_window_id then other = w.focused_block_id end
+    if w.window_id == view.active_window_id then
+      other = w.focused_block_id
+    end
   end
   if other and other ~= me then
     rex.call("session.swap_blocks", { session_id = sid, block_id = me, other_block_id = other })
@@ -331,7 +333,9 @@ rex.bind(L .. "p>t", "pane.move_to_new_tab")
 rex.bind(L .. "p>m", "pane.move_to_tab")
 rex.bind(L .. "p>r", "pane.rename")
 for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
-  rex.bind(L .. "p>" .. key, function(ctx) return swap(ctx, dir) end)
+  rex.bind(L .. "p>" .. key, function(ctx)
+    return swap(ctx, dir)
+  end)
 end
 
 -- t: tabs
