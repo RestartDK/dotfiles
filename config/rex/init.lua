@@ -327,11 +327,10 @@ rex.bind(L .. "s>s", "session.switch")
 -- f: find
 rex.bind(L .. "f>a", "client.sidebar.activity.toggle")
 rex.bind(L .. "a", "go_to_agent")
-rex.bind(L .. "f>w", "session.switch")
 rex.bind(L .. "f>d", "pane.go_to_directory")
 rex.bind(L .. "f>t", "pane.go_to")
 rex.bind(L .. "f>p", "pane.go_to")
-rex.bind(L .. "f>s", "client.settings")
+rex.bind(L .. "f>s", "session.switch")
 rex.bind(L .. "f>h", "client.palette.toggle")
 
 -- r: resize mode, then h/j/k/l, escape to leave
