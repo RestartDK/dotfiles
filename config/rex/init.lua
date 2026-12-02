@@ -209,31 +209,6 @@ local function show(host, session_id, block_id)
   rex_do(SHOW_REMOTE, { REX_HOST = host, REX_SESSION = session_id, REX_BLOCK = block_id or "" })
 end
 
-rex.action({
-  name = "go_to_session",
-  title = "Go to Session…",
-  run = function(ctx)
-    local items, targets = {}, {}
-    for _, s in ipairs(rex_do(SCAN).sessions or {}) do
-      local id = s.host .. "|" .. s.session_id
-      targets[id] = s
-      items[#items + 1] = {
-        id = id,
-        title = s.label,
-        subtitle = s.host,
-        icon = s.host == HERE and "terminal" or "server",
-        selected = s.host == HERE and s.session_id == ctx.session_id,
-      }
-    end
-
-    local choice = rex.ui.pick({ title = "Go to session", items = items })
-    local target = choice and targets[choice.id or choice]
-    if target then
-      show(target.host, target.session_id)
-    end
-  end,
-})
-
 local STATE_ORDER = { blocked = 1, done = 2, working = 3, idle = 4, running = 5 }
 
 rex.action({
@@ -347,12 +322,13 @@ rex.bind(L .. "t>p", "client.tab.previous")
 -- s: sessions
 rex.bind(L .. "s>n", "session.new")
 rex.bind(L .. "s>w", "session.close")
-rex.bind(L .. "s>s", "go_to_session")
+rex.bind(L .. "s>s", "session.switch")
 
 -- f: find
 rex.bind(L .. "f>a", "client.sidebar.activity.toggle")
 rex.bind(L .. "a", "go_to_agent")
-rex.bind(L .. "f>w", "go_to_session")
+rex.bind(L .. "f>w", "session.switch")
+rex.bind(L .. "f>d", "pane.go_to_directory")
 rex.bind(L .. "f>t", "pane.go_to")
 rex.bind(L .. "f>p", "pane.go_to")
 rex.bind(L .. "f>s", "client.settings")
