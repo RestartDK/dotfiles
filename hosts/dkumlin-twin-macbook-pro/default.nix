@@ -169,8 +169,8 @@
         "/Applications/Slack.app"
         "/Applications/Linear.app"
         "/Applications/Helium.app"
+        "/Applications/Rex.app"
         "/Applications/Ghostty.app"
-        "/Users/danielkumlin/Applications/Herdr.app"
       ];
       show-recents = false;
       tilesize = 51;
