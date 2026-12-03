@@ -10,8 +10,22 @@ let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   onePasswordAgent = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
   # Plain OpenSSH agent for keys 1Password cannot hold, such as the
-  # post-quantum ssh-mldsa44-ed25519 key titan-2 requires.
+  # post-quantum ssh-mldsa44-ed25519 key the titan hosts require.
   opensshAgentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
+  # titan hosts require the post-quantum key. On macOS, sign in with the
+  # OpenSSH agent (the first connection asks for the key's passphrase and adds
+  # it there) and still forward 1Password so git on titan keeps the vault keys.
+  titanAuth =
+    if isDarwin then
+      {
+        IdentityAgent = opensshAgentSocket;
+        IdentityFile = "~/.ssh/id_mldsa44_ed25519";
+        IdentitiesOnly = true;
+        AddKeysToAgent = "yes";
+        ForwardAgent = "\"${onePasswordAgent}\"";
+      }
+    else
+      { ForwardAgent = true; };
   agentIdentities =
     keys:
     if isDarwin then
@@ -74,30 +88,15 @@ in
         HostName = "titan";
         Port = 2222;
         User = "daniel";
-        ForwardAgent = true;
       }
-      // agentIdentities [ "~/.ssh/titan.pub" ];
+      // titanAuth;
 
       "titan-2" = {
         HostName = "titan-2";
         Port = 2222;
         User = "daniel";
       }
-      // (
-        if isDarwin then
-          {
-            # Sign in with the OpenSSH agent; the first connection asks for the
-            # key's passphrase and adds it to that agent. Still forward
-            # 1Password so git on titan-2 keeps the vault keys.
-            IdentityAgent = opensshAgentSocket;
-            IdentityFile = "~/.ssh/id_mldsa44_ed25519";
-            IdentitiesOnly = true;
-            AddKeysToAgent = "yes";
-            ForwardAgent = "\"${onePasswordAgent}\"";
-          }
-        else
-          { ForwardAgent = true; }
-      );
+      // titanAuth;
     }
     // (
       if isDarwin then
