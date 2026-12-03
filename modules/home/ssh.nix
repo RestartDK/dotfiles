@@ -1,4 +1,5 @@
 {
+  config ? { },
   lib,
   pkgs,
   network,
@@ -7,6 +8,24 @@
 
 let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  onePasswordAgent = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
+  # Plain OpenSSH agent for keys 1Password cannot hold, such as the
+  # post-quantum ssh-mldsa44-ed25519 key the titan hosts require.
+  opensshAgentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
+  # titan hosts require the post-quantum key. On macOS, sign in with the
+  # OpenSSH agent (the first connection asks for the key's passphrase and adds
+  # it there) and still forward 1Password so git on titan keeps the vault keys.
+  titanAuth =
+    if isDarwin then
+      {
+        IdentityAgent = opensshAgentSocket;
+        IdentityFile = "~/.ssh/id_mldsa44_ed25519";
+        IdentitiesOnly = true;
+        AddKeysToAgent = "yes";
+        ForwardAgent = "\"${onePasswordAgent}\"";
+      }
+    else
+      { ForwardAgent = true; };
   agentIdentities =
     keys:
     if isDarwin then
@@ -69,23 +88,21 @@ in
         HostName = "titan";
         Port = 2222;
         User = "daniel";
-        ForwardAgent = true;
       }
-      // agentIdentities [ "~/.ssh/titan.pub" ];
+      // titanAuth;
 
       "titan-2" = {
         HostName = "titan-2";
         Port = 2222;
         User = "daniel";
-        ForwardAgent = true;
       }
-      // agentIdentities [ "~/.ssh/titan.pub" ];
+      // titanAuth;
     }
     // (
       if isDarwin then
         {
           "*" = {
-            IdentityAgent = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
+            IdentityAgent = "\"${onePasswordAgent}\"";
           };
         }
       else
@@ -98,6 +115,22 @@ in
     ".ssh/hatchi.pub".source = ../../config/ssh/public-keys/hatchi.pub;
     ".ssh/titan.pub".source = ../../config/ssh/public-keys/titan.pub;
     ".ssh/ci-deploy.pub".source = ../../config/ssh/public-keys/ci-deploy.pub;
+  };
+
+  launchd.agents.openssh-agent = lib.mkIf isDarwin {
+    enable = true;
+    config = {
+      # ssh-agent refuses to bind over a stale socket left by a crash.
+      ProgramArguments = [
+        "/bin/sh"
+        "-c"
+        ''rm -f "$1"; exec ${pkgs.openssh}/bin/ssh-agent -D -a "$1"''
+        "openssh-agent"
+        opensshAgentSocket
+      ];
+      KeepAlive = true;
+      RunAtLoad = true;
+    };
   };
 
   xdg.configFile =
