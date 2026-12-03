@@ -12,17 +12,20 @@ let
   # Plain OpenSSH agent for keys 1Password cannot hold, such as the
   # post-quantum ssh-mldsa44-ed25519 key the titan hosts require.
   opensshAgentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
-  # titan hosts require the post-quantum key. On macOS, sign in with the
-  # OpenSSH agent (the first connection asks for the key's passphrase and adds
-  # it there) and still forward 1Password so git on titan keeps the vault keys.
+  # titan hosts are moving to the post-quantum key. Until the old key is
+  # removed there, offer the old 1Password key first, then the new key file
+  # (its passphrase is asked on each connection, since 1Password cannot hold
+  # it). Once the old key is gone, switch IdentityAgent to opensshAgentSocket
+  # and set AddKeysToAgent so the passphrase is only asked once.
   titanAuth =
     if isDarwin then
       {
-        IdentityAgent = opensshAgentSocket;
-        IdentityFile = "~/.ssh/id_mldsa44_ed25519";
+        IdentityFile = [
+          "~/.ssh/titan.pub"
+          "~/.ssh/id_mldsa44_ed25519"
+        ];
         IdentitiesOnly = true;
-        AddKeysToAgent = "yes";
-        ForwardAgent = "\"${onePasswordAgent}\"";
+        ForwardAgent = true;
       }
     else
       { ForwardAgent = true; };
