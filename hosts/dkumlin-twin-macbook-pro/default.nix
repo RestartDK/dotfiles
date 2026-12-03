@@ -116,7 +116,6 @@
       "bruno"
       "codex-app"
       "cursor"
-      "figma"
       "flutter"
       "font-jetbrains-mono-nerd-font"
       "font-monaspice-nerd-font"
