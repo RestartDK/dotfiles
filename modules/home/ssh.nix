@@ -28,6 +28,10 @@ in
 {
   programs.ssh = {
     enable = true;
+    # OpenSSH 10.6+ is needed for ssh-mldsa44-ed25519 keys (the post-quantum
+    # key type titan-2 requires). macOS ships an older ssh in /usr/bin, and the
+    # per-user Home Manager profile comes before it on PATH.
+    package = pkgs.openssh;
     enableDefaultConfig = false;
     settings = {
       nana-lan = lib.hm.dag.entryBefore [ "nana" ] {
