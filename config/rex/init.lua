@@ -72,10 +72,20 @@ local function hostname()
   return name
 end
 
+-- On the Mac (no /etc/hostname), titan-2's server is reached through an ssh
+-- tunnel to its socket, kept up by the rex-titan-2-tunnel launchd agent in
+-- hosts/dkumlin-twin-macbook-pro/home.nix. titan-2 no longer accepts Rex
+-- connections from the network, and its Rex predates ssh:// support. Switch
+-- this to "ssh://titan-2" once titan-2 runs Rex 1.0.
+local MAC_ENDPOINTS = {
+  ["titan-2"] = "unix://" .. (os.getenv("HOME") or "") .. "/.ssh/rex-titan-2.sock",
+}
+
 local this_host = hostname()
 for _, label in ipairs(REX_HOSTS) do
   if label ~= this_host then
-    rex.host({ label = label, endpoint = label })
+    local endpoint = (this_host == nil and MAC_ENDPOINTS[label]) or label
+    rex.host({ label = label, endpoint = endpoint })
   end
 end
 

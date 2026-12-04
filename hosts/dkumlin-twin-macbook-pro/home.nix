@@ -17,6 +17,36 @@
     config = ../../config/rex/init.lua;
   };
 
+  # Forwards titan-2's Rex socket to ~/.ssh/rex-titan-2.sock, which
+  # config/rex/init.lua uses as titan-2's endpoint. ssh exits when the
+  # connection drops, and launchd starts it again.
+  launchd.agents.rex-titan-2-tunnel = {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "${pkgs.openssh}/bin/ssh"
+        "-N"
+        "-o"
+        "BatchMode=yes"
+        "-o"
+        "ExitOnForwardFailure=yes"
+        "-o"
+        "StreamLocalBindUnlink=yes"
+        "-o"
+        "ServerAliveInterval=15"
+        "-o"
+        "ServerAliveCountMax=3"
+        "-L"
+        "${config.home.homeDirectory}/.ssh/rex-titan-2.sock:/run/user/1006/rex/server.sock"
+        "titan-2"
+      ];
+      KeepAlive = true;
+      RunAtLoad = true;
+      ThrottleInterval = 15;
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rex-titan-2-tunnel.log";
+    };
+  };
+
   home = {
     username = "danielkumlin";
     homeDirectory = "/Users/danielkumlin";
