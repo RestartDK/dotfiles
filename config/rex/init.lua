@@ -75,7 +75,8 @@ end
 local this_host = hostname()
 for _, label in ipairs(REX_HOSTS) do
   if label ~= this_host then
-    rex.host({ label = label, endpoint = label })
+    -- The titan hosts accept Rex only over ssh; nothing listens on the network.
+    rex.host({ label = label, endpoint = "ssh://" .. label })
   end
 end
 
