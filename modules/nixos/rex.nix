@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   ...
 }:
@@ -9,8 +8,6 @@ let
   user = config.my.host.userName;
 in
 {
-  home-manager.sharedModules = [ inputs.rex.homeManagerModules.default ];
-
   home-manager.users.${user} =
     { config, ... }:
     {

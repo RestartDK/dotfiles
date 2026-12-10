@@ -49,6 +49,7 @@ in
         inherit (inputs) self;
         inherit inputs;
       })
+      inputs.rex.homeManagerModules.default
     ];
     users.${config.my.host.userName} = import ./home.nix;
   };

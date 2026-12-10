@@ -245,7 +245,10 @@
           useUserPackages = true;
           backupFileExtension = "hm-backup";
           extraSpecialArgs.network = privateValues;
-          sharedModules = [ homePackagesModule ];
+          sharedModules = [
+            homePackagesModule
+            inputs.rex.homeManagerModules.default
+          ];
           users.${user} = home;
         };
       };
@@ -627,12 +630,7 @@
           ./hosts/dkumlin-macbook-pro
           inputs.stylix.darwinModules.stylix
           home-manager.darwinModules.home-manager
-          (homeManagerFor "danielkumlin" {
-            imports = [
-              ./hosts/dkumlin-macbook-pro/home.nix
-              inputs.rex.homeManagerModules.default
-            ];
-          })
+          (homeManagerFor "danielkumlin" ./hosts/dkumlin-macbook-pro/home.nix)
         ];
       };
 
@@ -646,12 +644,7 @@
           ./hosts/dkumlin-twin-macbook-pro
           inputs.stylix.darwinModules.stylix
           home-manager.darwinModules.home-manager
-          (homeManagerFor "danielkumlin" {
-            imports = [
-              ./hosts/dkumlin-twin-macbook-pro/home.nix
-              inputs.rex.homeManagerModules.default
-            ];
-          })
+          (homeManagerFor "danielkumlin" ./hosts/dkumlin-twin-macbook-pro/home.nix)
         ];
       };
     };
