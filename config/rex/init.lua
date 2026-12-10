@@ -3,6 +3,21 @@
 
 local L = "ctrl+x>"
 
+-- Program resume -----------------------------------------------------------
+-- OMP reports a session file. Only trust the native launcher and default store.
+rex.set("resume.trust.omp", {
+  command = { "omp", "--restore", rex.match.under("~/.omp/agent/sessions") },
+})
+
+-- These programs do not report a session. Relaunch the foreground command
+-- without extra arguments. SSH only reconnects to our configured aliases.
+rex.set("resume.trust.lazygit", { command = { "lazygit" }, detect = true })
+rex.set("resume.trust.htop", { command = { "htop" }, detect = true })
+rex.set("resume.trust.ssh", {
+  command = { "ssh", { "titan", "titan-2", "nana", "srv-nana", "hatchi", "srv-hatchi" } },
+  detect = true,
+})
+
 -- Vim-aware pane navigation -------------------------------------------------
 -- In (n)vim the key is typed into the editor, so its own splits move first;
 -- config/nvim/lua/daniel/core/terminal_nav.lua hands off to Rex at the edge.
