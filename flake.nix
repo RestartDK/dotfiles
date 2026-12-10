@@ -627,7 +627,12 @@
           ./hosts/dkumlin-macbook-pro
           inputs.stylix.darwinModules.stylix
           home-manager.darwinModules.home-manager
-          (homeManagerFor "danielkumlin" ./hosts/dkumlin-macbook-pro/home.nix)
+          (homeManagerFor "danielkumlin" {
+            imports = [
+              ./hosts/dkumlin-macbook-pro/home.nix
+              inputs.rex.homeManagerModules.default
+            ];
+          })
         ];
       };
 

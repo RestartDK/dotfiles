@@ -17,6 +17,7 @@ in
     inputs.home-manager.nixosModules.home-manager
     ../../modules/nixos/host-options.nix
     ../../modules/nixos/network.nix
+    ../../modules/nixos/rex.nix
     ../../modules/nixos/private.nix
     ../../modules/nixos/deploy.nix
     ../../modules/nixos/ssh.nix
