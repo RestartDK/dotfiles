@@ -18,7 +18,7 @@ let
         IdentityFile = "~/.ssh/id_mldsa44_ed25519";
         IdentitiesOnly = true;
         AddKeysToAgent = true;
-        ForwardAgent = quote onePasswordAgent;
+        ForwardAgent = quote opensshAgent;
       }
     else
       { ForwardAgent = true; };
