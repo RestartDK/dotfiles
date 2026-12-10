@@ -60,9 +60,6 @@ in
               source "${../../../config/shell/repo-env.zsh}"
               source "${../../../config/shell/zshrc}"
             '')
-            (lib.mkOrder 1001 ''
-              source "${../../../config/shell/agent-refresh.zsh}"
-            '')
             (lib.mkOrder 1100 ''
               [[ -r "$HOME/.config/zsh/local.zsh" ]] && source "$HOME/.config/zsh/local.zsh"
             '')
