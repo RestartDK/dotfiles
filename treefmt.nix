@@ -53,7 +53,6 @@ in
         "bin/traitor"
         "bin/repo-*"
       ];
-      useEditorConfig = true;
     };
     rustfmt = {
       enable = true;
