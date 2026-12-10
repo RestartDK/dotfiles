@@ -55,6 +55,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Omarchy packaged for NixOS; owns the whole desktop on dkumlin-framework.
+    # The release branch follows nixarchy's newest tagged release.
+    nixarchy.url = "github:olafkfreund/nixarchy/release";
+    # Its NixOS module imports Home Manager itself; sharing ours keeps one copy.
+    nixarchy.inputs.home-manager.follows = "home-manager";
+
     private = {
       url = "github:RestartDK/dotfiles-private";
       flake = false;
@@ -614,7 +620,6 @@
         };
         modules = [
           ./hosts/dkumlin-framework
-          inputs.stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
           (homeManagerFor "dkumlin" ./hosts/dkumlin-framework/home.nix)
         ];
