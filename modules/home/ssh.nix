@@ -9,8 +9,6 @@
 let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   onePasswordAgent = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
-  # Plain OpenSSH agent for keys 1Password cannot hold, such as the
-  # post-quantum ssh-mldsa44-ed25519 key the titan hosts require.
   opensshAgentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
   onePasswordAgentPath = "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
   titanAuth =
@@ -45,9 +43,6 @@ in
 {
   programs.ssh = {
     enable = true;
-    # OpenSSH 10.6+ is needed for ssh-mldsa44-ed25519 keys (the post-quantum
-    # key type titan-2 requires). macOS ships an older ssh in /usr/bin, and the
-    # per-user Home Manager profile comes before it on PATH.
     package = pkgs.openssh;
     enableDefaultConfig = false;
     settings = {
@@ -118,7 +113,6 @@ in
   launchd.agents.openssh-agent = lib.mkIf isDarwin {
     enable = true;
     config = {
-      # ssh-agent refuses to bind over a stale socket left by a crash.
       ProgramArguments = [
         "/bin/sh"
         "-c"
