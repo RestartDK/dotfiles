@@ -17,17 +17,6 @@
   services.lorri.enable = true;
   xdg.enable = true;
 
-  # Home Manager writes `.zshenv` itself for its session variables, and newer
-  # versions target the equivalent path `./.zshenv`, so a second
-  # `home.file.".zshenv"` collides and fails the generation build. `envExtra`
-  # merges into the file Home Manager already writes, runs for every non-login
-  # shell (including `zsh -c` shells), and
-  # sources the shared snippet so interactive shells and dev hosts run one
-  # implementation.
-  programs.zsh.envExtra = ''
-    source "${../../config/shell/agent-refresh.zsh}"
-  '';
-
   # The consumer installs its own agent CLIs, and there is no dotfiles checkout
   # here for the checkout tools to operate on.
   my.devTools = {
