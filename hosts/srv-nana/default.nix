@@ -13,6 +13,7 @@
     ./hardware-configuration.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/network.nix
+    ../../modules/nixos/rex.nix
     ../../modules/nixos/private.nix
     ../../modules/nixos/deploy.nix
     ../../modules/nixos/secrets.nix

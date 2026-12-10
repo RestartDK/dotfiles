@@ -9,6 +9,11 @@
     ../../modules/home/ssh.nix
   ];
 
+  programs.rex = {
+    enable = true;
+    config = ../../config/rex/init.lua;
+  };
+
   home.username = "danielkumlin";
   home.homeDirectory = "/Users/danielkumlin";
   home.stateVersion = "26.05";
