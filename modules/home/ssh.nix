@@ -8,17 +8,17 @@
 
 let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-  onePasswordAgent = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
-  opensshAgentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
-  onePasswordAgentPath = "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
+  quote = s: "\"${s}\"";
+  onePasswordAgent = "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
+  opensshAgent = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
   titanAuth =
     if isDarwin then
       {
-        IdentityAgent = "\"${opensshAgentSocket}\"";
+        IdentityAgent = quote opensshAgent;
         IdentityFile = "~/.ssh/id_mldsa44_ed25519";
         IdentitiesOnly = true;
         AddKeysToAgent = true;
-        ForwardAgent = "\"${onePasswordAgentPath}\"";
+        ForwardAgent = quote onePasswordAgent;
       }
     else
       { ForwardAgent = true; };
@@ -95,7 +95,7 @@ in
       if isDarwin then
         {
           "*" = {
-            IdentityAgent = "\"${onePasswordAgent}\"";
+            IdentityAgent = quote onePasswordAgent;
           };
         }
       else
@@ -118,7 +118,7 @@ in
         "-c"
         ''rm -f "$1"; exec ${pkgs.openssh}/bin/ssh-agent -D -a "$1"''
         "openssh-agent"
-        opensshAgentSocket
+        opensshAgent
       ];
       KeepAlive = true;
       RunAtLoad = true;
