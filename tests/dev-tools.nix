@@ -40,6 +40,7 @@ in
 assert installs packages.traitor macHome;
 assert installs packages.fleet macHome;
 assert installs packages.agent-desktop macHome;
+assert installs packages.projections macHome;
 assert installs packages.pi macHome;
 assert installs packages.opencode macHome;
 assert has "codex" macNames;
@@ -55,6 +56,7 @@ assert !(has "claude-code" portableNames);
 assert !(has "opencode" portableNames);
 assert installs portablePackages.fleet portableHome;
 assert installs portablePackages.agent-desktop portableHome;
+assert installs portablePackages.projections portableHome;
 pkgs.runCommand "dev-tools-tests" { } ''
   touch $out
 ''

@@ -274,6 +274,7 @@
           inherit fleet traitor;
           repo-exec = pkgs.callPackage ./packages/repo-exec { };
           agent-desktop = pkgs.callPackage ./packages/agent-desktop { };
+          projections = pkgs.callPackage ./packages/projections { };
           dokploy = pkgs.callPackage ./packages/dokploy/package.nix { };
           opencode = pkgs.callPackage ./packages/opencode {
             opencode2 = inputs.llm-agents.packages.${system}.opencode2;
