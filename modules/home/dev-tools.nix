@@ -108,6 +108,7 @@ in
 
       flakePkgs.fleet
       flakePkgs.agent-desktop
+      flakePkgs.projections
     ]
     ++ lib.optionals stdenv.hostPlatform.isLinux [
       gcc
