@@ -264,6 +264,371 @@ rex.action({
   end,
 })
 
+-- Automations ----------------------------------------------------------------
+-- Scheduled and event-driven jobs on this machine and every REX_HOSTS host,
+-- found by name (config/agents/skills/automations/SKILL.md sets the rules):
+--   Linux: systemd user units auto-<name>.timer (schedule), auto-<name>.path
+--          (file event), or a lone auto-<name>.service (always on, such as a
+--          `rex do` script reacting to rex.on events).
+--   macOS: launchd agents ~/Library/LaunchAgents/auto.<name>.plist, logging to
+--          ~/Library/Logs/auto/<name>.log.
+-- Remote hosts are reached with ssh, since a picker can't call other servers.
+
+local SSH = "ssh"
+for _, path in ipairs({
+  "/etc/profiles/per-user/" .. (os.getenv("USER") or "") .. "/bin/ssh",
+  "/run/current-system/sw/bin/ssh",
+  "/usr/bin/ssh",
+}) do
+  local f = io.open(path)
+  if f then
+    f:close()
+    SSH = path
+    break
+  end
+end
+
+-- Prints one block of Key=value lines per automation, blocks separated by a
+-- blank line. Runs under sh on macOS and Linux.
+local LIST_AUTOMATIONS = [==[
+uid=$(id -u)
+if [ "$(uname)" = Darwin ]; then
+  for f in "$HOME"/Library/LaunchAgents/auto.*.plist; do
+    [ -e "$f" ] || continue
+    label=$(basename "$f" .plist)
+    printf 'Kind=launchd\nId=%s\nFile=%s\n' "$label" "$f"
+    printf 'Plist=%s\n' "$(plutil -convert json -o - "$f" 2>/dev/null)"
+    if out=$(launchctl print "gui/$uid/$label" 2>/dev/null); then
+      printf 'Loaded=yes\n'
+      printf '%s\n' "$out" | sed -n 's/^[[:space:]]*state = \(.*\)/State=\1/p; s/^[[:space:]]*last exit code = \(.*\)/LastExit=\1/p' | head -2
+    else
+      printf 'Loaded=no\n'
+    fi
+    echo
+  done
+else
+  units=$(systemctl --user list-unit-files --no-legend --plain 'auto-*' 2>/dev/null | awk '{print $1}')
+  for u in $units; do
+    case "$u" in
+      *.timer | *.path) ;;
+      *.service)
+        b=${u%.service}
+        printf '%s\n' "$units" | grep -qx -e "$b.timer" -e "$b.path" && continue
+        ;;
+      *) continue ;;
+    esac
+    printf 'Kind=systemd\n'
+    systemctl --user show "$u" --timestamp=unix \
+      -p Id,Description,ActiveState,SubState,UnitFileState,NextElapseUSecRealtime,LastTriggerUSec,TimersCalendar,TimersMonotonic,Paths,ExecMainStartTimestamp 2>/dev/null
+    echo
+  done
+fi
+]==]
+
+local function local_host_label()
+  return this_host or "mac"
+end
+
+-- Runs a shell command on host (nil for this machine).
+local function host_exec(host, cmd, opts)
+  opts = opts or {}
+  local argv
+  if host == nil then
+    argv = { "sh", "-c", cmd }
+  else
+    argv = { SSH, "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host, cmd }
+  end
+  return rex.exec(argv, { stdin = opts.stdin, timeout = opts.timeout or 12 })
+end
+
+-- Opens a tab running cmd on host, for output the person reads.
+local function host_tab(host, cmd)
+  local argv
+  if host == nil then
+    argv = { "sh", "-c", cmd }
+  else
+    argv = { SSH, "-t", host, cmd }
+  end
+  local _, err = rex.session.new_window({
+    layout = rex.layout.block({
+      flavor = "com.superlogical.terminal.shell",
+      options = { command = argv },
+    }),
+  })
+  if err ~= nil then
+    error(err, 0)
+  end
+end
+
+local function parse_blocks(text)
+  local blocks, cur = {}, nil
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    if line == "" then
+      if cur then
+        blocks[#blocks + 1] = cur
+      end
+      cur = nil
+    else
+      local k, v = line:match("^([%w]+)=(.*)$")
+      if k then
+        cur = cur or {}
+        if cur[k] == nil then
+          cur[k] = v
+        end
+      end
+    end
+  end
+  if cur then
+    blocks[#blocks + 1] = cur
+  end
+  return blocks
+end
+
+local function unix_time(v)
+  local digits = v and v:match("^@(%d+)")
+  local n = digits and tonumber(digits)
+  if n and n > 0 then
+    return n
+  end
+end
+
+local function short_time(n)
+  if not n then
+    return nil
+  end
+  return os.date("%a %d %b %H:%M", n)
+end
+
+local WEEKDAYS = { [0] = "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+
+local function launchd_calendar(c)
+  local parts = {}
+  if c.Month then
+    parts[#parts + 1] = "month " .. c.Month
+  end
+  if c.Day then
+    parts[#parts + 1] = "day " .. c.Day
+  end
+  if c.Weekday then
+    parts[#parts + 1] = WEEKDAYS[c.Weekday] or ("weekday " .. c.Weekday)
+  end
+  local h = c.Hour and string.format("%02d", c.Hour) or "*"
+  local m = c.Minute and string.format("%02d", c.Minute) or "*"
+  parts[#parts + 1] = h .. ":" .. m
+  return table.concat(parts, " ")
+end
+
+local function describe_systemd(b, host)
+  local id = b.Id or "?"
+  local base = id:gsub("%.%w+$", "")
+  local kind, trigger
+  if id:match("%.timer$") then
+    kind = "schedule"
+    trigger = (b.TimersCalendar or ""):match("OnCalendar=([^;]-)%s*;")
+    if not trigger then
+      local key, val = (b.TimersMonotonic or ""):match("On(%w+)USec=([^%s;]+)")
+      trigger = key and ("every " .. val .. " (" .. key .. ")") or "timer"
+    end
+  elseif id:match("%.path$") then
+    kind = "event"
+    -- systemctl prints Paths as "/some/path (PathChanged)".
+    local val, key = (b.Paths or ""):match("^(%S+) %((Path%w+)%)")
+    trigger = key and ("on " .. key:gsub("^Path", ""):lower() .. " " .. val) or "path"
+  else
+    kind = "always on"
+    trigger = "runs continuously"
+  end
+  local paused = b.UnitFileState == "disabled" or b.ActiveState == "inactive" and kind ~= "schedule"
+  local nxt = unix_time(b.NextElapseUSecRealtime)
+  local last = unix_time(b.LastTriggerUSec) or unix_time(b.ExecMainStartTimestamp)
+  return {
+    host = host,
+    flavor = "systemd",
+    id = id,
+    name = base:gsub("^auto%-", ""),
+    service = base .. ".service",
+    kind = kind,
+    trigger = trigger,
+    description = b.Description ~= "" and b.Description or nil,
+    paused = paused,
+    state = paused and "paused" or (b.SubState or b.ActiveState),
+    next = nxt,
+    last = last,
+  }
+end
+
+local function describe_launchd(b, host)
+  local ok, plist = pcall(rex.json.decode, b.Plist or "")
+  plist = ok and type(plist) == "table" and plist or {}
+  local kind, trigger = "always on", "runs continuously"
+  local cal = plist.StartCalendarInterval
+  if cal then
+    kind = "schedule"
+    local list = cal[1] and cal or { cal }
+    local parts = {}
+    for _, c in ipairs(list) do
+      parts[#parts + 1] = launchd_calendar(c)
+    end
+    trigger = table.concat(parts, ", ")
+  elseif plist.StartInterval then
+    kind, trigger = "schedule", "every " .. plist.StartInterval .. "s"
+  elseif plist.WatchPaths or plist.QueueDirectories then
+    kind = "event"
+    trigger = "on change " .. table.concat(plist.WatchPaths or plist.QueueDirectories, ", ")
+  elseif not plist.KeepAlive then
+    kind, trigger = "event", "at login"
+  end
+  local name = (b.Id or "?"):gsub("^auto%.", "")
+  local paused = b.Loaded ~= "yes"
+  local exit = b.LastExit and b.LastExit ~= "(never exited)" and ("last exit " .. b.LastExit) or nil
+  return {
+    host = host,
+    flavor = "launchd",
+    id = b.Id,
+    file = b.File,
+    name = name,
+    kind = kind,
+    trigger = trigger,
+    description = plist.Comment,
+    paused = paused,
+    state = paused and "paused" or (exit or b.State or "loaded"),
+  }
+end
+
+local function list_automations()
+  local found, unreachable = {}, {}
+  local hosts = { false }
+  for _, label in ipairs(REX_HOSTS) do
+    if label ~= this_host then
+      hosts[#hosts + 1] = label
+    end
+  end
+  for _, host in ipairs(hosts) do
+    local target = host or nil
+    local r = host_exec(target, "sh -s", { stdin = LIST_AUTOMATIONS })
+    if r and r.ok then
+      for _, b in ipairs(parse_blocks(r.stdout)) do
+        local shown = host or local_host_label()
+        found[#found + 1] = b.Kind == "launchd" and describe_launchd(b, shown) or describe_systemd(b, shown)
+        found[#found].target = target
+      end
+    else
+      unreachable[#unreachable + 1] = host or local_host_label()
+    end
+  end
+  return found, unreachable
+end
+
+local function automation_actions(a)
+  local uid = "$(id -u)"
+  if a.flavor == "launchd" then
+    local svc = "gui/" .. uid .. "/" .. a.id
+    local log = "$HOME/Library/Logs/auto/" .. a.name .. ".log"
+    return {
+      { id = "run", title = "Run now", icon = "terminal", cmd = "launchctl kickstart -p " .. svc },
+      a.paused and {
+        id = "resume",
+        title = "Resume",
+        icon = "clock",
+        cmd = "launchctl enable " .. svc .. " && launchctl bootstrap gui/" .. uid .. " '" .. a.file .. "'",
+      } or {
+        id = "pause",
+        title = "Pause",
+        icon = "clock",
+        cmd = "launchctl disable " .. svc .. " && launchctl bootout " .. svc,
+      },
+      { id = "logs", title = "Logs", icon = "document", tab = "tail -n 200 -F " .. log },
+      { id = "show", title = "Show definition", icon = "code", tab = "plutil -p '" .. a.file .. "' | less" },
+    }
+  end
+  return {
+    { id = "run", title = "Run now", icon = "terminal", cmd = "systemctl --user start " .. a.service },
+    a.paused and { id = "resume", title = "Resume", icon = "clock", cmd = "systemctl --user enable --now " .. a.id }
+      or { id = "pause", title = "Pause", icon = "clock", cmd = "systemctl --user disable --now " .. a.id },
+    { id = "logs", title = "Logs", icon = "document", tab = "journalctl --user -u " .. a.service .. " -n 200 -f" },
+    {
+      id = "show",
+      title = "Show definition",
+      icon = "code",
+      tab = "systemctl --user cat " .. a.id .. (a.id ~= a.service and (" " .. a.service) or "") .. " | less",
+    },
+  }
+end
+
+rex.action({
+  name = "automations",
+  title = "Automations…",
+  -- `rex do automations list=true` returns the list as JSON instead of asking.
+  args = { list = "boolean?" },
+  run = function(ctx, args)
+    local found, unreachable = list_automations()
+    if args and args.list then
+      for _, a in ipairs(found) do
+        a.target = nil
+      end
+      return { automations = found, unreachable = unreachable }
+    end
+    table.sort(found, function(a, b)
+      if a.paused ~= b.paused then
+        return not a.paused
+      end
+      local na, nb = a.next or math.huge, b.next or math.huge
+      if na ~= nb then
+        return na < nb
+      end
+      return a.host .. a.name < b.host .. b.name
+    end)
+
+    local items, targets = {}, {}
+    for i, a in ipairs(found) do
+      local id = tostring(i)
+      targets[id] = a
+      local when = a.next and ("next " .. short_time(a.next)) or (a.last and ("last " .. short_time(a.last))) or nil
+      items[#items + 1] = {
+        id = id,
+        title = a.description and (a.name .. " — " .. a.description) or a.name,
+        subtitle = table.concat({ a.kind, a.trigger, a.host }, " · "),
+        detail = a.paused and "paused" or when or a.state,
+        icon = a.kind == "schedule" and "clock" or (a.kind == "event" and "link" or "gear"),
+      }
+    end
+    for _, host in ipairs(unreachable) do
+      items[#items + 1] = { id = "unreachable:" .. host, title = host .. " did not answer", icon = "server" }
+    end
+
+    local choice = rex.ui.pick({
+      title = "Automations",
+      placeholder = #found == 0 and "No automations yet" or "Filter automations",
+      items = items,
+    })
+    local a = choice and targets[choice.id or choice]
+    if not a then
+      return
+    end
+
+    local actions, by_id = {}, {}
+    for _, act in ipairs(automation_actions(a)) do
+      by_id[act.id] = act
+      actions[#actions + 1] = { id = act.id, title = act.title, icon = act.icon }
+    end
+    local pick = rex.ui.pick({ title = a.name .. " on " .. a.host, items = actions })
+    local act = pick and by_id[pick.id or pick]
+    if not act then
+      return
+    end
+    if act.tab then
+      return host_tab(a.target, act.tab)
+    end
+    local r, err = host_exec(a.target, act.cmd)
+    if not r then
+      error(err, 0)
+    end
+    if not r.ok then
+      error(act.title .. " failed: " .. (r.stderr ~= "" and r.stderr or r.stdout), 0)
+    end
+  end,
+})
+
 -- Direct shortcuts --------------------------------------------------------
 
 rex.bind("cmd+t", "client.tab.new")
@@ -348,6 +713,7 @@ rex.bind(L .. "f>t", "pane.go_to")
 rex.bind(L .. "f>p", "pane.go_to")
 rex.bind(L .. "f>s", "session.switch")
 rex.bind(L .. "f>h", "client.palette.toggle")
+rex.bind(L .. "f>u", "automations")
 
 -- r: resize mode, then h/j/k/l, escape to leave
 rex.mode("resize")
