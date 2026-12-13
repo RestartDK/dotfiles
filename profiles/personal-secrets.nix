@@ -15,6 +15,7 @@ in
   my.secrets = {
     inherit userName;
     tokenFile = "/etc/opnix-token";
+    nixAccessTokens.reference = network.personalSecretReferences.githubFlakeToken or null;
     keys.openrouterApiKey = {
       reference = network.personalSecretReferences.openrouterApiKey;
       path = "${home}/.opnix-openrouter-api-key";

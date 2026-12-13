@@ -9,7 +9,7 @@
 pkgs.writeShellScript "auto-upgrade" ''
   set -euo pipefail
   if [ -r ${cfg.tokenPath} ]; then
-    NIX_CONFIG="access-tokens = github.com=$(${pkgs.coreutils}/bin/cat ${cfg.tokenPath})"
+    NIX_CONFIG="$(${pkgs.coreutils}/bin/cat ${cfg.tokenPath})"
     export NIX_CONFIG
   fi
   exec ${rebuild} switch --flake ${pkgs.lib.escapeShellArg "${cfg.flake}#${cfg.host}"} --refresh

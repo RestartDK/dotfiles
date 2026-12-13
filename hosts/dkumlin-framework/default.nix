@@ -70,7 +70,7 @@
 
   my.autoUpgrade = {
     enable = true;
-    accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
+    accessTokenReference = network.personalSecretReferences.githubFlakeToken or null;
   };
 
   security.tpm2.enable = true;

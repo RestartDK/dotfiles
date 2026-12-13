@@ -27,7 +27,7 @@
   # input moves.
   my.autoUpgrade = {
     enable = true;
-    accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
+    accessTokenReference = network.personalSecretReferences.githubFlakeToken or null;
   };
 
   networking = {

@@ -38,6 +38,8 @@ let
   };
 in
 {
+  imports = [ ./nix-access-tokens.nix ];
+
   options.my.secrets = {
     userName = lib.mkOption {
       type = lib.types.str;

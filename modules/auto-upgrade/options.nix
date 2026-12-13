@@ -39,16 +39,18 @@ in
       type = lib.types.nullOr (lib.types.strMatching "op://.+/.+/.+");
       default = null;
       description = ''
-        1Password reference to a read-only GitHub token for the private flake
-        inputs. Root cannot use Daniel's SSH or 1Password agent, so without it
-        a rebuild fails whenever a private input moves.
+        1Password reference to a field holding a complete nix.conf line,
+        `access-tokens = github.com=<token>`, for the private flake inputs;
+        the same field as my.secrets.nixAccessTokens. Root cannot use
+        Daniel's SSH or 1Password agent, so without it a rebuild fails
+        whenever a private input moves.
       '';
     };
 
     tokenPath = lib.mkOption {
       type = lib.types.str;
       default = "/etc/auto-upgrade-github-token";
-      description = "Root-only file opnix writes the token to.";
+      description = "Root-only file opnix writes the access-tokens line to.";
     };
   };
 
