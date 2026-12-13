@@ -10,11 +10,8 @@ let
 in
 {
   imports = [
-    ../../modules/home/dev-packages.nix
-    ../../modules/home/groups.nix
-    ../../modules/home/desktop/hyprland.nix
-    ../../modules/home/desktop/stylix.nix
-    ../../modules/home/ssh.nix
+    ./hyprland.nix
+    ./stylix.nix
   ];
 
   gtk = {
@@ -167,16 +164,5 @@ in
       )
   );
 
-  my.liveConfig = {
-    enable = true;
-    groups = {
-      shell = true;
-      git = true;
-      editors = true;
-      terminalTools = true;
-      ghostty = true;
-      wayland = true;
-      agents = true;
-    };
-  };
+  my.liveConfig.groups.wayland = true;
 }

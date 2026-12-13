@@ -4,6 +4,17 @@ let
   cfg = config.my.host;
 in
 {
+  options.my.desktop = lib.mkOption {
+    type = lib.types.nullOr (
+      lib.types.enum [
+        "hyprland"
+        "nixarchy"
+      ]
+    );
+    default = null;
+    description = "The desktop this host runs.";
+  };
+
   options.my.host = {
     hostName = lib.mkOption {
       type = lib.types.nullOr lib.types.str;

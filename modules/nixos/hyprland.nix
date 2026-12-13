@@ -6,6 +6,7 @@
 }:
 
 let
+  user = config.my.host.userName;
   uwsmSessionCommand = lib.escapeShellArgs [
     (lib.getExe config.programs.uwsm.package)
     "start"
@@ -16,6 +17,12 @@ let
   ];
 in
 {
+  imports = [ ./host-options.nix ];
+
+  my.desktop = "hyprland";
+
+  home-manager.users.${user}.imports = [ ../home/desktop/hyprland-desktop.nix ];
+
   programs.hyprland = {
     enable = true;
     xwayland.enable = true;

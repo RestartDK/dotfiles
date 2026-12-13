@@ -55,6 +55,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    nixarchy.url = "github:olafkfreund/nixarchy/release";
+    nixarchy.inputs.home-manager.follows = "home-manager";
+
+    hex = {
+      url = "github:anomalyco/hex";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     private = {
       url = "github:RestartDK/dotfiles-private";
       flake = false;
@@ -288,6 +297,7 @@
           default = traitor;
         }
         // nixpkgs.lib.optionalAttrs (system == linuxSystem) {
+          helium = pkgs.callPackage ./packages/helium/package.nix { };
           hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
         }
       );
@@ -614,7 +624,6 @@
         };
         modules = [
           ./hosts/dkumlin-framework
-          inputs.stylix.nixosModules.stylix
           home-manager.nixosModules.home-manager
           (homeManagerFor "dkumlin" ./hosts/dkumlin-framework/home.nix)
         ];

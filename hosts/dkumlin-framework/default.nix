@@ -20,10 +20,9 @@
     ../../modules/nixos/private.nix
     ../../modules/nixos/secrets.nix
     ../../modules/nixos/numtide-cache.nix
-    ../../modules/nixos/desktop.nix
-    ../../modules/nixos/hyprland.nix
-    ../../modules/theme/options.nix
-    ../../modules/theme/system.nix
+    ../../modules/nixos/nixarchy.nix
+    ../../modules/nixos/helium.nix
+    ../../modules/nixos/ollama.nix
     ../../modules/nixos/ssh.nix
     ../../modules/nixos/tailscale.nix
     ../../modules/nixos/docker.nix
@@ -31,8 +30,6 @@
     ../../modules/nixos/home-row-mods.nix
     ../../modules/auto-upgrade/nixos.nix
   ];
-
-  my.theme.active = "tokyo-dark";
 
   my.host = {
     hostName = "dkumlin-framework";
@@ -53,6 +50,8 @@
 
   services.onepassword-secrets.systemdIntegration.enable = false;
 
+  programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
+
   # base.nix keeps the servers awake for remote setup. A laptop has to suspend
   # when the lid closes.
   systemd.sleep.settings.Sleep.AllowSuspend = lib.mkForce "yes";
@@ -67,10 +66,16 @@
   # Rebuilt daily from main on GitHub. The token reference lives in
   # dotfiles-private; until it is there, a rebuild fails whenever a private
   # input moves.
+  my.helium.enable = true;
+
   my.autoUpgrade = {
     enable = true;
     accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
   };
+
+  security.tpm2.enable = true;
+  boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];
+  boot.loader.systemd-boot.editor = false;
 
   system.stateVersion = "26.05";
 }
