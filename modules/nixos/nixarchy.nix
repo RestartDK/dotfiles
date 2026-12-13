@@ -43,7 +43,7 @@ in
       defaultPlugins.herdr = false;
     };
     my.theme.fromDesktop = true;
-    programs.ghostty.settings.config-file = "?~/.local/state/omarchy/current/theme/ghostty.conf";
+    programs.ghostty.settings.config-file = "${inputs.nixarchy.inputs.omarchy}/config/ghostty/config";
     programs.btop.enable = lib.mkForce false;
     programs.hex = {
       enable = true;
