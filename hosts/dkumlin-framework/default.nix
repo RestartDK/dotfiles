@@ -29,6 +29,7 @@
     ../../modules/nixos/docker.nix
     ../../modules/nixos/apps.nix
     ../../modules/nixos/home-row-mods.nix
+    ../../modules/auto-upgrade/nixos.nix
   ];
 
   my.theme.active = "tokyo-dark";
@@ -62,6 +63,14 @@
   services.upower.enable = true;
 
   zramSwap.enable = true;
+
+  # Rebuilt daily from main on GitHub. The token reference lives in
+  # dotfiles-private; until it is there, a rebuild fails whenever a private
+  # input moves.
+  my.autoUpgrade = {
+    enable = true;
+    accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
+  };
 
   system.stateVersion = "26.05";
 }
