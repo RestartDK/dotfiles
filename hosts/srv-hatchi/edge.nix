@@ -74,10 +74,9 @@ in
     };
     services.adguardhome = {
       enable = true;
-      host = "127.0.0.1";
-      port = 3000;
       mutableSettings = false;
       settings = {
+        http.address = "127.0.0.1:3000";
         users = [
           {
             name = "daniel";
@@ -109,7 +108,7 @@ in
       };
     };
     services.caddy.virtualHosts."adguard.${domain}".extraConfig =
-      "reverse_proxy 127.0.0.1:${toString config.services.adguardhome.port}";
+      "reverse_proxy ${config.services.adguardhome.settings.http.address}";
     systemd.services =
       lib.genAttrs
         (lib.optionals (builtins.hasAttr domain config.security.acme.certs) [

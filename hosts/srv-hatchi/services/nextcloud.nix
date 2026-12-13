@@ -18,8 +18,6 @@ in
     configureRedis = true;
     config = {
       dbtype = "pgsql";
-      adminuser = null;
-      adminpassFile = null;
     };
     settings = {
       trusted_proxies = [ "127.0.0.1" ];

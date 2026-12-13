@@ -27,12 +27,7 @@ let
     wifiPsk = null;
   };
   adguardConfig = pkgs.writeText "AdGuardHome.yaml" (
-    builtins.toJSON (
-      config.services.adguardhome.settings
-      // {
-        http.address = "${config.services.adguardhome.host}:${toString config.services.adguardhome.port}";
-      }
-    )
+    builtins.toJSON config.services.adguardhome.settings
   );
   qbittorrentConfig = pkgs.writeText "qBittorrent.conf" (
     lib.generators.toINI { } config.services.qbittorrent.serverConfig

@@ -94,7 +94,7 @@ in
   };
   services = {
     fstrim.enable = true;
-    journald.extraConfig = "SystemMaxUse=2G";
+    journald.settings.Journal.SystemMaxUse = "2G";
     logind.settings.Login = {
       HandleLidSwitch = "ignore";
       HandleLidSwitchDocked = "ignore";

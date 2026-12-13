@@ -58,7 +58,6 @@ in
     hyprsunset
     hyprcursor
     hyprland-qt-support
-    hyprland-qtutils
     hyprpwcenter
     hyprsysteminfo
     networkmanagerapplet

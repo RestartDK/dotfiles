@@ -10,7 +10,7 @@ let
   cfg = config.my.tailscale;
   host = config.my.host;
   # Tailscale comes from the nixpkgs that llm-agents pins, which is unstable.
-  # The 26.05 pin trails upstream by six releases.
+  # The stable release trails upstream by several releases.
   tailscale =
     inputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.tailscale;
   boolToString = value: if value then "true" else "false";
