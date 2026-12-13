@@ -39,7 +39,10 @@ let
         "nvim_option=${nvimSchemes.${palette.family}.option}"
         "nvim_variant=${nvimSchemes.${palette.family}.${palette.mode}}"
       ]
-      ++ lib.optional (palette.wallpaper != null) "background_image=${toString palette.wallpaper}"
+      # Interpolating the path copies the picture to its own store path. `toString`
+      # would name it inside the flake source, which makes the whole tree an input
+      # and gives every commit a new generation.
+      ++ lib.optional (palette.wallpaper != null) "background_image=${palette.wallpaper}"
       ++ lib.mapAttrsToList (role: value: "${role}=${value}") (
         lib.removeAttrs palette [
           "mode"
