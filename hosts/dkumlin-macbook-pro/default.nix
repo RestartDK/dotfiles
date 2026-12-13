@@ -1,4 +1,9 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  network,
+  pkgs,
+  ...
+}:
 
 {
   imports = [
@@ -6,6 +11,7 @@
     (import ../../profiles/personal-secrets.nix { userName = "danielkumlin"; })
     ../../modules/darwin/determinate-nix.nix
     ../../modules/darwin/spotlight-hotkeys.nix
+    ../../modules/auto-upgrade/darwin.nix
     ../../modules/theme/options.nix
     ../../modules/theme/system.nix
   ];
@@ -15,6 +21,14 @@
   my.darwin.spotlightHotkeys.enable = true;
 
   nixpkgs.config.allowUnfree = true;
+
+  # Rebuilt daily from main on GitHub. The token reference lives in
+  # dotfiles-private; until it is there, a rebuild fails whenever a private
+  # input moves.
+  my.autoUpgrade = {
+    enable = true;
+    accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
+  };
 
   networking = {
     hostName = "dkumlin-macbook-pro";
