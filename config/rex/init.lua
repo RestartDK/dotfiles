@@ -75,7 +75,7 @@ end
 
 -- Every machine that runs a Rex server. Each one lists the others as hosts,
 -- so the pickers below see them all; `rex do` scripts reach these hosts.
-local REX_HOSTS = { "titan", "titan-2" }
+local REX_HOSTS = { "titan", "titan-2", "srv-hatchi", "srv-nana" }
 
 local function hostname()
   local f = io.open("/etc/hostname")
@@ -90,7 +90,7 @@ end
 local this_host = hostname()
 for _, label in ipairs(REX_HOSTS) do
   if label ~= this_host then
-    -- The titan hosts accept Rex only over ssh; nothing listens on the network.
+    -- These hosts accept Rex only over ssh; nothing listens on the network.
     rex.host({ label = label, endpoint = "ssh://" .. label })
   end
 end
