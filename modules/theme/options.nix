@@ -94,10 +94,10 @@ in
       description = "The resolved palette. Consumers read roles from here.";
     };
 
-    omarchyDriven = lib.mkOption {
+    fromDesktop = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Whether Omarchy themes this host's apps at runtime, as under nixarchy.";
+      description = "Whether the desktop themes apps at runtime, as nixarchy does, so the static fallback colours step aside.";
     };
 
     stylixDriven = lib.mkOption {

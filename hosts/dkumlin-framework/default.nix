@@ -21,6 +21,8 @@
     ../../modules/nixos/secrets.nix
     ../../modules/nixos/numtide-cache.nix
     ../../modules/nixos/nixarchy.nix
+    ../../modules/nixos/helium.nix
+    ../../modules/nixos/ollama.nix
     ../../modules/nixos/ssh.nix
     ../../modules/nixos/tailscale.nix
     ../../modules/nixos/docker.nix
@@ -66,6 +68,8 @@
   # Rebuilt daily from main on GitHub. The token reference lives in
   # dotfiles-private; until it is there, a rebuild fails whenever a private
   # input moves.
+  my.helium.enable = true;
+
   my.autoUpgrade = {
     enable = true;
     accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
@@ -78,7 +82,6 @@
   # Without Secure Boot this stops a casual thief, not someone who swaps the
   # unencrypted boot files.
   security.tpm2.enable = true;
-  boot.initrd.systemd.enable = true;
   boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];
   # A boot-menu editor would let anyone append init=/bin/sh to a kernel that
   # the TPM has already unlocked the disk for.

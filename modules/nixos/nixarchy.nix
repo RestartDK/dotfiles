@@ -2,7 +2,6 @@
   config,
   inputs,
   lib,
-  pkgs,
   ...
 }:
 
@@ -34,51 +33,13 @@ in
       steam.enable = true;
     };
 
-    # Ollama on the Intel iGPU through Vulkan; `auto` only detects NVIDIA and
-    # AMD, and refuses to build on anything else. No agents: nixarchy would
-    # merge its provider into pi's models.json and opencode.json, which Home
-    # Manager links read-only from config/.
-    localAi = {
-      enable = true;
-      acceleration = "vulkan";
-      agents = [ ];
-    };
-
-    # Dictation is Hex, below. nixarchy's own `dictation.enable` means
-    # Voxtype, whose Home Manager service only exists after release-26.05.
+    # Dictation is Hex, below, as on the Macs.
     voice.enable = true;
-
-    # A daily timer rebuilds this machine from main on GitHub, so it follows
-    # the input bumps merged there. Anything applied with `traitor re` from an
-    # unmerged branch is replaced at the next run.
-    fleet = {
-      enable = true;
-      url = "github:RestartDK/dotfiles";
-    };
   };
-
-  # Helium is the browser here; it is not in nixpkgs or nixarchy's menu, so it
-  # comes from packages/helium.
-  environment.systemPackages = [ inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.helium ];
-  xdg.mime.defaultApplications = lib.genAttrs [
-    "text/html"
-    "x-scheme-handler/http"
-    "x-scheme-handler/https"
-  ] (_: "helium.desktop");
 
   # The 1Password CLI and browser integration ask the GUI over polkit.
   programs._1password.enable = true;
   programs._1password-gui.polkitPolicyOwners = [ user ];
-
-  # nixos-26.05 lacks the picker Hyprland's portal opens for screen sharing,
-  # which leaves sharing broken in every app. Take it from nixarchy's nixpkgs.
-  nixpkgs.overlays = [
-    (_final: prev: {
-      inherit (inputs.nixarchy.inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system})
-        hyprland-preview-share-picker
-        ;
-    })
-  ];
 
   home-manager.users.${user} = {
     imports = [
@@ -89,9 +50,11 @@ in
       enable = true;
       defaultPlugins.herdr = false;
     };
-    # Ghostty keeps Daniel's settings and takes its colours from Omarchy's
-    # current theme.
-    my.theme.omarchyDriven = true;
+    # Omarchy themes the apps at runtime. Ghostty keeps Daniel's settings and
+    # font and reads the current theme's colours, which Omarchy rewrites on
+    # every switch; the leading ? lets Ghostty start before the first one.
+    my.theme.fromDesktop = true;
+    programs.ghostty.settings.config-file = "?~/.local/state/omarchy/current/theme/ghostty.conf";
     # Omarchy's theme switcher writes btop's theme and config at runtime, so
     # it has to own those files rather than find read-only store links there.
     programs.btop.enable = lib.mkForce false;

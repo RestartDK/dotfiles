@@ -4,7 +4,7 @@
   lib,
 }:
 
-# Helium is not in nixpkgs, so this wraps the official Linux AppImage. The
+# Helium is not in nixpkgs (NixOS/nixpkgs#498572 is open), so this wraps the official Linux AppImage. The
 # Macs install it from the helium-browser Homebrew cask instead.
 let
   pname = "helium";
@@ -15,7 +15,7 @@ let
     hash = "sha256-wnixBfFwhBQCVGAizUwTXXyxfsbfLhK9olcHcfwMsLY=";
   };
 
-  contents = appimageTools.extractType2 { inherit pname version src; };
+  contents = appimageTools.extract { inherit pname version src; };
 in
 appimageTools.wrapType2 {
   inherit pname version src;
