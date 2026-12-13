@@ -35,7 +35,7 @@ let
       done
       checkout="$staging_root/home/dkumlin/.config/dotfiles"
       test -d "$checkout/.git"
-      test -f "$checkout/hosts/srv-hatchi/hardware-configuration.nix"
+      test -f "$checkout/modules/hosts/srv-hatchi/_hardware-configuration.nix"
       cmp "$HOME/.local/state/hatchi-bootstrap/var/lib/opnix/token" "$staging_root/var/lib/opnix/token"
       test "$(stat -c %a "$staging_root/var/lib/opnix/token")" = 600
       git -C "$checkout" rev-parse HEAD > "$NIX_STUB_INSPECT_EXTRA_FILES"

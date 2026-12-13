@@ -6,7 +6,7 @@ One flake describes every machine I run, and the tool config those machines read
 flowchart TB
   subgraph repo["this repo, one flake"]
     flake["flake.nix"]
-    modules["modules/<br/>NixOS and Home Manager"]
+    modules["modules/<br/>one file per feature"]
     config["config/<br/>canonical tool config"]
   end
 
@@ -66,17 +66,14 @@ sudo nixos-rebuild switch --flake .#<host>
 darwin-rebuild switch --flake .#<host>
 ```
 
-`hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
+The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
 ## Where the rest lives
 
 | Topic | File |
 | --- | --- |
-| CI, the deploy workflow, and the deploy account | [docs/deployment.md](docs/deployment.md) |
-| Server install, disks, and runtime secrets | [hosts/srv-hatchi/INSTALL.md](hosts/srv-hatchi/INSTALL.md) |
-| Hermes assistant and private dashboard | [docs/hermes.md](docs/hermes.md) |
+| Server install, disks, and runtime secrets | [modules/hosts/srv-hatchi/INSTALL.md](modules/hosts/srv-hatchi/INSTALL.md) |
 | Pi key provisioning on the personal machines | [tests/personal-secrets.md](tests/personal-secrets.md) |
-| The portable Home Manager module | [docs/portable-home.md](docs/portable-home.md) |
 
 ## Rules
 

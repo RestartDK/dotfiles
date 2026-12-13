@@ -47,12 +47,12 @@ nix run .#nixos-anywhere -- \
   --flake .#dkumlin-framework \
   --target-host root@<IP> \
   --build-on remote \
-  --generate-hardware-config nixos-generate-config hosts/dkumlin-framework/hardware-configuration.nix \
+  --generate-hardware-config nixos-generate-config modules/hosts/dkumlin-framework/_hardware-configuration.nix \
   --disk-encryption-keys /tmp/disk.key <(printf '%s' "$pass")
 unset pass
 ```
 
-nixos-anywhere overwrites `hardware-configuration.nix` with the detected hardware, partitions the disk per `disk-layout.nix` (a 1 GiB ESP and a LUKS2 ext4 root), builds the system on the laptop, installs it, and reboots. Commit the generated `hardware-configuration.nix`.
+nixos-anywhere overwrites `_hardware-configuration.nix` with the detected hardware, partitions the disk per `disk-layout.nix` (a 1 GiB ESP and a LUKS2 ext4 root), builds the system on the laptop, installs it, and reboots. Commit the generated `_hardware-configuration.nix`.
 
 ## First boot
 

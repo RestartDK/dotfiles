@@ -230,7 +230,7 @@ run_install() (
     echo "traitor: Hatchi installation requires HEAD to match its pushed upstream" >&2
     return 1
   fi
-  if [[ ! -f $flake_dir/hosts/srv-hatchi/hardware-configuration.nix ]]; then
+  if [[ ! -f $flake_dir/modules/hosts/srv-hatchi/_hardware-configuration.nix ]]; then
     echo "traitor: Hatchi hardware configuration is missing" >&2
     return 1
   fi

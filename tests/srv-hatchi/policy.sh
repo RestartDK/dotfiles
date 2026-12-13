@@ -60,9 +60,9 @@ install_origin="$TMPDIR/install-origin.git"
 install_repo="$TMPDIR/install-repo"
 git init --quiet --bare --initial-branch=main "$install_origin"
 git init --quiet --initial-branch=main "$install_repo"
-mkdir -p "$install_repo/hosts/srv-hatchi"
+mkdir -p "$install_repo/modules/hosts/srv-hatchi"
 printf '{ }\n' >"$install_repo/flake.nix"
-printf '{ ... }: { }\n' >"$install_repo/hosts/srv-hatchi/hardware-configuration.nix"
+printf '{ ... }: { }\n' >"$install_repo/modules/hosts/srv-hatchi/_hardware-configuration.nix"
 git -C "$install_repo" add .
 git -C "$install_repo" -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet -m fixture
 git -C "$install_repo" remote add origin "$install_origin"

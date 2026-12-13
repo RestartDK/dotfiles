@@ -72,45 +72,62 @@ Only use raw `nix eval`, `nix build`, or Cobb-specific commands for targeted dia
 
 ## Repo map
 
+The Nix code follows the dendritic pattern (https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module and import-tree imports all of them, so there are no import lists of files to edit.
+
 ```text
-flake.nix                         # flake inputs/outputs
+flake.nix                         # inputs and one line of outputs
 bin/traitor                       # config operations CLI
-hosts/<host>/                     # NixOS/nix-darwin host composition
-hosts/<host>/home.nix             # host-specific Home Manager config
-modules/home/                     # reusable Home Manager feature modules
-modules/nixos/                    # reusable NixOS modules
-profiles/home/                    # the portable Home Manager module
-config/                           # live-editable source dotfiles
+modules/<feature>.nix             # one feature, for every class it applies to
+modules/<feature>/                # a feature split across files
+modules/hosts/<host>/default.nix  # host system module, its Home Manager module, and the configuration
+modules/flake/                    # module storage option, systems, formatter
+modules/**/_*.nix                 # skipped by import-tree: generated or data files
+config/                           # source dotfiles, copied into the store at build time
 packages/                         # local package definitions
-overlays/                         # overlays
+tests/                            # flake check expressions and scripts
 ```
+
+A NixOS, nix-darwin or Home Manager module is an option value:
+
+```nix
+{
+  flake.modules.nixos.docker = {
+    virtualisation.docker.enable = true;
+  };
+}
+```
+
+Classes are `nixos`, `darwin`, `homeManager`, and `generic` for a module more than one class imports. Read another module with `config.flake.modules.<class>.<name>`. Read flake inputs from the file's own `inputs` argument and private values from `config.private`. Do not add `specialArgs`.
+
+`_hardware-configuration.nix` files are generated plain NixOS modules. Do not wrap them.
 
 ## How to add things
 
 ### Add/edit app dotfiles
 
 1. Put source files in `config/<app>/`.
-2. Link them from an appropriate module under `modules/home/` using out-of-store symlinks:
-   - `modules/home/shell/`
-   - `modules/home/editors/`
-   - `modules/home/terminal/`
-   - `modules/home/agents/`
-   - `modules/home/desktop/`
-3. Enable the corresponding `my.liveConfig.groups.*` flag in the host/profile.
-
-High-churn config (Neovim, Pi, agent plugins, terminal config) should generally stay live-symlinked so edits apply without rebuilding the file into `/nix/store`.
+2. Link them from the matching Home Manager module under `modules/live-config/`:
+   - `shell.nix`
+   - `editors.nix`
+   - `terminal.nix`
+   - `agents.nix`
+   - `desktop.nix`
+3. Enable the corresponding `my.liveConfig.groups.*` flag in the host's Home Manager module.
 
 ### Add user packages
 
-- Shared developer/user packages: `modules/home/dev-tools.nix`, which the dotfiles hosts reach through `modules/home/dev-packages.nix`.
-- Host-specific user packages: the relevant `hosts/<host>/home.nix`.
+- Shared developer/user packages: the `dev-tools` module in `modules/dev-tools.nix`, which the dotfiles hosts reach through `dev-packages` in the same file.
+- Host-specific user packages: the `homeManager.<host>` module in `modules/hosts/<host>/default.nix`.
 - Do not add random host-only tools globally unless Daniel asks.
 
 ### Add system config
 
-- NixOS host config: `hosts/srv-nana/default.nix` or a module in `modules/nixos/` imported by the host.
-- nix-darwin host config: `hosts/dkumlin-macbook-pro/` or `hosts/dkumlin-twin-macbook-pro/`.
-- Home Manager user config: host `home.nix`, `profiles/home/*.nix`, or `modules/home/*`.
+- A feature several hosts share: a new `modules/<feature>.nix` that defines `flake.modules.nixos.<feature>` or `flake.modules.darwin.<feature>`, then add the name to each host's import list.
+- One NixOS host: `modules/hosts/<host>/default.nix`, or a file beside it.
+- One nix-darwin host: `modules/hosts/dkumlin-macbook-pro/default.nix` or `modules/hosts/dkumlin-twin-macbook-pro/default.nix`.
+- Home Manager user config: the host's `homeManager.<host>` module, `modules/portable.nix`, or a feature module.
+- A package: `packages/<name>/` and a line in `modules/packages.nix`.
+- A flake check: `perSystem.checks` in the file of the feature it tests.
 
 ### Add or edit agent skills
 
@@ -120,7 +137,7 @@ Every skill lives in one tree:
 config/agents/skills/<skill-name>/SKILL.md
 ```
 
-`modules/home/agents/default.nix` links that directory once at `~/.agents/skills` when `my.liveConfig.groups.agents` or `agentSkills` is on; Pi, Codex, and opencode all read it there. Claude Code reads only `~/.claude/skills`, so it gets its own link. When both groups are off, Pi links `my.liveConfig.piSkillsPath` instead. `.system/` is Codex's regenerated system skills and is not hand-edited.
+`modules/live-config/agents.nix` links that directory once at `~/.agents/skills` when `my.liveConfig.groups.agents` or `agentSkills` is on; Pi, Codex, and opencode all read it there. Claude Code reads only `~/.claude/skills`, so it gets its own link. When both groups are off, Pi links `my.liveConfig.piSkillsPath` instead. `.system/` is Codex's regenerated system skills and is not hand-edited.
 
 ### Cobb bridge changes
 
@@ -129,7 +146,7 @@ Cobb owns Cobb machines. Do not copy Daniel's dotfiles into Cobb. Cobb consumes 
 Dotfiles side:
 
 ```text
-profiles/home/portable.nix      # exported as homeManagerModules.default
+modules/portable.nix            # exported as homeManagerModules.default
 ```
 
 Cobb side:
