@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }:
 
@@ -22,7 +23,49 @@ in
   programs.nixarchy = {
     enable = true;
     inherit user;
+
+    # nixarchy already provides audio, Bluetooth, printing, Avahi, udisks2 and
+    # the fonts. These are the apps from its Install menu this host keeps.
+    apps = {
+      _1password.enable = true;
+      steam.enable = true;
+    };
+
+    # Ollama on the Intel iGPU through Vulkan; `auto` only detects NVIDIA and
+    # AMD, and refuses to build on anything else. No agents: nixarchy would
+    # merge its provider into pi's models.json and opencode.json, which Home
+    # Manager links read-only from config/.
+    localAi = {
+      enable = true;
+      acceleration = "vulkan";
+      agents = [ ];
+    };
+
+    # Dictation is Hex, below. nixarchy's own `dictation.enable` means
+    # Voxtype, whose Home Manager service only exists after release-26.05.
+    voice.enable = true;
+
+    # A daily timer rebuilds this machine from main on GitHub, so it follows
+    # the input bumps merged there. Anything applied with `traitor re` from an
+    # unmerged branch is replaced at the next run.
+    fleet = {
+      enable = true;
+      url = "github:RestartDK/dotfiles";
+    };
   };
+
+  # Helium is the browser here; it is not in nixpkgs or nixarchy's menu, so it
+  # comes from packages/helium.
+  environment.systemPackages = [ inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.helium ];
+  xdg.mime.defaultApplications = lib.genAttrs [
+    "text/html"
+    "x-scheme-handler/http"
+    "x-scheme-handler/https"
+  ] (_: "helium.desktop");
+
+  # The 1Password CLI and browser integration ask the GUI over polkit.
+  programs._1password.enable = true;
+  programs._1password-gui.polkitPolicyOwners = [ user ];
 
   # nixos-26.05 lacks the picker Hyprland's portal opens for screen sharing,
   # which leaves sharing broken in every app. Take it from nixarchy's nixpkgs.
@@ -35,7 +78,20 @@ in
   ];
 
   home-manager.users.${user} = {
-    imports = [ inputs.nixarchy.homeManagerModules.nixarchy ];
-    programs.nixarchy.enable = true;
+    imports = [
+      inputs.nixarchy.homeManagerModules.nixarchy
+      inputs.hex.homeManagerModules.hex
+    ];
+    programs.nixarchy = {
+      enable = true;
+      defaultPlugins.herdr = false;
+    };
+    # Hex, as on the Macs. Hyprland's GlobalShortcuts portal binds the
+    # shortcut and wtype pastes, so it needs no input group or udev rules.
+    programs.hex = {
+      enable = true;
+      autostart = true;
+      installModel = true;
+    };
   };
 }

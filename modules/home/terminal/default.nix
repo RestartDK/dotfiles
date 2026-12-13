@@ -67,9 +67,16 @@ in
               ];
             }
             (lib.mkIf (!config.my.theme.stylixDriven) {
-              theme = "dark:TokyoNight,light:TokyoNight Day";
               font-family = "JetBrainsMono Nerd Font Mono";
               font-size = 14;
+            })
+            (lib.mkIf (!config.my.theme.stylixDriven && !config.my.theme.omarchyDriven) {
+              theme = "dark:TokyoNight,light:TokyoNight Day";
+            })
+            # Omarchy writes the current theme's colours here on every theme
+            # switch; the leading ? keeps Ghostty starting before the first one.
+            (lib.mkIf config.my.theme.omarchyDriven {
+              config-file = "?~/.local/state/omarchy/current/theme/ghostty.conf";
             })
           ];
         };

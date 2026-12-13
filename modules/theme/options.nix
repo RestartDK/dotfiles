@@ -94,6 +94,12 @@ in
       description = "The resolved palette. Consumers read roles from here.";
     };
 
+    omarchyDriven = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Whether Omarchy themes this host's apps at runtime, as under nixarchy.";
+    };
+
     stylixDriven = lib.mkOption {
       type = lib.types.bool;
       readOnly = true;

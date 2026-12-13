@@ -1,28 +1,15 @@
-{ config, lib, ... }:
+{ lib, ... }:
 
-# Home Manager profile for a Linux host whose desktop belongs to nixarchy.
-# It carries Daniel's shell, editor, git and agent config, and leaves the
-# desktop (Hyprland, bar, terminal and app theming) to Omarchy.
+# A Linux host whose desktop belongs to nixarchy: the shared Linux config, with
+# Omarchy owning Hyprland, the bar and the theme.
 {
-  imports = [
-    ../../modules/home/dev-packages.nix
-    ../../modules/home/groups.nix
-    ../../modules/home/ssh.nix
-  ];
+  imports = [ ./linux.nix ];
 
-  my.liveConfig = {
-    enable = true;
-    groups = {
-      shell = true;
-      git = true;
-      editors = true;
-      terminalTools = true;
-      agents = true;
-    };
-  };
+  # Ghostty keeps Daniel's settings and takes its colours from Omarchy's
+  # current theme.
+  my.theme.omarchyDriven = true;
 
-  # Omarchy themes btop and starship at runtime, so it has to own their
-  # config files rather than find read-only store links there.
+  # Omarchy's theme switcher writes btop's theme and config at runtime, so it
+  # has to own those files rather than find read-only store links there.
   programs.btop.enable = lib.mkForce false;
-  home.file."${config.programs.starship.configPath}".enable = lib.mkForce false;
 }

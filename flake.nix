@@ -61,6 +61,14 @@
     # Its NixOS module imports Home Manager itself; sharing ours keeps one copy.
     nixarchy.inputs.home-manager.follows = "home-manager";
 
+    # Hex local dictation on Linux; the Macs get it from Homebrew. Its docs ask
+    # for one nixpkgs: from its own, Hex can miss the Vulkan driver's glibc.
+    hex = {
+      url = "github:anomalyco/hex";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     private = {
       url = "github:RestartDK/dotfiles-private";
       flake = false;
@@ -294,6 +302,7 @@
           default = traitor;
         }
         // nixpkgs.lib.optionalAttrs (system == linuxSystem) {
+          helium = pkgs.callPackage ./packages/helium/package.nix { };
           hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
         }
       );

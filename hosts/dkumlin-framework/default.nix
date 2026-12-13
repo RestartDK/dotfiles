@@ -20,7 +20,6 @@
     ../../modules/nixos/private.nix
     ../../modules/nixos/secrets.nix
     ../../modules/nixos/numtide-cache.nix
-    ../../modules/nixos/desktop.nix
     ../../modules/nixos/nixarchy.nix
     ../../modules/nixos/ssh.nix
     ../../modules/nixos/tailscale.nix
