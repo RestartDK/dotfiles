@@ -1,0 +1,76 @@
+{
+  config,
+  inputs,
+  lib,
+  withSystem,
+  ...
+}:
+let
+  # The SSH client module is the one list of machines, so the inventory is read
+  # from it and not kept beside it.
+  sshSettings =
+    (config.flake.modules.homeManager.ssh {
+      inherit (inputs.home-manager) lib;
+      pkgs = withSystem "x86_64-linux" ({ pkgs, ... }: pkgs);
+      network = config.private;
+    }).programs.ssh.settings;
+  fleetInventory = {
+    schemaVersion = 1;
+    hosts = map (name: { inherit name; }) (
+      builtins.attrNames (lib.filterAttrs (_: settings: settings ? User) sshSettings)
+    );
+  };
+in
+{
+  flake = { inherit fleetInventory; };
+
+  perSystem =
+    { config, pkgs, ... }:
+    {
+      packages.fleet = pkgs.writeShellApplication {
+        name = "fleet";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.hostname
+          pkgs.jq
+          pkgs.nix
+          pkgs.openssh
+        ];
+        text = builtins.readFile ../bin/fleet;
+      };
+
+      apps.fleet = {
+        type = "app";
+        program = "${config.packages.fleet}/bin/fleet";
+      };
+
+      checks = {
+        fleet =
+          pkgs.runCommand "fleet-tests"
+            {
+              nativeBuildInputs = [
+                pkgs.bash
+                pkgs.coreutils
+                pkgs.jq
+              ];
+            }
+            ''
+              FLEET_BIN=${../bin/fleet} FLEET_TEST_BASH=${pkgs.bash}/bin/bash bash ${../tests/fleet.sh}
+              touch $out
+            '';
+        fleet-inventory =
+          pkgs.runCommand "fleet-inventory-check"
+            {
+              nativeBuildInputs = [ pkgs.jq ];
+            }
+            ''
+              jq -e '
+                .schemaVersion == 1 and
+                (.hosts | type == "array" and length > 0) and
+                all(.hosts[]; (.name | type == "string") and (.name | length > 0))
+              ' <<< ${lib.escapeShellArg (builtins.toJSON fleetInventory)} >/dev/null
+              touch $out
+            '';
+      };
+    };
+}

@@ -53,7 +53,7 @@ let
       system = "x86_64-linux";
       modules = [
         inputs.disko.nixosModules.disko
-        (import ../../hosts/srv-hatchi/disk-layout.nix {
+        (import ../../modules/hosts/srv-hatchi/_disk-layout.nix {
           systemDisk = "/dev/disk/by-id/fixture-system";
           dataDisk = "/dev/disk/by-id/fixture-data";
         })
@@ -64,7 +64,7 @@ let
     physicalStorage:
     builtins.tryEval (
       builtins.deepSeq (
-        (import ../../hosts/srv-hatchi/physical-platform.nix {
+        (import ../../modules/hosts/srv-hatchi/_physical-platform.nix {
           inherit inputs;
           storage = physicalStorage;
         })
@@ -94,7 +94,7 @@ let
     module:
     (self.nixosConfigurations.srv-hatchi.extendModules {
       modules = [
-        { disabledModules = [ ../../hosts/srv-hatchi/production.nix ]; }
+        { disabledModules = [ self.modules.nixos.srv-hatchi-production ]; }
         module
       ];
     }).config;

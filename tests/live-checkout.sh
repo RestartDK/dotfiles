@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fails when delivered config reads the editable checkout instead of the Nix
 # store, or reaches outside the store with an out-of-store symlink. Host policy
-# is not scanned, so a host may name a checkout for its own authoring sync unit.
+# under modules/hosts is not scanned, so a host may name a checkout for its own
+# authoring sync unit.
 # A reference needs a marker file under tests/live-checkout/legacy/, and the
 # marker must be deleted with the reference, so the exception list can only
 # shrink to zero.
@@ -13,12 +14,12 @@ legacy_dir="$repo_root/tests/live-checkout/legacy"
 pattern='repoRoot|\.config/dotfiles|mkOutOfStoreSymlink'
 # The module that unlinks the checkout names that path by design, so it reads
 # nothing from the checkout and is not an offender.
-not_a_reader='^modules/home/retire-checkout-links\.nix$'
+not_a_reader='^modules/live-config/retire-checkout-links\.nix$'
 
 flatten() { printf '%s' "${1//\//__}"; }
 
 find_offenders() {
-  grep -rl -E "$pattern" "$repo_root/modules" --exclude='*.md' 2>/dev/null || true
+  grep -rl -E "$pattern" "$repo_root/modules" --exclude='*.md' --exclude-dir=hosts 2>/dev/null || true
   grep -rl -E "$pattern" "$repo_root/config" --exclude='*.md' \
     --exclude-dir=node_modules 2>/dev/null || true
 }

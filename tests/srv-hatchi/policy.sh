@@ -4,7 +4,7 @@ set -euo pipefail
 export HOME="$TMPDIR/home" FLAKE_DIR="$ROOT"
 export NIX_CALLS="$TMPDIR/nix-calls" SSH_CALLS="$TMPDIR/ssh-calls"
 mkdir -p "$HOME"
-test -z "$(find "$ROOT/hosts/srv-hatchi" "$ROOT/tests/srv-hatchi" -name '*.py' -print)"
+test -z "$(find "$ROOT/modules/hosts/srv-hatchi" "$ROOT/tests/srv-hatchi" -name '*.py' -print)"
 opnix secret -h >/dev/null 2>&1
 export PATH="$NIX_STUB/bin:$SSH_STUB/bin:$PATH"
 
