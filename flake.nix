@@ -7,6 +7,10 @@
     home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager-unstable.url = "github:nix-community/home-manager";
+    home-manager-unstable.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
     stylix.url = "github:nix-community/stylix/release-26.11";
     stylix.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -56,12 +60,13 @@
     };
 
     nixarchy.url = "github:olafkfreund/nixarchy/release";
-    nixarchy.inputs.home-manager.follows = "home-manager";
+    nixarchy.inputs.nixpkgs.follows = "nixpkgs-unstable";
+    nixarchy.inputs.home-manager.follows = "home-manager-unstable";
 
     hex = {
       url = "github:anomalyco/hex";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.home-manager.follows = "home-manager-unstable";
     };
 
     private = {
@@ -616,7 +621,7 @@
         ];
       };
 
-      nixosConfigurations.dkumlin-framework = nixpkgs.lib.nixosSystem {
+      nixosConfigurations.dkumlin-framework = inputs.nixpkgs-unstable.lib.nixosSystem {
         system = linuxSystem;
         specialArgs = {
           inherit inputs;
@@ -624,7 +629,7 @@
         };
         modules = [
           ./hosts/dkumlin-framework
-          home-manager.nixosModules.home-manager
+          inputs.home-manager-unstable.nixosModules.home-manager
           (homeManagerFor "dkumlin" ./hosts/dkumlin-framework/home.nix)
         ];
       };
