@@ -4,8 +4,6 @@ let
   cfg = config.my.host;
 in
 {
-  # Set by the desktop module a host imports (hyprland.nix or nixarchy.nix).
-  # Two desktops on one host give conflicting values and fail evaluation.
   options.my.desktop = lib.mkOption {
     type = lib.types.nullOr (
       lib.types.enum [

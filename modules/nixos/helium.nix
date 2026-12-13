@@ -6,9 +6,6 @@
   ...
 }:
 
-# Helium on Linux. It is not in nixpkgs (NixOS/nixpkgs#498572 is open), so the
-# package wraps the official AppImage in packages/helium. The Macs install the
-# helium-browser Homebrew cask instead.
 let
   cfg = config.my.helium;
 in

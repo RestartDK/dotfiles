@@ -4,8 +4,6 @@
   lib,
 }:
 
-# Helium is not in nixpkgs (NixOS/nixpkgs#498572 is open), so this wraps the official Linux AppImage. The
-# Macs install it from the helium-browser Homebrew cask instead.
 let
   pname = "helium";
   version = "0.23.1.1";
@@ -20,8 +18,6 @@ in
 appimageTools.wrapType2 {
   inherit pname version src;
 
-  # The entry already runs `helium` and names the `helium` icon, which is what
-  # the wrapper and the hicolor copy below provide.
   extraInstallCommands = ''
     install -Dm444 ${contents}/helium.desktop $out/share/applications/helium.desktop
     cp -r ${contents}/usr/share/icons $out/share/icons

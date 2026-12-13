@@ -50,8 +50,6 @@
 
   services.onepassword-secrets.systemdIntegration.enable = false;
 
-  # nixarchy-apply copies the Install menu's app selection into this checkout
-  # as nixarchy-apps.nix; modules/nixos/nixarchy.nix imports it once tracked.
   programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
 
   # base.nix keeps the servers awake for remote setup. A laptop has to suspend
@@ -75,16 +73,8 @@
     accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
   };
 
-  # The TPM unlocks cryptroot at boot, so there is no passphrase prompt. The
-  # passphrase stays enrolled as the fallback. Enroll the TPM once on the
-  # machine after the first rebuild with this config:
-  #   sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-system-root
-  # Without Secure Boot this stops a casual thief, not someone who swaps the
-  # unencrypted boot files.
   security.tpm2.enable = true;
   boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];
-  # A boot-menu editor would let anyone append init=/bin/sh to a kernel that
-  # the TPM has already unlocked the disk for.
   boot.loader.systemd-boot.editor = false;
 
   system.stateVersion = "26.05";

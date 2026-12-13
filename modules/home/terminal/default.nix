@@ -22,7 +22,6 @@ in
         ++ lib.optional (!pkgs.stdenv.hostPlatform.isDarwin) herdrPackage;
         programs.btop = {
           enable = true;
-          # Colours come from the theme layer, modules/theme/terminal.nix.
           settings = {
             vim_keys = true;
             proc_sorting = "memory";
@@ -46,7 +45,6 @@ in
           # macOS gets Ghostty from the Homebrew cask; pkgs.ghostty is
           # Linux-only and refuses to evaluate on darwin.
           package = if pkgs.stdenv.hostPlatform.isDarwin then null else ghostty;
-          # Colours and fonts come from the theme layer, modules/theme/terminal.nix.
           settings = {
             shell-integration = "zsh";
             desktop-notifications = true;

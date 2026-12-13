@@ -55,14 +55,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Omarchy packaged for NixOS; owns the whole desktop on dkumlin-framework.
-    # The release branch follows nixarchy's newest tagged release.
     nixarchy.url = "github:olafkfreund/nixarchy/release";
-    # Its NixOS module imports Home Manager itself; sharing ours keeps one copy.
     nixarchy.inputs.home-manager.follows = "home-manager";
 
-    # Hex local dictation on Linux; the Macs get it from Homebrew. Its docs ask
-    # for one nixpkgs: from its own, Hex can miss the Vulkan driver's glibc.
     hex = {
       url = "github:anomalyco/hex";
       inputs.nixpkgs.follows = "nixpkgs";
