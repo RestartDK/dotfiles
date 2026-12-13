@@ -27,7 +27,7 @@ in
         herdr
         tuicr
         ;
-      # llm-agents pins an unstable nixpkgs; its Ghostty is newer than 26.05's.
+      # llm-agents pins an unstable nixpkgs; its Ghostty is newer than the stable release's.
       ghostty = inputs.llm-agents.inputs.nixpkgs.legacyPackages.${system}.ghostty;
     }
   );

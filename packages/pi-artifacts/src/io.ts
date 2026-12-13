@@ -42,7 +42,7 @@ export function validatePng(png: Buffer): { width: number; height: number; png: 
   let ended = false;
   let chunks = 0;
   let palette = false;
-  for (let offset = 8; offset < png.length; ) {
+  for (let offset = 8; offset < png.length;) {
     if (++chunks > limits.pngChunks) throw new Error("PNG chunk limit exceeded");
     if (offset + 12 > png.length) throw new Error("Truncated PNG chunk");
     const length = png.readUInt32BE(offset);

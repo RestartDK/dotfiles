@@ -247,7 +247,7 @@ run_install() (
   printf 'System disk: %s\n' "$system_disk"
   printf 'Data disk: %s\n' "$data_disk"
   printf -v remote_command '%q ' bash -s -- "$system_disk" "$data_disk"
-  if ! ssh -o BatchMode=yes "$target" "$remote_command" <<'REMOTE_CHECK'; then
+  if ! ssh -o BatchMode=yes "$target" "$remote_command" <<'REMOTE_CHECK'
 set -euo pipefail
 for disk in "$@"; do
   if ! test -b "$disk"; then
@@ -264,6 +264,7 @@ fi
 printf 'Verified system disk: %s -> %s\n' "$1" "$system_device"
 printf 'Verified data disk: %s -> %s\n' "$2" "$data_device"
 REMOTE_CHECK
+  then
     echo "traitor: Hatchi disk preflight failed; installation denied" >&2
     return 1
   fi

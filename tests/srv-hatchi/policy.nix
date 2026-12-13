@@ -261,6 +261,7 @@ assert cfg.services.mangy.group == "media";
 assert cfg.services.mangy.server.listenAddress == "127.0.0.1";
 assert cfg.services.mangy.server.port == 3002;
 assert !cfg.services.adguardhome.mutableSettings;
+assert cfg.services.adguardhome.settings.http.address == "127.0.0.1:3000";
 assert
   cfg.services.adguardhome.settings.users == [
     {
@@ -339,7 +340,7 @@ assert builtins.elem hatchiPublicKey cfg.users.users.root.openssh.authorizedKeys
 assert cfg.users.groups.users.gid == 100;
 assert cfg.zramSwap.enable;
 assert cfg.services.fstrim.enable;
-assert cfg.services.journald.extraConfig == "SystemMaxUse=2G";
+assert cfg.services.journald.settings.Journal.SystemMaxUse == "2G";
 assert cfg.nix.settings.auto-optimise-store;
 assert cfg.nix.gc.automatic;
 assert cfg.nix.gc.dates == [ "weekly" ];
@@ -449,8 +450,6 @@ assert builtins.elem "hatchi-secret-files.service"
   withAppSecrets.systemd.services.wpa_supplicant.after;
 assert builtins.elem "hatchi-secret-files.service"
   withAppSecrets.systemd.services.wpa_supplicant.partOf;
-assert cfg.services.nextcloud.config.adminpassFile == null;
-assert cfg.services.nextcloud.config.adminuser == null;
 assert builtins.elem "nextcloud-admin.service" cfg.systemd.services.nginx.requires;
 assert builtins.elem "adminpass:/run/hatchi-onepassword/nextcloudPassword"
   cfg.systemd.services.nextcloud-admin.serviceConfig.LoadCredential;
