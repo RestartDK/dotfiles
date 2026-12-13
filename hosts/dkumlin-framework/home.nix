@@ -1,5 +1,5 @@
 {
-  imports = [ ../../profiles/home/linux-nixarchy.nix ];
+  imports = [ ../../profiles/home/linux.nix ];
 
   home.username = "dkumlin";
   home.homeDirectory = "/home/dkumlin";

@@ -5,14 +5,15 @@
   ...
 }:
 
+# The Home Manager side of Daniel's own Hyprland desktop. modules/nixos/
+# hyprland.nix imports it for the host's user; nixarchy hosts never see it.
 let
   nvidia = lib.elem "nvidia" osConfig.services.xserver.videoDrivers;
 in
 {
   imports = [
-    ./linux.nix
-    ../../modules/home/desktop/hyprland.nix
-    ../../modules/home/desktop/stylix.nix
+    ./hyprland.nix
+    ./stylix.nix
   ];
 
   gtk = {

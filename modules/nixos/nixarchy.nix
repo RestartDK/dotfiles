@@ -14,9 +14,12 @@ let
 in
 {
   imports = [
+    ./host-options.nix
     inputs.nixarchy.nixosModules.nixarchy
   ]
   ++ lib.optional (builtins.pathExists appSelection) appSelection;
+
+  my.desktop = "nixarchy";
 
   # nixarchy owns the whole desktop on this host: Hyprland, the Omarchy shell,
   # theming, and its own login screen.
@@ -86,6 +89,12 @@ in
       enable = true;
       defaultPlugins.herdr = false;
     };
+    # Ghostty keeps Daniel's settings and takes its colours from Omarchy's
+    # current theme.
+    my.theme.omarchyDriven = true;
+    # Omarchy's theme switcher writes btop's theme and config at runtime, so
+    # it has to own those files rather than find read-only store links there.
+    programs.btop.enable = lib.mkForce false;
     # Hex, as on the Macs. Hyprland's GlobalShortcuts portal binds the
     # shortcut and wtype pastes, so it needs no input group or udev rules.
     programs.hex = {
