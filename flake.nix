@@ -57,6 +57,8 @@
 
     nixarchy.url = "github:olafkfreund/nixarchy/release";
     nixarchy.inputs.home-manager.follows = "home-manager";
+    nixarchy.inputs.nixarchy-ghtui.inputs.nixpkgs.follows = "nixpkgs";
+    nixarchy.inputs.nixarchy-gltui.inputs.nixpkgs.follows = "nixpkgs";
 
     hex = {
       url = "github:anomalyco/hex";
