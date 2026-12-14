@@ -106,13 +106,8 @@ Classes are `nixos`, `darwin`, `homeManager`, and `generic` for a module more th
 ### Add/edit app dotfiles
 
 1. Put source files in `config/<app>/`.
-2. Link them from the matching Home Manager module under `modules/live-config/`:
-   - `shell.nix`
-   - `editors.nix`
-   - `terminal.nix`
-   - `agents.nix`
-   - `desktop.nix`
-3. Enable the corresponding `my.liveConfig.groups.*` flag in the host's Home Manager module.
+2. Link them from the Home Manager module for that feature, for example `modules/ghostty.nix`, `modules/neovim.nix`, `modules/shell/shell.nix` or `modules/agents/<agent>.nix`. Add a `modules/<feature>.nix` that defines `flake.modules.homeManager.<feature>` when none fits.
+3. Importing the module is the switch. Add `homeManager.<feature>` to the import list of each host that wants it: `modules/linux-home.nix` for the Linux desktops, the host files for the Macs and Hatchi, and `modules/portable.nix` for Cobb. There are no enable flags.
 
 ### Add user packages
 
@@ -137,7 +132,7 @@ Every skill lives in one tree:
 config/agents/skills/<skill-name>/SKILL.md
 ```
 
-`modules/live-config/agents.nix` links that directory once at `~/.agents/skills` when `my.liveConfig.groups.agents` or `agentSkills` is on; Pi, Codex, and opencode all read it there. Claude Code reads only `~/.claude/skills`, so it gets its own link. When both groups are off, Pi links `my.liveConfig.piSkillsPath` instead. `.system/` is Codex's regenerated system skills and is not hand-edited.
+The `agent-skills` module in `modules/agents/skills.nix` links that directory at `~/.agents/skills`, where Pi, Codex, and opencode read it, and at `~/.claude/skills`, the only place Claude Code looks. Both are real directories of store links, so other skills can sit beside these. `.system/` is Codex's regenerated system skills and is not hand-edited.
 
 ### Cobb bridge changes
 

@@ -8,7 +8,15 @@ in
     {
       imports = [
         homeManager.dev-packages
-        homeManager.live-config
+        homeManager.shell
+        homeManager.git
+        homeManager.neovim
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
+        homeManager.agents
+        homeManager.theme
         homeManager.ssh
       ];
 
@@ -18,16 +26,6 @@ in
         stateVersion = "26.05";
       };
 
-      my.liveConfig = {
-        enable = true;
-        groups = {
-          shell = true;
-          git = true;
-          editors = true;
-          terminalTools = true;
-          agents = true;
-        };
-      };
     };
 
 }

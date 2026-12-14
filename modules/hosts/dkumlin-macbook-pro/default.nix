@@ -30,9 +30,6 @@ in
 
       nixpkgs.config.allowUnfree = true;
 
-      # Rebuilt daily from main on GitHub. The token reference lives in
-      # dotfiles-private; until it is there, a rebuild fails whenever a private
-      # input moves.
       my.autoUpgrade = {
         enable = true;
         accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
@@ -54,8 +51,6 @@ in
         vim
       ];
 
-      # This mirrors the current Mac app/tool inventory but intentionally keeps
-      # cleanup disabled until we actually test nix-darwin on the Mac.
       homebrew = {
         enable = true;
         onActivation = {
@@ -77,7 +72,6 @@ in
           "sst/tap"
           "steipete/tap"
           "supabase/tap"
-          "withgraphite/tap"
         ];
 
         brews = [
@@ -139,7 +133,6 @@ in
           "tree-sitter-cli"
           "uv"
           "watchman"
-          "withgraphite/tap/graphite"
           "yarn"
         ];
 
@@ -157,9 +150,6 @@ in
           "font-source-sans-3"
           "ghostty"
           "helium-browser"
-          # Third-party tap, so the cask needs a qualified name plus explicit trust;
-          # a bare "hex" is resolved through the tap and skipped by
-          # HOMEBREW_REQUIRE_TAP_TRUST.
           {
             name = "anomalyco/tap/hex";
             trusted = true;
@@ -172,14 +162,6 @@ in
           "t3-code"
         ];
 
-        # Installed manually/vendor-managed on this Mac for now. Do not add these
-        # to `casks` until intentionally migrating them to Homebrew ownership,
-        # otherwise `brew bundle` may try to reinstall over existing .app bundles.
-        # Manual apps: affinity-designer, affinity-photo, affinity-publisher,
-        # android-studio, chatgpt, cursor, discord, google-chrome, linear,
-        # nextcloud, nordvpn, obsidian, ollama-app, raycast, rustdesk, slack,
-        # spotify, tailscale-app.
-        # Also intentionally unmanaged for now: codexbar, emdash, warp, zulu@17.
       };
 
       system = {
@@ -208,7 +190,16 @@ in
     {
       imports = [
         homeManager.dev-packages
-        homeManager.live-config
+        homeManager.shell
+        homeManager.git
+        homeManager.neovim
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
+        homeManager.ghostty
+        homeManager.agents
+        homeManager.theme
         homeManager.stylix-targets
         homeManager.theme-macos-observer
         homeManager.ssh
@@ -225,18 +216,6 @@ in
 
       my.ai.profile = "personal";
 
-      my.liveConfig = {
-        enable = true;
-        groups = {
-          shell = true;
-          git = true;
-          editors = true;
-          terminalTools = true;
-          ghostty = true;
-          agents = true;
-          macos = true;
-        };
-      };
     };
 
   flake.darwinConfigurations.dkumlin-macbook-pro = inputs.nix-darwin.lib.darwinSystem {

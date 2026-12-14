@@ -4,27 +4,32 @@ let
 in
 {
   flake.modules.homeManager.portable =
-    {
-      ...
-    }:
+    { lib, ... }:
 
     {
       imports = [
-        homeManager.live-config
+        (lib.mkRenamedOptionModule [ "my" "liveConfig" "piSettingsFile" ] [ "my" "pi" "settingsFile" ])
+        homeManager.shell
+        homeManager.git
+        homeManager.neovim
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
+        homeManager.ghostty
+        homeManager.pi
+        homeManager.agent-skills
+        homeManager.theme
         homeManager.cobb-vscode-netns
         homeManager.pi-netns-wrapper
         homeManager.dev-tools
       ];
 
-      # The consumer owns identity, the AI profile, and the host gate. This module
-      # contributes the development packages and the live-config groups only.
       my.piNetnsWrapper.enable = true;
 
       services.lorri.enable = true;
       xdg.enable = true;
 
-      # The consumer installs its own agent CLIs, and there is no dotfiles checkout
-      # here for the checkout tools to operate on.
       my.devTools = {
         agents.enable = false;
         checkoutTools.enable = false;
@@ -37,30 +42,8 @@ in
         force = true;
       };
 
-      my.liveConfig = {
-        enable = true;
-        piSkillsPath = "config/agents/skills";
-        groups = {
-          shell = true;
-          git = true;
-          editors = true;
-          terminalTools = true;
-          ghostty = true;
-          pi = true;
-          # The consumer installs Claude Code but links no skills for it.
-          claudeSkills = true;
-
-          # The consumer owns Codex, Claude, opencode, and the shared agent trees.
-          agents = false;
-          agentSkills = false;
-          codex = false;
-          claude = false;
-          opencode = false;
-        };
-      };
     };
 
-  # What a consumer such as Cobb imports.
   flake.homeManagerModules.default = {
     imports = [
       homeManager.packages

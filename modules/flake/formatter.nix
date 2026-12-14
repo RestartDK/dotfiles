@@ -6,7 +6,6 @@ let
     let
       oxlintIncludes = [
         "packages/pi-artifacts/src/*.ts"
-        "config/amp/plugins/*.ts"
         "config/karabiner/src/*.ts"
         "config/opencode/plugins/*.js"
         "config/pi/agent/extensions/*.ts"

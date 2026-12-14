@@ -27,7 +27,7 @@ in
 
       my.desktop = "hyprland";
 
-      home-manager.users.${user}.imports = [ homeManager.hyprland-desktop ];
+      home-manager.users.${user}.imports = [ homeManager.hyprland ];
 
       programs.hyprland = {
         enable = true;
@@ -49,7 +49,6 @@ in
       hardware.bluetooth.enable = true;
       services.blueman.enable = true;
 
-      # Prefer native Wayland for Electron/Chromium apps on NixOS.
       environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
       fonts.packages = with pkgs; [
@@ -154,10 +153,24 @@ in
       imports = [
         homeManager.hyprlock
         homeManager.hyprpaper
+        homeManager.hypridle
+        homeManager.hyprlauncher
+        homeManager.waybar
+        homeManager.wlogout
+        homeManager.settings-hub
+        homeManager.gtk-theme
+        homeManager.udiskie
+        homeManager.default-apps
+        homeManager.stylix-targets
+        homeManager.retire-checkout-links
       ];
 
-      # NixOS programs.hyprland owns the package, portals and the session entry,
-      # so the Home Manager module only generates the configuration.
+      xdg.configFile."hypr/scripts" = {
+        source = ../../config/hypr/scripts;
+        recursive = true;
+        force = true;
+      };
+
       wayland.windowManager.hyprland = {
         enable = true;
         package = null;
@@ -217,7 +230,6 @@ in
             }
           ];
 
-          # Border, shadow and background colors come from the Stylix Hyprland target.
           config = {
             general = {
               gaps_in = 4;
