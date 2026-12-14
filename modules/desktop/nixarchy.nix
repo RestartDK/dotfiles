@@ -48,6 +48,12 @@ in
           defaultPlugins.herdr = false;
         };
         my.theme.fromDesktop = true;
+        # Spaceman's window keys; bindings.lua loads it with
+        # pcall(require, "hypr.spaceman-binds").
+        xdg.configFile."hypr/spaceman-binds.lua" = {
+          source = ../../config/hypr/spaceman-binds.lua;
+          force = true;
+        };
         programs.ghostty.settings.config-file = "${inputs.nixarchy.inputs.omarchy}/config/ghostty/config";
         programs.btop.enable = lib.mkForce false;
         programs.hex = {
