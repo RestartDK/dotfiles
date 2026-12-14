@@ -71,6 +71,11 @@ in
 
       zramSwap.enable = true;
 
+      # Panel Self Refresh on the Panther Lake xe driver makes the built-in
+      # panel flicker; the kernel logs "Selective fetch area calculation
+      # failed in pipe A" when it misbehaves. Costs a little idle battery.
+      boot.kernelParams = [ "xe.enable_psr=0" ];
+
       # Rebuilt daily from main on GitHub. The token reference lives in
       # dotfiles-private; until it is there, a rebuild fails whenever a private
       # input moves.

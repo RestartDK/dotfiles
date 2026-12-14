@@ -1,6 +1,7 @@
 {
   "extensions": [
-    "-extensions/pi-prompt/index.ts"
+    "-extensions/pi-prompt/index.ts",
+    "-extensions/omarchy/extensions/web-search.ts"
   ],
   "fullscreenScrollbar": "auto",
   "hideThinkingBlock": false,
