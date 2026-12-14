@@ -200,8 +200,16 @@ in
         homeManager.theme-macos-observer
         homeManager.rex-agent-forwarding
         homeManager.ssh
-        homeManager.work-github-ssh
+        homeManager.work-ssh
       ];
+
+      my.workSSH = {
+        enable = true;
+        identities = {
+          github = "twin-github";
+          titan = "twin-titan";
+        };
+      };
 
       # The Rex app runs the server on macOS; this adds the CLI, terminfo, the ssh
       # guard, and the tracked init.lua. The shared Home Manager settings import the

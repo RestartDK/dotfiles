@@ -15,8 +15,7 @@
       networking.firewall.allowedTCPPorts = [ 22 ];
     };
 
-  # Only the work Mac should lend its GitHub identity to Titan sessions.
-  flake.modules.homeManager.work-github-ssh =
+  flake.modules.homeManager.work-ssh =
     {
       config,
       lib,
@@ -24,34 +23,53 @@
       ...
     }:
     let
+      cfg = config.my.workSSH;
+      identity =
+        purpose:
+        lib.mkOption {
+          type = lib.types.strMatching "[a-zA-Z0-9][a-zA-Z0-9._-]*";
+          description = "Filename of the ${purpose} key under ~/.ssh.";
+        };
       socket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
-      key = "${config.home.homeDirectory}/.ssh/id_ed25519";
+      githubKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.github}";
+      titanKey = "~/.ssh/${cfg.identities.titan}";
     in
     {
-      programs.ssh.settings."github.com" = lib.hm.dag.entryBefore [ "*" ] {
-        IdentityAgent = ''"${socket}"'';
-        IdentityFile = key;
-        IdentitiesOnly = true;
-        AddKeysToAgent = true;
+      options.my.workSSH = {
+        enable = lib.mkEnableOption "work SSH identities for GitHub and Titan";
+        identities.github = identity "GitHub authentication";
+        identities.titan = identity "Titan login and commit signing";
       };
 
-      # Rex can need GitHub before this Mac makes its first GitHub connection.
-      # Reload on agent restart, but leave the encrypted Titan key to the
-      # interactive AddKeysToAgent flow below.
-      launchd.agents.work-github-key = {
-        enable = true;
-        config = {
-          RunAtLoad = true;
-          WatchPaths = [ socket ];
-          EnvironmentVariables = {
-            SSH_AUTH_SOCK = socket;
-            SSH_ASKPASS_REQUIRE = "never";
+      config = lib.mkIf cfg.enable {
+        programs.ssh.settings = {
+          "github.com" = lib.hm.dag.entryBefore [ "*" ] {
+            IdentityAgent = ''"${socket}"'';
+            IdentityFile = githubKey;
+            IdentitiesOnly = true;
+            AddKeysToAgent = true;
           };
-          ProgramArguments = [
-            "${pkgs.openssh}/bin/ssh-add"
-            "-q"
-            key
-          ];
+          titan.IdentityFile = titanKey;
+          "titan-2".IdentityFile = titanKey;
+        };
+
+        # Rex can need GitHub before the first local GitHub connection.
+        # The encrypted Titan key still unlocks on interactive login.
+        launchd.agents.work-github-key = {
+          enable = true;
+          config = {
+            RunAtLoad = true;
+            WatchPaths = [ socket ];
+            EnvironmentVariables = {
+              SSH_AUTH_SOCK = socket;
+              SSH_ASKPASS_REQUIRE = "never";
+            };
+            ProgramArguments = [
+              "${pkgs.openssh}/bin/ssh-add"
+              "-q"
+              githubKey
+            ];
+          };
         };
       };
     };
@@ -74,7 +92,7 @@
         if isDarwin then
           {
             IdentityAgent = quote opensshAgent;
-            IdentityFile = "~/.ssh/id_mldsa44_ed25519";
+            IdentityFile = lib.mkDefault "~/.ssh/id_mldsa44_ed25519";
             IdentitiesOnly = true;
             AddKeysToAgent = true;
             ForwardAgent = quote opensshAgent;
