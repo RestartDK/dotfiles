@@ -948,7 +948,7 @@
         "hyprutils": "hyprutils",
         "hyprwayland-scanner": "hyprwayland-scanner",
         "hyprwire": "hyprwire",
-        "nixpkgs": "nixpkgs_5",
+        "nixpkgs": "nixpkgs_6",
         "pre-commit-hooks": "pre-commit-hooks",
         "systems": "systems_4",
         "xdph": "xdph"
@@ -1280,17 +1280,15 @@
     "mangy": {
       "inputs": {
         "bun2nix": "bun2nix_2",
-        "nixpkgs": [
-          "nixpkgs"
-        ],
+        "nixpkgs": "nixpkgs_5",
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1792862478,
-        "narHash": "sha256-BR0sf9u1Z75nVmx5UOaejHvsAUjPlc8FqOAqEjAvNfE=",
+        "lastModified": 1797243243,
+        "narHash": "sha256-hupy1up6qbX8iqWLEVLHwp6Ji1qijjbkYAG6+WC0asQ=",
         "ref": "main",
-        "rev": "a0475a7bb9dd41eee707238182c6c271a93a61bd",
-        "revCount": 71,
+        "rev": "a9cff3a08968ce5b4ca2510696491a4d6195c139",
+        "revCount": 72,
         "type": "git",
         "url": "https://github.com/RestartDK/mangy"
       },
@@ -2232,6 +2230,22 @@
     },
     "nixpkgs_5": {
       "locked": {
+        "lastModified": 1790920529,
+        "narHash": "sha256-nQyFkMR78WP6PiXKkDW2SjqzLf/spQqjRuxRGSbcV8k=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "774debe7a0d1b496e35677ad955a1011c6ff74f3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_6": {
+      "locked": {
         "lastModified": 1793341285,
         "narHash": "sha256-Y1CiZ4SoBUjLQyQM/pY+rS2dXD3CHLPstF0lmOc73D4=",
         "owner": "NixOS",
@@ -2246,7 +2260,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_6": {
+    "nixpkgs_7": {
       "locked": {
         "lastModified": 1797089183,
         "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
@@ -2487,7 +2501,7 @@
         "nixarchy": "nixarchy",
         "nixos-anywhere": "nixos-anywhere",
         "nixos-hardware": "nixos-hardware_2",
-        "nixpkgs": "nixpkgs_6",
+        "nixpkgs": "nixpkgs_7",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opnix": "opnix",
         "private": "private",

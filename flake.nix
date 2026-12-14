@@ -49,10 +49,9 @@
 
     # Private repo: the git fetcher uses git credentials instead of the
     # anonymous API.
-    mangy = {
-      url = "git+https://github.com/RestartDK/mangy?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Mangy is an application with its own lockfile. It builds and runs on the
+    # nixpkgs it pins, so a bump here cannot change its bun.
+    mangy.url = "git+https://github.com/RestartDK/mangy?ref=main";
 
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
