@@ -12,6 +12,8 @@ in
       determinateNix = {
         enable = true;
         customSettings = {
+          fallback = true;
+          connect-timeout = 5;
           extra-substituters = [
             "https://cache.${network.domain}"
             "https://cache.numtide.com"
