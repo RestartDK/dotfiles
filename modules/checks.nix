@@ -12,20 +12,6 @@ in
     { pkgs, ... }:
     {
       checks = {
-        work-ssh-agent =
-          pkgs.runCommand "work-ssh-agent-test"
-            {
-              nativeBuildInputs = [
-                pkgs.bash
-                pkgs.openssh
-                pkgs.python3
-              ];
-            }
-            ''
-              python3 ${../tests/work-ssh-agent.py} ${./rex-agent-forwarding/forward.py} \
-                bash ${./ssh/start-work-agent.sh}
-              touch "$out"
-            '';
         skills =
           pkgs.runCommand "skills-tests"
             {

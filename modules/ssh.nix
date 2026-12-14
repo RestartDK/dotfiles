@@ -33,17 +33,7 @@
       socket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
       githubKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.github}";
       titanKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.titan}";
-      workAgent = pkgs.writeShellApplication {
-        name = "start-work-ssh-agent";
-        runtimeInputs = [
-          pkgs.coreutils
-          pkgs.openssh
-        ];
-        text = builtins.readFile ./ssh/start-work-agent.sh;
-      };
-
-      # ssh-add reads the hidden dialog's answer directly over its askpass
-      # pipe. The launch script never receives or stores the passphrase.
+      # OpenSSH receives the hidden answer directly over its askpass pipe.
       askpass = pkgs.writeScript "work-ssh-askpass" ''
         #!/usr/bin/osascript
         return text returned of (display dialog "Unlock ${cfg.identities.titan} for Titan login and Git signing." default answer "" with hidden answer with title "Work SSH agent")
@@ -51,12 +41,22 @@
     in
     {
       options.my.workSSH = {
-        enable = lib.mkEnableOption "work SSH identities for GitHub and Titan";
+        rexHost = lib.mkOption {
+          type = lib.types.strMatching "[a-zA-Z0-9][a-zA-Z0-9._-]*";
+          description = "Trusted SSH alias whose Rex sessions may use the work agent.";
+        };
         identities.github = identity "GitHub authentication";
         identities.titan = identity "Titan login and commit signing";
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
+        assertions = [
+          {
+            assertion = pkgs.stdenv.hostPlatform.isDarwin && config.programs.rex.enable;
+            message = "work-ssh requires macOS and programs.rex.enable.";
+          }
+        ];
+
         programs.ssh.settings = {
           "github.com" = lib.hm.dag.entryBefore [ "*" ] {
             IdentityAgent = ''"${socket}"'';
@@ -68,14 +68,25 @@
           "titan-2".IdentityFile = titanKey;
         };
 
-        # Start the loader with the agent, not from a separate socket watcher.
         launchd.agents.openssh-agent.config = {
+          EnvironmentVariables.PATH =
+            lib.makeBinPath [
+              config.programs.rex.package
+              pkgs.openssh
+            ]
+            + ":/usr/bin:/bin:/usr/sbin:/sbin";
           ProgramArguments = [
-            (lib.getExe workAgent)
-            socket
-            githubKey
-            titanKey
-            (toString askpass)
+            (lib.getExe config.programs.rex.package)
+            "do"
+            "--all"
+            "${./ssh/agent.lua}"
+            "--args"
+            (builtins.toJSON {
+              inherit socket githubKey titanKey;
+              askpass = toString askpass;
+              script = "${./ssh/agent.lua}";
+              server = "ssh://${cfg.rexHost}";
+            })
           ];
           StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/work-ssh-agent.log";
         };
