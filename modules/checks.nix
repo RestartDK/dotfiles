@@ -42,7 +42,7 @@ in
         agent-profiles = import ../tests/agent-profiles.nix {
           inherit pkgs self inputs;
         };
-        dev-tools = import ../tests/dev-tools.nix {
+        home-packages = import ../tests/home-packages.nix {
           inherit pkgs self inputs;
         };
         personal-secrets = import ../tests/personal-secrets.nix {

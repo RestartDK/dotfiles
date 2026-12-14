@@ -22,7 +22,15 @@ let
   };
 in
 {
-  flake = { inherit fleetInventory; };
+  flake = {
+    inherit fleetInventory;
+
+    modules.homeManager.fleet =
+      { config, ... }:
+      {
+        home.packages = [ config.my.packages.fleet ];
+      };
+  };
 
   perSystem =
     { config, pkgs, ... }:

@@ -111,7 +111,8 @@ Classes are `nixos`, `darwin`, `homeManager`, and `generic` for a module more th
 
 ### Add user packages
 
-- Shared developer/user packages: the `dev-tools` module in `modules/dev-tools.nix`, which the dotfiles hosts reach through `dev-packages` in the same file.
+- A package that belongs to a feature: that feature's module, for example `neovim` in `modules/neovim.nix` or `codex` in `modules/agents/codex.nix`.
+- General command-line tools with no feature of their own: `cli-tools` in `modules/cli-tools.nix`, which every host and the portable profile import.
 - Host-specific user packages: the `homeManager.<host>` module in `modules/hosts/<host>/default.nix`.
 - Do not add random host-only tools globally unless Daniel asks.
 

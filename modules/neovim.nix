@@ -3,15 +3,21 @@ let
   inherit (config.flake.modules) homeManager;
 in
 {
-  flake.modules.homeManager.neovim = _: {
-    imports = [
-      homeManager.retire-checkout-links
-    ];
+  # Installed as a plain package: programs.neovim would generate config into
+  # the ~/.config/nvim this module links.
+  flake.modules.homeManager.neovim =
+    { pkgs, ... }:
+    {
+      imports = [
+        homeManager.retire-checkout-links
+      ];
 
-    xdg.configFile."nvim" = {
-      source = ../config/nvim;
-      recursive = true;
-      force = true;
+      home.packages = [ pkgs.neovim ];
+
+      xdg.configFile."nvim" = {
+        source = ../config/nvim;
+        recursive = true;
+        force = true;
+      };
     };
-  };
 }

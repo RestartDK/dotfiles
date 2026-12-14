@@ -179,9 +179,12 @@ in
     {
       imports = [
         homeManager.cobb-forwarding
-        homeManager.dev-packages
+        homeManager.cli-tools
+        homeManager.fleet
+        homeManager.agent-desktop
+        homeManager.traitor
         homeManager.shell
-        homeManager.git
+        homeManager.git-identity
         homeManager.neovim
         homeManager.tuicr
         homeManager.herdr

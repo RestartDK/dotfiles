@@ -57,6 +57,11 @@ assert !(has "claude-code" portableNames);
 assert !(has "opencode" portableNames);
 assert installs portablePackages.fleet portableHome;
 assert installs portablePackages.agent-desktop portableHome;
-pkgs.runCommand "dev-tools-tests" { } ''
+assert has "neovim" macNames;
+assert has "neovim" portableNames;
+assert has "ripgrep" portableNames;
+assert macHome.programs.git.enable;
+assert !portableHome.programs.git.enable;
+pkgs.runCommand "home-packages-tests" { } ''
   touch $out
 ''

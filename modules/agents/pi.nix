@@ -118,4 +118,13 @@ in
         { home.file = piPackageFiles; }
       ];
     };
+
+  # Cobb provides its own Pi launcher, so the portable profile imports `pi`
+  # without this.
+  flake.modules.homeManager.pi-cli =
+    { config, ... }:
+    {
+      imports = [ homeManager.pi ];
+      home.packages = [ config.my.packages.pi ];
+    };
 }

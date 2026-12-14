@@ -23,19 +23,14 @@ in
         homeManager.theme
         homeManager.cobb-vscode-netns
         homeManager.pi-netns-wrapper
-        homeManager.dev-tools
+        homeManager.cli-tools
+        homeManager.fleet
+        homeManager.agent-desktop
       ];
 
       my.piNetnsWrapper.enable = true;
 
       services.lorri.enable = true;
-      xdg.enable = true;
-
-      my.devTools = {
-        agents.enable = false;
-        checkoutTools.enable = false;
-      };
-
       home.enableNixpkgsReleaseCheck = false;
 
       xdg.configFile."rex/init.lua" = {

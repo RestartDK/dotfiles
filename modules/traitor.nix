@@ -1,4 +1,12 @@
 {
+  # Operates on a dotfiles checkout, so only the machines that author the
+  # config import it.
+  flake.modules.homeManager.traitor =
+    { config, ... }:
+    {
+      home.packages = [ config.my.packages.traitor ];
+    };
+
   perSystem =
     {
       config,
