@@ -7,6 +7,7 @@
     ../../modules/home/groups.nix
     ../../modules/home/desktop/stylix.nix
     ../../modules/theme/macos-observer.nix
+    ../../modules/home/rex-agent-forwarding
     ../../modules/home/ssh.nix
   ];
 
@@ -15,6 +16,14 @@
   programs.rex = {
     enable = true;
     config = ../../config/rex/init.lua;
+  };
+
+  # Only lend this Mac's OpenSSH agent to Rex sessions on the work dev host.
+  my.rexAgentForwarding = {
+    enable = true;
+    host = "titan-2";
+    agentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
+    interval = 30;
   };
 
   home = {
