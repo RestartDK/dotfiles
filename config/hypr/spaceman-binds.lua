@@ -5,6 +5,8 @@
 --           modules/desktop/home-row-mods.nix, as Karabiner does on the Mac)
 --   Meh   = SUPER + CTRL + ALT
 -- Hyper switches workspace and moves focus; Meh moves the window.
+-- Spaceman's [[rules]] are not ported: the bar shows only numbered
+-- workspaces, so a window routed to B, S or T seemed to vanish.
 --
 -- Loaded from ~/.config/hypr/bindings.lua with:
 --   pcall(require, "hypr.spaceman-binds")
@@ -52,9 +54,3 @@ end
 
 o.bind(HYPER .. "F", "Full screen", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 o.bind(HYPER .. "SPACE", "Toggle window floating/tiling", hl.dsp.window.float({ action = "toggle" }))
-
--- Spaceman's [[rules]]: each app opens on its letter. Rex has no rule yet;
--- its Linux window class is unknown.
-o.window("helium", { workspace = "name:B" })
-o.window("Slack", { workspace = "name:S" })
-o.window("com.mitchellh.ghostty", { workspace = "name:T" })
