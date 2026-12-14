@@ -20,7 +20,7 @@ in
         agents.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Install the agent CLIs: agent-browser, codex, claude-code, opencode, and pi.";
+          description = "Install the agent CLIs: agent-browser, codex, claude-code, opencode, omp, and pi.";
         };
         checkoutTools.enable = lib.mkOption {
           type = lib.types.bool;
@@ -123,6 +123,7 @@ in
           flakePkgs.codex
           flakePkgs.claude-code
           flakePkgs.opencode
+          flakePkgs.omp
           flakePkgs.pi
         ]
         ++ lib.optionals cfg.checkoutTools.enable [
