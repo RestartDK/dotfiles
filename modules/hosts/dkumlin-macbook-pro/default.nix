@@ -77,7 +77,6 @@ in
           "sst/tap"
           "steipete/tap"
           "supabase/tap"
-          "withgraphite/tap"
         ];
 
         brews = [
@@ -139,7 +138,6 @@ in
           "tree-sitter-cli"
           "uv"
           "watchman"
-          "withgraphite/tap/graphite"
           "yarn"
         ];
 
@@ -226,11 +224,6 @@ in
       programs.rex = {
         enable = true;
         config = ../../../config/rex/init.lua;
-      };
-
-      xdg.configFile."aerospace/aerospace.toml" = {
-        source = ../../../config/aerospace/aerospace.toml;
-        force = true;
       };
 
       home.username = "danielkumlin";

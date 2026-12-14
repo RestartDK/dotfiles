@@ -27,7 +27,7 @@ in
 
       my.desktop = "hyprland";
 
-      home-manager.users.${user}.imports = [ homeManager.hyprland-desktop ];
+      home-manager.users.${user}.imports = [ homeManager.hyprland ];
 
       programs.hyprland = {
         enable = true;
@@ -154,7 +154,23 @@ in
       imports = [
         homeManager.hyprlock
         homeManager.hyprpaper
+        homeManager.hypridle
+        homeManager.hyprlauncher
+        homeManager.waybar
+        homeManager.wlogout
+        homeManager.settings-hub
+        homeManager.gtk-theme
+        homeManager.udiskie
+        homeManager.default-apps
+        homeManager.stylix-targets
+        homeManager.retire-checkout-links
       ];
+
+      xdg.configFile."hypr/scripts" = {
+        source = ../../config/hypr/scripts;
+        recursive = true;
+        force = true;
+      };
 
       # NixOS programs.hyprland owns the package, portals and the session entry,
       # so the Home Manager module only generates the configuration.

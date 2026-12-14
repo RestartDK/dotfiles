@@ -1,54 +1,14 @@
-{ config, ... }:
-let
-  inherit (config.flake.modules) homeManager;
-in
 {
-  flake.modules.homeManager.hyprland-desktop =
+  flake.modules.homeManager.settings-hub =
     {
       lib,
       osConfig,
-      pkgs,
       ...
     }:
-
     let
       nvidia = lib.elem "nvidia" osConfig.services.xserver.videoDrivers;
     in
     {
-      imports = [
-        homeManager.hyprland
-        homeManager.wayland-config
-        homeManager.stylix-targets
-      ];
-
-      gtk = {
-        enable = true;
-        iconTheme = {
-          package = pkgs.papirus-icon-theme;
-          name = "Papirus";
-        };
-        colorScheme = "dark";
-      };
-
-      services.udiskie.enable = true;
-
-      home.pointerCursor = {
-        enable = true;
-        package = pkgs.adwaita-icon-theme;
-        name = "Adwaita";
-        size = 24;
-        gtk.enable = true;
-        x11.enable = true;
-        dotIcons.enable = true;
-      };
-
-      xdg.mimeApps = {
-        enable = true;
-        defaultApplications = {
-          "inode/directory" = [ "thunar.desktop" ];
-        };
-      };
-
       xdg.desktopEntries = {
         hyprland-settings = {
           name = "Settings Hub";
@@ -171,5 +131,4 @@ in
           )
       );
     };
-
 }

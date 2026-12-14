@@ -59,7 +59,6 @@ in
           "leoafarias/fvm"
           "oven-sh/bun"
           "steipete/tap"
-          "withgraphite/tap"
         ];
 
         brews = [
@@ -114,7 +113,6 @@ in
           "tree-sitter-cli"
           "uv"
           "watchman"
-          "withgraphite/tap/graphite"
           "yarn"
         ];
 
