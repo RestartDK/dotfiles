@@ -8,6 +8,7 @@ let
         "packages/pi-artifacts/src/*.ts"
         "config/karabiner/src/*.ts"
         "config/opencode/plugins/*.js"
+        "config/omp/agent/extensions/*.ts"
         "config/pi/agent/extensions/*.ts"
         "config/pi/agent/extensions/**/*.mjs"
         "config/pi/agent/extensions/**/*.ts"

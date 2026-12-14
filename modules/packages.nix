@@ -20,6 +20,7 @@
         home-manager = inputs.home-manager.packages.${system}.default;
         nixos-anywhere = inputs.nixos-anywhere.packages.${system}.default;
         opnix = inputs.opnix.packages.${system}.default;
+        omp = inputs.llm-agents.packages.${system}.omp;
         pi = inputs.llm-agents.packages.${system}.pi;
       }
       // lib.optionalAttrs (system == "x86_64-linux") {

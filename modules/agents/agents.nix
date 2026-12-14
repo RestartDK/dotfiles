@@ -10,6 +10,7 @@ in
       homeManager.codex
       homeManager.claude
       homeManager.opencode
+      homeManager.omp
       homeManager.pi
     ];
   };

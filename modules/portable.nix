@@ -17,6 +17,7 @@ in
         homeManager.btop
         homeManager.thefuck
         homeManager.ghostty
+        homeManager.omp
         homeManager.pi
         homeManager.agent-skills
         homeManager.theme
