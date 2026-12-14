@@ -200,6 +200,7 @@ in
         homeManager.theme-macos-observer
         homeManager.rex-agent-forwarding
         homeManager.ssh
+        homeManager.work-github-ssh
       ];
 
       # The Rex app runs the server on macOS; this adds the CLI, terminfo, the ssh

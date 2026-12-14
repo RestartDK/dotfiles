@@ -15,6 +15,47 @@
       networking.firewall.allowedTCPPorts = [ 22 ];
     };
 
+  # Only the work Mac should lend its GitHub identity to Titan sessions.
+  flake.modules.homeManager.work-github-ssh =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      socket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
+      key = "${config.home.homeDirectory}/.ssh/id_ed25519";
+    in
+    {
+      programs.ssh.settings."github.com" = lib.hm.dag.entryBefore [ "*" ] {
+        IdentityAgent = ''"${socket}"'';
+        IdentityFile = key;
+        IdentitiesOnly = true;
+        AddKeysToAgent = true;
+      };
+
+      # Rex can need GitHub before this Mac makes its first GitHub connection.
+      # Reload on agent restart, but leave the encrypted Titan key to the
+      # interactive AddKeysToAgent flow below.
+      launchd.agents.work-github-key = {
+        enable = true;
+        config = {
+          RunAtLoad = true;
+          WatchPaths = [ socket ];
+          EnvironmentVariables = {
+            SSH_AUTH_SOCK = socket;
+            SSH_ASKPASS_REQUIRE = "never";
+          };
+          ProgramArguments = [
+            "${pkgs.openssh}/bin/ssh-add"
+            "-q"
+            key
+          ];
+        };
+      };
+    };
+
   flake.modules.homeManager.ssh =
     {
       config ? { },
