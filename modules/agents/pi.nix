@@ -118,4 +118,11 @@ in
         { home.file = piPackageFiles; }
       ];
     };
+
+  flake.modules.homeManager.pi-cli =
+    { config, ... }:
+    {
+      imports = [ homeManager.pi ];
+      home.packages = [ config.my.packages.pi ];
+    };
 }

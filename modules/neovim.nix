@@ -3,15 +3,31 @@ let
   inherit (config.flake.modules) homeManager;
 in
 {
-  flake.modules.homeManager.neovim = _: {
-    imports = [
-      homeManager.retire-checkout-links
-    ];
+  flake.modules.homeManager.neovim =
+    { pkgs, ... }:
+    {
+      imports = [
+        homeManager.retire-checkout-links
+      ];
 
-    xdg.configFile."nvim" = {
-      source = ../config/nvim;
-      recursive = true;
-      force = true;
+      home.packages = with pkgs; [
+        neovim
+        tree-sitter
+        nixd
+        nixfmt
+        rust-analyzer
+        stylua
+        taplo
+        shellcheck
+        shfmt
+        oxlint
+        oxfmt
+      ];
+
+      xdg.configFile."nvim" = {
+        source = ../config/nvim;
+        recursive = true;
+        force = true;
+      };
     };
-  };
 }

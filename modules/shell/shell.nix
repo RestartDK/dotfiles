@@ -4,25 +4,51 @@ let
 in
 {
   flake.modules.homeManager.shell =
-    { config, lib, ... }:
-    let
-      goEnv = {
-        GOPATH = "${config.xdg.dataHome}/go";
-        GOBIN = config.xdg.binHome;
-        GOCACHE = "${config.xdg.cacheHome}/go-build";
-      };
-    in
+    { lib, pkgs, ... }:
     {
       imports = [
         homeManager.repo-commands
       ];
 
-      programs.go = {
-        enable = true;
-        package = null;
-        env = goEnv;
+      programs = {
+        eza = {
+          enable = true;
+          enableZshIntegration = lib.mkDefault false;
+        };
+        fd.enable = true;
+        ripgrep.enable = true;
+        fzf = {
+          enable = true;
+          enableZshIntegration = lib.mkDefault false;
+        };
+        bat.enable = true;
+        jq.enable = true;
+        lazygit = {
+          enable = true;
+          enableZshIntegration = lib.mkDefault false;
+        };
+        yazi = {
+          enable = true;
+          enableZshIntegration = lib.mkDefault false;
+          package = lib.mkDefault (pkgs.yazi.override { _7zz = pkgs._7zz-rar; });
+        };
+        zoxide = {
+          enable = true;
+          enableZshIntegration = lib.mkDefault false;
+        };
       };
-      home.sessionVariables = goEnv;
+
+      home.packages = with pkgs; [
+        yq
+        file
+        ffmpeg
+        _7zz-rar
+        unzip
+        poppler-utils
+        resvg
+        imagemagick
+      ];
+
       programs.direnv = {
         enable = true;
         enableZshIntegration = lib.mkDefault false;
@@ -59,6 +85,7 @@ in
         settings = import ./_starship-settings.nix;
       };
       xdg = {
+        enable = true;
         localBinInPath = true;
       };
 

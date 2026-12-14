@@ -1,4 +1,10 @@
 {
+  flake.modules.homeManager.traitor =
+    { config, ... }:
+    {
+      home.packages = [ config.my.packages.traitor ];
+    };
+
   perSystem =
     {
       config,

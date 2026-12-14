@@ -6,8 +6,6 @@
   ...
 }:
 let
-  # The SSH client module is the one list of machines, so the inventory is read
-  # from it and not kept beside it.
   sshSettings =
     (config.flake.modules.homeManager.ssh {
       inherit (inputs.home-manager) lib;
@@ -22,7 +20,15 @@ let
   };
 in
 {
-  flake = { inherit fleetInventory; };
+  flake = {
+    inherit fleetInventory;
+
+    modules.homeManager.fleet =
+      { config, ... }:
+      {
+        home.packages = [ config.my.packages.fleet ];
+      };
+  };
 
   perSystem =
     { config, pkgs, ... }:
