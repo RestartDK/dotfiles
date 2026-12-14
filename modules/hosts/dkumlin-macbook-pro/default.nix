@@ -138,7 +138,6 @@ in
 
         casks = [
           "1password-cli"
-          "aerospace"
           "betterdisplay"
           "bruno"
           "expo-orbit"
