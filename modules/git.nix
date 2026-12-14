@@ -15,7 +15,10 @@ in
   flake.modules.homeManager.git-identity =
     { network, ... }:
     {
-      imports = [ homeManager.git ];
+      imports = [
+        homeManager.git
+        homeManager.gh
+      ];
 
       programs.git = {
         enable = true;

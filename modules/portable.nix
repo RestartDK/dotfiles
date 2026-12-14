@@ -23,7 +23,8 @@ in
         homeManager.theme
         homeManager.cobb-vscode-netns
         homeManager.pi-netns-wrapper
-        homeManager.cli-tools
+        homeManager.dev-toolchains
+        homeManager.gh
         homeManager.fleet
         homeManager.agent-desktop
       ];

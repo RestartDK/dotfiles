@@ -179,7 +179,7 @@ in
     {
       imports = [
         homeManager.cobb-forwarding
-        homeManager.cli-tools
+        homeManager.dev-toolchains
         homeManager.fleet
         homeManager.agent-desktop
         homeManager.traitor
