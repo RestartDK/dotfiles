@@ -17,6 +17,23 @@
     config = ../../config/rex/init.lua;
   };
 
+  # Rex sessions outlive the SSH connection used to reach the server.
+  # Only lend the work Mac's OpenSSH agent to Daniel's sessions on titan-2.
+  launchd.agents.rex-titan-agent = {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "${pkgs.python3}/bin/python3"
+        "${../../modules/home/rex-titan-agent.py}"
+        "${config.home.homeDirectory}/.ssh/openssh-agent.sock"
+      ];
+      EnvironmentVariables.PATH = "${config.programs.rex.package}/bin:${pkgs.openssh}/bin:/usr/bin:/bin";
+      KeepAlive = true;
+      RunAtLoad = true;
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rex-titan-agent.log";
+    };
+  };
+
   home = {
     username = "danielkumlin";
     homeDirectory = "/Users/danielkumlin";
