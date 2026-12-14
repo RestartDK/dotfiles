@@ -35,6 +35,12 @@
           description = "Absolute path to the local SSH agent socket to forward.";
         };
 
+        requiredPublicKeys = lib.mkOption {
+          type = lib.types.listOf (lib.types.strMatching "/.+[.]pub");
+          default = [ ];
+          description = "Public key files whose identities must be loaded before connecting to Rex.";
+        };
+
         interval = lib.mkOption {
           type = lib.types.ints.positive;
           default = 30;
@@ -63,7 +69,11 @@
               cfg.agentSocket
               "--interval"
               (toString cfg.interval)
-            ];
+            ]
+            ++ lib.concatMap (key: [
+              "--require-key"
+              key
+            ]) cfg.requiredPublicKeys;
             KeepAlive = true;
             RunAtLoad = true;
             StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rex-agent-forwarding.log";

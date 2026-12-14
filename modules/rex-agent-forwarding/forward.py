@@ -2,12 +2,36 @@
 
 import argparse
 import json
+import os
 import re
 import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+
+def agent_ready(agent, required_keys):
+    """Match public key blobs, not key comments or the shell's default agent."""
+    def public_part(line):
+        algorithm, blob, *_ = line.split()
+        return algorithm, blob
+
+    if not agent.is_socket():
+        return False
+    try:
+        keys = subprocess.check_output(
+            ["ssh-add", "-L"],
+            env={**os.environ, "SSH_AUTH_SOCK": str(agent)},
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        loaded = {public_part(line) for line in keys.splitlines()}
+        return bool(loaded) and all(
+            public_part(key.read_bytes()) in loaded for key in required_keys
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
 
 
 def query(rex, *args):
@@ -49,20 +73,35 @@ def main():
     parser.add_argument("--host", required=True, help="trusted SSH host alias")
     parser.add_argument("--agent", required=True, type=Path, help="local SSH agent socket")
     parser.add_argument("--interval", type=int, default=30, help="poll seconds (default: 30)")
+    parser.add_argument(
+        "--require-key",
+        action="append",
+        type=Path,
+        default=[],
+        help="wait for this public key in the agent (repeatable)",
+    )
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", args.host):
         parser.error("--host must be a single SSH host alias")
     if not args.agent.is_absolute():
         parser.error("--agent must be an absolute path")
+    if any(not key.is_absolute() or key.suffix != ".pub" for key in args.require_key):
+        parser.error("--require-key must be an absolute .pub path")
     if args.interval < 1:
         parser.error("--interval must be positive")
 
     rex = ["rex", "-S", f"ssh://{args.host}", "--autostart=false"]
     children = {}
+    waiting = False
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         while True:
-            if args.agent.is_socket():
+            if not agent_ready(args.agent, args.require_key):
+                if not waiting:
+                    print("Waiting for SSH agent identities", file=sys.stderr)
+                waiting = True
+            else:
+                waiting = False
                 try:
                     reconcile(rex, args.agent, children)
                 except (subprocess.SubprocessError, ValueError) as error:

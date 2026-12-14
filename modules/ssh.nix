@@ -32,7 +32,22 @@
         };
       socket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
       githubKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.github}";
-      titanKey = "~/.ssh/${cfg.identities.titan}";
+      titanKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.titan}";
+      workAgent = pkgs.writeShellApplication {
+        name = "start-work-ssh-agent";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.openssh
+        ];
+        text = builtins.readFile ./ssh/start-work-agent.sh;
+      };
+
+      # ssh-add reads the hidden dialog's answer directly over its askpass
+      # pipe. The launch script never receives or stores the passphrase.
+      askpass = pkgs.writeScript "work-ssh-askpass" ''
+        #!/usr/bin/osascript
+        return text returned of (display dialog "Unlock ${cfg.identities.titan} for Titan login and Git signing." default answer "" with hidden answer with title "Work SSH agent")
+      '';
     in
     {
       options.my.workSSH = {
@@ -53,23 +68,16 @@
           "titan-2".IdentityFile = titanKey;
         };
 
-        # Rex can need GitHub before the first local GitHub connection.
-        # The encrypted Titan key still unlocks on interactive login.
-        launchd.agents.work-github-key = {
-          enable = true;
-          config = {
-            RunAtLoad = true;
-            WatchPaths = [ socket ];
-            EnvironmentVariables = {
-              SSH_AUTH_SOCK = socket;
-              SSH_ASKPASS_REQUIRE = "never";
-            };
-            ProgramArguments = [
-              "${pkgs.openssh}/bin/ssh-add"
-              "-q"
-              githubKey
-            ];
-          };
+        # Start the loader with the agent, not from a separate socket watcher.
+        launchd.agents.openssh-agent.config = {
+          ProgramArguments = [
+            (lib.getExe workAgent)
+            socket
+            githubKey
+            titanKey
+            (toString askpass)
+          ];
+          StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/work-ssh-agent.log";
         };
       };
     };
@@ -190,7 +198,7 @@
       launchd.agents.openssh-agent = lib.mkIf isDarwin {
         enable = true;
         config = {
-          ProgramArguments = [
+          ProgramArguments = lib.mkDefault [
             "/bin/sh"
             "-c"
             ''rm -f "$1"; exec ${pkgs.openssh}/bin/ssh-agent -D -a "$1"''

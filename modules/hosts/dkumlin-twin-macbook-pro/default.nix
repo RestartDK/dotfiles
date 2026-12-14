@@ -214,6 +214,9 @@ in
         enable = true;
         host = "titan-2";
         agentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
+        requiredPublicKeys = map (name: "${config.home.homeDirectory}/.ssh/${name}.pub") (
+          builtins.attrValues config.my.workSSH.identities
+        );
         interval = 30;
       };
 
