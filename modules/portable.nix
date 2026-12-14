@@ -18,7 +18,7 @@ in
         homeManager.thefuck
         homeManager.ghostty
         homeManager.pi
-        homeManager.claude-skills
+        homeManager.agent-skills
         homeManager.theme
         homeManager.cobb-vscode-netns
         homeManager.pi-netns-wrapper
@@ -39,12 +39,6 @@ in
       };
 
       home.enableNixpkgsReleaseCheck = false;
-
-      home.file.".agents/skills" = {
-        source = ../config/agents/skills;
-        recursive = true;
-        force = true;
-      };
 
       xdg.configFile."rex/init.lua" = {
         source = ../config/rex/init.lua;

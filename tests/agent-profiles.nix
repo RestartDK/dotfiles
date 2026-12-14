@@ -120,13 +120,11 @@ assert builtins.all (
   && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".agents/skills".source
   && home.home.file.".agents/skills".source == skillsSource
   && home.home.file.".agents/skills".recursive == true
-  # Claude Code only discovers ~/.claude/skills/<name>/SKILL.md, so every skill
-  # is its own flat link.
-  && !(home.home.file ? ".claude/skills")
-  && home.home.file.".claude/skills/how".source == ../config/agents/skills/how
-  && builtins.all (name: builtins.pathExists (home.home.file.${name}.source + "/SKILL.md")) (
-    builtins.filter (pkgs.lib.hasPrefix ".claude/skills/") (builtins.attrNames home.home.file)
-  )
+  && home.home.file.".claude/skills".recursive == true
+  && builtins.pathExists (home.home.file.".claude/skills".source + "/how/SKILL.md")
+  && builtins.all (
+    name: builtins.pathExists (home.home.file.".claude/skills".source + "/${name}/SKILL.md")
+  ) (builtins.attrNames (builtins.readDir home.home.file.".claude/skills".source))
   && !(home.home.file ? ".pi/agent/skills")
   && !(home.home.file ? ".codex/skills")
   && !(home.xdg.configFile ? "opencode/skills")

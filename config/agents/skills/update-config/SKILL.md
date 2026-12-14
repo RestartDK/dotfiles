@@ -132,7 +132,7 @@ Every skill lives in one tree:
 config/agents/skills/<skill-name>/SKILL.md
 ```
 
-`modules/agents/skills.nix` holds two modules. `agent-skills` links that directory once at `~/.agents/skills`, where Pi, Codex, and opencode read it. Claude Code reads only `~/.claude/skills`, so `claude-skills` links each skill there. `homeManager.agents` imports both along with every agent's config. The portable module imports `pi` and `claude-skills` only and links `~/.agents/skills` itself. `.system/` is Codex's regenerated system skills and is not hand-edited.
+The `agent-skills` module in `modules/agents/skills.nix` links that directory at `~/.agents/skills`, where Pi, Codex, and opencode read it, and at `~/.claude/skills`, the only place Claude Code looks. Both are real directories of store links, so other skills can sit beside these. `.system/` is Codex's regenerated system skills and is not hand-edited.
 
 ### Cobb bridge changes
 

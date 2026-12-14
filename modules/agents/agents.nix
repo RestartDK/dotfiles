@@ -6,9 +6,9 @@ in
   flake.modules.homeManager.agents = {
     imports = [
       homeManager.agent-skills
+      homeManager.agent-skill-lock
       homeManager.codex
       homeManager.claude
-      homeManager.claude-skills
       homeManager.opencode
       homeManager.pi
     ];
