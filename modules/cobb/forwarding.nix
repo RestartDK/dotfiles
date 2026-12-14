@@ -1,7 +1,20 @@
 {
   flake.modules.homeManager.cobb-forwarding =
     _:
-
+    let
+      # Inherit Titan's identity from SSH config, but never forward the agent
+      # through a port-only connection. Keep explicit overrides available.
+      sshAuth = ''
+        SSH_AUTH_ARGS=(-a)
+        if [ -n "''${IDENTITY_FILE:-}" ]; then
+          SSH_AUTH_ARGS+=(-F /dev/null -i "$IDENTITY_FILE" -o IdentitiesOnly=yes)
+        fi
+        if [ -n "''${IDENTITY_AGENT:-}" ]; then
+          export SSH_AUTH_SOCK="$IDENTITY_AGENT"
+          SSH_AUTH_ARGS+=(-o IdentityAgent=SSH_AUTH_SOCK)
+        fi
+      '';
+    in
     {
       home.file.".local/bin/cobb-forward-titan" = {
         executable = true;
@@ -13,19 +26,9 @@
           MACHINE="''${MACHINE:-titan-2}"
           SSH_USER="''${SSH_USER:-$DEVUSER}"
           SSH_PORT="''${SSH_PORT:-2222}"
-          IDENTITY_FILE="''${IDENTITY_FILE:-$HOME/.ssh/id_ed25519.pub}"
-          ONEPASSWORD_AGENT="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
           TARGET="''${1:-main}"
 
-          if [ -n "''${IDENTITY_AGENT:-}" ]; then
-            SSH_AUTH_SOCK="$IDENTITY_AGENT"
-          elif [ -S "$ONEPASSWORD_AGENT" ]; then
-            SSH_AUTH_SOCK="$ONEPASSWORD_AGENT"
-          elif [ ! -S "''${SSH_AUTH_SOCK:-}" ]; then
-            echo "No usable SSH agent found. Set IDENTITY_AGENT to an agent socket." >&2
-            exit 1
-          fi
-          export SSH_AUTH_SOCK
+          ${sshAuth}
 
           usage() {
             cat >&2 <<EOF
@@ -57,7 +60,7 @@
             dev-''${DEVUSER}-opencode-[0-9]*)
               TARGET_HOST="''${TARGET#dev-}"
               ;;
-            ''${DEVUSER}|''${DEVUSER}-opencode-[0-9]*)
+            "$DEVUSER"|"$DEVUSER"-opencode-[0-9]*)
               TARGET_HOST="$TARGET"
               ;;
             -h|--help|help)
@@ -118,11 +121,9 @@
           echo "Stop with Ctrl-C, then rerun with another target to switch stacks." >&2
 
           exec ssh \
-            -F /dev/null \
+            "''${SSH_AUTH_ARGS[@]}" \
             -p "$SSH_PORT" \
             -l "$SSH_USER" \
-            -o "IdentityFile=$IDENTITY_FILE" \
-            -o IdentitiesOnly=yes \
             -N \
             -o ExitOnForwardFailure=yes \
             "''${FORWARDS[@]}" \
@@ -140,20 +141,10 @@
           MACHINE="''${MACHINE:-titan-2}"
           SSH_USER="''${SSH_USER:-$DEVUSER}"
           SSH_PORT="''${SSH_PORT:-2222}"
-          IDENTITY_FILE="''${IDENTITY_FILE:-$HOME/.ssh/id_ed25519.pub}"
-          ONEPASSWORD_AGENT="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
           STATE_DIR="''${XDG_STATE_HOME:-$HOME/.local/state}/cobb-tunnels"
           CONTROL_SOCKET="$STATE_DIR/titan-2.sock"
 
-          if [ -n "''${IDENTITY_AGENT:-}" ]; then
-            SSH_AUTH_SOCK="$IDENTITY_AGENT"
-          elif [ -S "$ONEPASSWORD_AGENT" ]; then
-            SSH_AUTH_SOCK="$ONEPASSWORD_AGENT"
-          elif [ ! -S "''${SSH_AUTH_SOCK:-}" ]; then
-            echo "No usable SSH agent found. Set IDENTITY_AGENT to an agent socket." >&2
-            exit 1
-          fi
-          export SSH_AUTH_SOCK
+          ${sshAuth}
 
           mkdir -p "$STATE_DIR"
           chmod 700 "$STATE_DIR"
@@ -171,12 +162,10 @@
           fi
 
           SSH_COMMON=(
-            -F /dev/null
+            "''${SSH_AUTH_ARGS[@]}"
             -S "$CONTROL_SOCKET"
             -p "$SSH_PORT"
             -l "$SSH_USER"
-            -o "IdentityFile=$IDENTITY_FILE"
-            -o IdentitiesOnly=yes
           )
 
           master_check() {
