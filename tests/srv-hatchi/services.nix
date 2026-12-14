@@ -13,7 +13,7 @@ pkgs.testers.runNixOSTest {
   node.specialArgs = { inherit inputs network; };
   nodes = {
     hatchi = { config, lib, ... }: {
-      imports = [ self.nixosModules.srv-hatchi ];
+      imports = [ self.modules.nixos.srv-hatchi ];
       networking.hostName = "srv-hatchi";
       virtualisation = {
         memorySize = 4608;

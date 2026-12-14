@@ -4,7 +4,7 @@ set -euo pipefail
 export HOME="$TMPDIR/home" FLAKE_DIR="$ROOT"
 export NIX_CALLS="$TMPDIR/nix-calls" SSH_CALLS="$TMPDIR/ssh-calls"
 mkdir -p "$HOME"
-test -z "$(find "$ROOT/hosts/srv-hatchi" "$ROOT/tests/srv-hatchi" -name '*.py' -print)"
+test -z "$(find "$ROOT/modules/hosts/srv-hatchi" "$ROOT/tests/srv-hatchi" -name '*.py' -print)"
 opnix secret -h >/dev/null 2>&1
 export PATH="$NIX_STUB/bin:$SSH_STUB/bin:$PATH"
 
@@ -60,9 +60,9 @@ install_origin="$TMPDIR/install-origin.git"
 install_repo="$TMPDIR/install-repo"
 git init --quiet --bare --initial-branch=main "$install_origin"
 git init --quiet --initial-branch=main "$install_repo"
-mkdir -p "$install_repo/hosts/srv-hatchi"
+mkdir -p "$install_repo/modules/hosts/srv-hatchi"
 printf '{ }\n' >"$install_repo/flake.nix"
-printf '{ ... }: { }\n' >"$install_repo/hosts/srv-hatchi/hardware-configuration.nix"
+printf '{ ... }: { }\n' >"$install_repo/modules/hosts/srv-hatchi/_hardware-configuration.nix"
 git -C "$install_repo" add .
 git -C "$install_repo" -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet -m fixture
 git -C "$install_repo" remote add origin "$install_origin"

@@ -35,7 +35,7 @@ let
       done
       checkout="$staging_root/home/dkumlin/.config/dotfiles"
       test -d "$checkout/.git"
-      test -f "$checkout/hosts/srv-hatchi/hardware-configuration.nix"
+      test -f "$checkout/modules/hosts/srv-hatchi/_hardware-configuration.nix"
       cmp "$HOME/.local/state/hatchi-bootstrap/var/lib/opnix/token" "$staging_root/var/lib/opnix/token"
       test "$(stat -c %a "$staging_root/var/lib/opnix/token")" = 600
       git -C "$checkout" rev-parse HEAD > "$NIX_STUB_INSPECT_EXTRA_FILES"
@@ -53,7 +53,7 @@ let
       system = "x86_64-linux";
       modules = [
         inputs.disko.nixosModules.disko
-        (import ../../hosts/srv-hatchi/disk-layout.nix {
+        (import ../../modules/hosts/srv-hatchi/_disk-layout.nix {
           systemDisk = "/dev/disk/by-id/fixture-system";
           dataDisk = "/dev/disk/by-id/fixture-data";
         })
@@ -64,7 +64,7 @@ let
     physicalStorage:
     builtins.tryEval (
       builtins.deepSeq (
-        (import ../../hosts/srv-hatchi/physical-platform.nix {
+        (import ../../modules/hosts/srv-hatchi/_physical-platform.nix {
           inherit inputs;
           storage = physicalStorage;
         })
@@ -94,7 +94,7 @@ let
     module:
     (self.nixosConfigurations.srv-hatchi.extendModules {
       modules = [
-        { disabledModules = [ ../../hosts/srv-hatchi/production.nix ]; }
+        { disabledModules = [ self.modules.nixos.srv-hatchi-production ]; }
         module
       ];
     }).config;

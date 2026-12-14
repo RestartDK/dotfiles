@@ -30,10 +30,10 @@ let
             (inputs.home-manager.lib.homeManagerConfiguration {
               inherit pkgs;
               modules = [
-                (import ../modules/home/packages.nix { inherit self inputs; })
-                ../modules/home/live-config-options.nix
-                ../modules/home/shell
-                ../modules/home/agents
+                self.modules.homeManager.packages
+                self.modules.homeManager.live-config-options
+                self.modules.homeManager.shell
+                self.modules.homeManager.agents
                 {
                   my.ai.profile = profile;
                   my.liveConfig = {

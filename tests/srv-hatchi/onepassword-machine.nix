@@ -4,7 +4,7 @@
   ...
 }:
 {
-  imports = [ self.nixosModules.srv-hatchi ];
+  imports = [ self.modules.nixos.srv-hatchi ];
   networking.hostName = lib.mkForce "hatchi-op-test";
   services.tailscale.enable = lib.mkForce false;
   services.openssh.enable = lib.mkForce false;
