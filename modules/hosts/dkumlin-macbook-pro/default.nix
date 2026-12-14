@@ -208,7 +208,14 @@ in
     {
       imports = [
         homeManager.dev-packages
-        homeManager.live-config
+        homeManager.shell
+        homeManager.git
+        homeManager.neovim
+        homeManager.terminal-tools
+        homeManager.ghostty
+        homeManager.agents
+        homeManager.macos-apps
+        homeManager.theme
         homeManager.stylix-targets
         homeManager.theme-macos-observer
         homeManager.ssh
@@ -225,18 +232,6 @@ in
 
       my.ai.profile = "personal";
 
-      my.liveConfig = {
-        enable = true;
-        groups = {
-          shell = true;
-          git = true;
-          editors = true;
-          terminalTools = true;
-          ghostty = true;
-          agents = true;
-          macos = true;
-        };
-      };
     };
 
   flake.darwinConfigurations.dkumlin-macbook-pro = inputs.nix-darwin.lib.darwinSystem {

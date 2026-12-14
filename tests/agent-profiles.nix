@@ -31,16 +31,10 @@ let
               inherit pkgs;
               modules = [
                 self.modules.homeManager.packages
-                self.modules.homeManager.live-config-options
-                self.modules.homeManager.shell
-                self.modules.homeManager.agents
+                self.modules.homeManager.pi
                 {
                   my.ai.profile = profile;
-                  my.liveConfig = {
-                    enable = true;
-                    piSettingsFile = file;
-                    groups.pi = true;
-                  };
+                  my.pi.settingsFile = file;
                   home = {
                     username = "profile-test";
                     homeDirectory = "/home/profile-test";

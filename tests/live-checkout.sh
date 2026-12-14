@@ -14,7 +14,7 @@ legacy_dir="$repo_root/tests/live-checkout/legacy"
 pattern='repoRoot|\.config/dotfiles|mkOutOfStoreSymlink'
 # The module that unlinks the checkout names that path by design, so it reads
 # nothing from the checkout and is not an offender.
-not_a_reader='^modules/live-config/retire-checkout-links\.nix$'
+not_a_reader='^modules/retire-checkout-links\.nix$'
 
 flatten() { printf '%s' "${1//\//__}"; }
 

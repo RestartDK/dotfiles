@@ -379,14 +379,14 @@ assert home.home.homeDirectory == cfg.my.host.homeDirectory;
 assert cfg.users.users.${cfg.my.host.userName}.home == home.home.homeDirectory;
 assert pkgs.lib.hasPrefix "/nix/store/" home.home.file.".agents/skills".source;
 assert home.home.file.".agents/skills".recursive;
-assert builtins.all (group: home.my.liveConfig.groups.${group}) [
-  "shell"
-  "git"
-  "editors"
-  "terminalTools"
-  "agents"
+assert home.programs.zsh.enable && home.programs.btop.enable;
+assert builtins.all (name: home.xdg.configFile ? ${name}) [
+  "git/ignore"
+  "nvim"
+  "opencode/opencode.json"
 ];
-assert !home.my.liveConfig.groups.ghostty && !home.my.liveConfig.groups.wayland;
+assert home.home.file ? ".pi/agent/settings.json";
+assert !home.programs.ghostty.enable && !(home.xdg.configFile ? "waybar");
 assert builtins.all (name: builtins.elem name (map lib.getName home.home.packages)) [
   "codex"
   "claude-code"

@@ -13,7 +13,7 @@ Python, compiles code at runtime, or reads the authoring checkout. The public
 `~/.local/bin/repo-exec` and `~/.local/bin/repo-bash` entrypoints remain available.
 The executable still needs the configured shell and `ps` for group inspection.
 
-Home Manager generates Pi's settings from `my.liveConfig.piSettingsFile`.
+Home Manager generates Pi's settings from `my.pi.settingsFile`.
 It defaults `shellPath` to the exact matching packaged `repo-bash` store path.
 Explicit settings, including a custom `shellPath`, remain unchanged. The default
 settings and their runtime dependency advance together with the Home Manager

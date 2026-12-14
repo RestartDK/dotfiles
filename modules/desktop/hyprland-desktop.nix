@@ -17,6 +17,7 @@ in
     {
       imports = [
         homeManager.hyprland
+        homeManager.wayland-config
         homeManager.stylix-targets
       ];
 
@@ -169,8 +170,6 @@ in
             ++ lib.optional nvidia "nvidia-settings.desktop"
           )
       );
-
-      my.liveConfig.groups.wayland = true;
     };
 
 }
