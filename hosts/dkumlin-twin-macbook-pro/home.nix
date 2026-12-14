@@ -7,6 +7,7 @@
     ../../modules/home/groups.nix
     ../../modules/home/desktop/stylix.nix
     ../../modules/theme/macos-observer.nix
+    ../../modules/home/rex-agent-forwarding
     ../../modules/home/ssh.nix
   ];
 
@@ -17,21 +18,12 @@
     config = ../../config/rex/init.lua;
   };
 
-  # Rex sessions outlive the SSH connection used to reach the server.
-  # Only lend the work Mac's OpenSSH agent to Daniel's sessions on titan-2.
-  launchd.agents.rex-titan-agent = {
+  # Only lend this Mac's OpenSSH agent to Rex sessions on the work dev host.
+  my.rexAgentForwarding = {
     enable = true;
-    config = {
-      ProgramArguments = [
-        "${pkgs.python3}/bin/python3"
-        "${../../modules/home/rex-titan-agent.py}"
-        "${config.home.homeDirectory}/.ssh/openssh-agent.sock"
-      ];
-      EnvironmentVariables.PATH = "${config.programs.rex.package}/bin:${pkgs.openssh}/bin:/usr/bin:/bin";
-      KeepAlive = true;
-      RunAtLoad = true;
-      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rex-titan-agent.log";
-    };
+    host = "titan-2";
+    agentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
+    interval = 30;
   };
 
   home = {
