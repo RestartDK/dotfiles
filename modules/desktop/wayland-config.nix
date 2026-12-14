@@ -3,7 +3,6 @@ let
   inherit (config.flake.modules) homeManager;
 in
 {
-  # The Hyprland session's own dotfiles: hypridle, the launcher, waybar, wlogout.
   flake.modules.homeManager.wayland-config =
     { osConfig, pkgs, ... }:
     {

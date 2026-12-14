@@ -211,10 +211,12 @@ in
         homeManager.shell
         homeManager.git
         homeManager.neovim
-        homeManager.terminal-tools
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
         homeManager.ghostty
         homeManager.agents
-        homeManager.macos-apps
         homeManager.theme
         homeManager.stylix-targets
         homeManager.theme-macos-observer
@@ -224,6 +226,11 @@ in
       programs.rex = {
         enable = true;
         config = ../../../config/rex/init.lua;
+      };
+
+      xdg.configFile."aerospace/aerospace.toml" = {
+        source = ../../../config/aerospace/aerospace.toml;
+        force = true;
       };
 
       home.username = "danielkumlin";

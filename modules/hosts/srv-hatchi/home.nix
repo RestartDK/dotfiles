@@ -11,7 +11,10 @@ in
         homeManager.shell
         homeManager.git
         homeManager.neovim
-        homeManager.terminal-tools
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
         homeManager.agents
         homeManager.theme
         homeManager.ssh

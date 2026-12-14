@@ -198,10 +198,12 @@ in
         homeManager.shell
         homeManager.git
         homeManager.neovim
-        homeManager.terminal-tools
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
         homeManager.ghostty
         homeManager.agents
-        homeManager.macos-apps
         homeManager.theme
         homeManager.stylix-targets
         homeManager.theme-macos-observer

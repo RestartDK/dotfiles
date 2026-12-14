@@ -1,5 +1,4 @@
 {
-  # repo-exec and repo-bash, which the shell and the Pi settings both call.
   flake.modules.homeManager.repo-commands =
     { pkgs, ... }:
     let

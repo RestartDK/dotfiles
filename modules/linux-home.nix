@@ -12,7 +12,10 @@ in
         homeManager.shell
         homeManager.git
         homeManager.neovim
-        homeManager.terminal-tools
+        homeManager.tuicr
+        homeManager.herdr
+        homeManager.btop
+        homeManager.thefuck
         homeManager.ghostty
         homeManager.agents
         homeManager.theme

@@ -3,7 +3,6 @@ let
   inherit (config.flake.modules) homeManager;
 in
 {
-  # The shared skill tree at ~/.agents/skills, which Pi, Codex and opencode read.
   flake.modules.homeManager.agent-skills = {
     imports = [ homeManager.retire-checkout-links ];
 

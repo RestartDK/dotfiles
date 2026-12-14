@@ -106,7 +106,7 @@ Classes are `nixos`, `darwin`, `homeManager`, and `generic` for a module more th
 ### Add/edit app dotfiles
 
 1. Put source files in `config/<app>/`.
-2. Link them from the Home Manager module for that feature, for example `modules/ghostty.nix`, `modules/neovim.nix`, `modules/shell/shell.nix`, `modules/macos-apps.nix` or `modules/agents/<agent>.nix`. Add a `modules/<feature>.nix` that defines `flake.modules.homeManager.<feature>` when none fits.
+2. Link them from the Home Manager module for that feature, for example `modules/ghostty.nix`, `modules/neovim.nix`, `modules/shell/shell.nix` or `modules/agents/<agent>.nix`. Add a `modules/<feature>.nix` that defines `flake.modules.homeManager.<feature>` when none fits.
 3. Importing the module is the switch. Add `homeManager.<feature>` to the import list of each host that wants it: `modules/linux-home.nix` for the Linux desktops, the host files for the Macs and Hatchi, and `modules/portable.nix` for Cobb. There are no enable flags.
 
 ### Add user packages
