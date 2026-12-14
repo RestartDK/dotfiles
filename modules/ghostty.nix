@@ -15,8 +15,6 @@ in
 
       programs.ghostty = {
         enable = true;
-        # macOS gets Ghostty from the Homebrew cask; pkgs.ghostty is
-        # Linux-only and refuses to evaluate on darwin.
         package = if pkgs.stdenv.hostPlatform.isDarwin then null else ghostty;
         settings = {
           shell-integration = "zsh";

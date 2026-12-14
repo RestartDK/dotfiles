@@ -41,8 +41,6 @@ in
         vim
       ];
 
-      # This host treats the Homebrew lists below as authoritative. During
-      # activation, nix-darwin prunes Homebrew packages not declared here.
       homebrew = {
         enable = true;
         onActivation = {
@@ -131,10 +129,6 @@ in
           "font-source-sans-3"
           "ghostty"
           "helium-browser"
-          # anomalyco/tap is third-party, so Homebrew refuses to load its cask under
-          # HOMEBREW_REQUIRE_TAP_TRUST. Per-cask trust only applies to a
-          # fully-qualified name; a bare "hex" resolves through the tap and gets
-          # skipped, so the qualified form is the trustedCasks equivalent.
           {
             name = "anomalyco/tap/hex";
             trusted = true;
@@ -157,13 +151,6 @@ in
           "tailscale-app"
         ];
 
-        # Installed manually/vendor-managed on this Mac for now. Do not add these
-        # to `casks` until intentionally migrating them to Homebrew ownership,
-        # otherwise `brew bundle` may try to reinstall over existing .app bundles.
-        # Manual apps: affinity-designer, affinity-photo, affinity-publisher,
-        # android-studio, chatgpt, discord, google-chrome,
-        # nextcloud, nordvpn, ollama-app.
-        # Also intentionally unmanaged for now: codexbar, emdash, warp, zulu@17.
       };
 
       system = {
@@ -218,15 +205,11 @@ in
         };
       };
 
-      # The Rex app runs the server on macOS; this adds the CLI, terminfo, the ssh
-      # guard, and the tracked init.lua. The shared Home Manager settings import the
-      # Rex module.
       programs.rex = {
         enable = true;
         config = ../../../config/rex/init.lua;
       };
 
-      # Only lend this Mac's OpenSSH agent to Rex sessions on the work dev host.
       my.rexAgentForwarding = {
         enable = true;
         host = "titan-2";

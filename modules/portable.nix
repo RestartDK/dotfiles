@@ -25,14 +25,11 @@ in
         homeManager.dev-tools
       ];
 
-      # The consumer owns identity, the AI profile, and the host gate.
       my.piNetnsWrapper.enable = true;
 
       services.lorri.enable = true;
       xdg.enable = true;
 
-      # The consumer installs its own agent CLIs, and there is no dotfiles checkout
-      # here for the checkout tools to operate on.
       my.devTools = {
         agents.enable = false;
         checkoutTools.enable = false;
@@ -47,7 +44,6 @@ in
 
     };
 
-  # What a consumer such as Cobb imports.
   flake.homeManagerModules.default = {
     imports = [
       homeManager.packages

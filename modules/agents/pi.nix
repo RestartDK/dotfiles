@@ -18,13 +18,7 @@ in
         else
           ../../config/pi/agent/mcp.json;
       repoCommands = pkgs.callPackage ../../packages/repo-exec { };
-      # One store copy of the whole agent tree. Home Manager links each
-      # subdirectory separately.
       piAgentRoot = pkgs.copyPathToStore ../../config/pi/agent;
-      # Keep the result a path. Home Manager copies paths into their own store
-      # paths, but interpolating the flake root into a string instead makes the
-      # whole tree an input to the produced derivation, which uncaches every host
-      # on every commit.
       configPath = relative: ../../. + "/${relative}";
       piSettings = builtins.fromJSON (
         builtins.readFile (pkgs.copyPathToStore (configPath config.my.pi.settingsFile))

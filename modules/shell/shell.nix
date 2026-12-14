@@ -39,8 +39,6 @@ in
         enableCompletion = true;
         autosuggestion.enable = true;
         syntaxHighlighting.enable = true;
-        # Register user completion directories before Home Manager runs compinit,
-        # then load the substantive live-editable configuration.
         initContent = lib.mkMerge [
           (lib.mkOrder 550 ''
             [[ -d "$HOME/.zfunc" ]] && fpath+=("$HOME/.zfunc")
@@ -57,7 +55,6 @@ in
       };
       programs.starship = {
         enable = true;
-        # The live zshrc runs `starship init zsh` itself.
         enableZshIntegration = false;
         settings = import ./_starship-settings.nix;
       };

@@ -12,9 +12,6 @@ in
       force = true;
     };
 
-    # Claude Code only reads ~/.claude/skills, so it gets the same tree. Both
-    # are real directories of store links, not one symlink, so a consumer and
-    # Claude Code itself can add skills beside these. `.system` is Codex's.
     home.file.".claude/skills" = {
       source = builtins.path {
         name = "claude-skills";

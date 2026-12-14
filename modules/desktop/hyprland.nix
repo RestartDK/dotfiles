@@ -49,7 +49,6 @@ in
       hardware.bluetooth.enable = true;
       services.blueman.enable = true;
 
-      # Prefer native Wayland for Electron/Chromium apps on NixOS.
       environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
       fonts.packages = with pkgs; [
@@ -172,8 +171,6 @@ in
         force = true;
       };
 
-      # NixOS programs.hyprland owns the package, portals and the session entry,
-      # so the Home Manager module only generates the configuration.
       wayland.windowManager.hyprland = {
         enable = true;
         package = null;
@@ -233,7 +230,6 @@ in
             }
           ];
 
-          # Border, shadow and background colors come from the Stylix Hyprland target.
           config = {
             general = {
               gaps_in = 4;
