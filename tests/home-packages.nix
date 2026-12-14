@@ -5,12 +5,8 @@
 }:
 let
   inherit (pkgs) lib;
-  # Compare each home against the package set of the system it is built for,
-  # not the system running the check.
   packages =
     self.packages.${self.darwinConfigurations.dkumlin-macbook-pro.pkgs.stdenv.hostPlatform.system};
-  # The portable profile is built with the srv-nana package set, so its expected
-  # derivations come from that system rather than the host running the check.
   portablePackages =
     self.packages.${self.nixosConfigurations.srv-nana.pkgs.stdenv.hostPlatform.system};
   macHome = self.darwinConfigurations.dkumlin-macbook-pro.config.home-manager.users.danielkumlin;

@@ -9,8 +9,6 @@
       };
     in
     {
-      # programs.go only exports its environment, so go itself is a plain
-      # package. The variables also go into the session for non-login shells.
       home.packages = [ pkgs.go ];
       programs.go = {
         enable = true;

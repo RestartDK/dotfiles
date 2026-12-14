@@ -10,8 +10,6 @@ in
     };
   };
 
-  # Who commits and how GitHub authenticates. Cobb keeps its own git identity,
-  # so the portable profile imports only `git`.
   flake.modules.homeManager.git-identity =
     { network, ... }:
     {

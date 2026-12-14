@@ -6,8 +6,6 @@
   ...
 }:
 let
-  # The SSH client module is the one list of machines, so the inventory is read
-  # from it and not kept beside it.
   sshSettings =
     (config.flake.modules.homeManager.ssh {
       inherit (inputs.home-manager) lib;

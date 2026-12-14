@@ -119,8 +119,6 @@ in
       ];
     };
 
-  # Cobb provides its own Pi launcher, so the portable profile imports `pi`
-  # without this.
   flake.modules.homeManager.pi-cli =
     { config, ... }:
     {

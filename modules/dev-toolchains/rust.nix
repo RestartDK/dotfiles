@@ -1,5 +1,4 @@
 {
-  # rust-analyzer is installed by the neovim module, which uses it.
   flake.modules.homeManager.rust =
     { lib, pkgs, ... }:
     {
@@ -10,7 +9,6 @@
           cargo
           rustfmt
           clippy
-          # Native build inputs for crates that link C libraries.
           pkg-config
           openssl
           gnumake

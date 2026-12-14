@@ -3,9 +3,6 @@ let
   inherit (config.flake.modules) homeManager;
 in
 {
-  # Installed as a plain package: programs.neovim would generate config into
-  # the ~/.config/nvim this module links. The rest are the language servers,
-  # formatters and linters that config uses, and the tree-sitter CLI.
   flake.modules.homeManager.neovim =
     { pkgs, ... }:
     {

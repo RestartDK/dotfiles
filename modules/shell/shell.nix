@@ -10,9 +10,6 @@ in
         homeManager.repo-commands
       ];
 
-      # The command-line tools the shell is built around. config/shell/zshrc
-      # initialises fzf, eza and zoxide itself, so their modules add no shell
-      # integration; a consumer can turn it back on.
       programs = {
         eza = {
           enable = true;
@@ -43,7 +40,6 @@ in
 
       home.packages = with pkgs; [
         yq
-        # yazi's previewers and archive support.
         file
         ffmpeg
         _7zz-rar
