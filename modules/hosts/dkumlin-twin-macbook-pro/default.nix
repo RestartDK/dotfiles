@@ -192,13 +192,12 @@ in
         homeManager.theme
         homeManager.stylix-targets
         homeManager.theme-macos-observer
-        homeManager.rex-agent-forwarding
         homeManager.ssh
         homeManager.work-ssh
       ];
 
       my.workSSH = {
-        enable = true;
+        rexHost = "titan-2";
         identities = {
           github = "twin-github";
           titan = "twin-titan";
@@ -208,13 +207,6 @@ in
       programs.rex = {
         enable = true;
         config = ../../../config/rex/init.lua;
-      };
-
-      my.rexAgentForwarding = {
-        enable = true;
-        host = "titan-2";
-        agentSocket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
-        interval = 30;
       };
 
       home = {

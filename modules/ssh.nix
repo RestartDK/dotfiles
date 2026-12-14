@@ -32,16 +32,31 @@
         };
       socket = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
       githubKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.github}";
-      titanKey = "~/.ssh/${cfg.identities.titan}";
+      titanKey = "${config.home.homeDirectory}/.ssh/${cfg.identities.titan}";
+      # OpenSSH receives the hidden answer directly over its askpass pipe.
+      askpass = pkgs.writeScript "work-ssh-askpass" ''
+        #!/usr/bin/osascript
+        return text returned of (display dialog "Unlock ${cfg.identities.titan} for Titan login and Git signing." default answer "" with hidden answer with title "Work SSH agent")
+      '';
     in
     {
       options.my.workSSH = {
-        enable = lib.mkEnableOption "work SSH identities for GitHub and Titan";
+        rexHost = lib.mkOption {
+          type = lib.types.strMatching "[a-zA-Z0-9][a-zA-Z0-9._-]*";
+          description = "Trusted SSH alias whose Rex sessions may use the work agent.";
+        };
         identities.github = identity "GitHub authentication";
         identities.titan = identity "Titan login and commit signing";
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
+        assertions = [
+          {
+            assertion = pkgs.stdenv.hostPlatform.isDarwin && config.programs.rex.enable;
+            message = "work-ssh requires macOS and programs.rex.enable.";
+          }
+        ];
+
         programs.ssh.settings = {
           "github.com" = lib.hm.dag.entryBefore [ "*" ] {
             IdentityAgent = ''"${socket}"'';
@@ -53,23 +68,27 @@
           "titan-2".IdentityFile = titanKey;
         };
 
-        # Rex can need GitHub before the first local GitHub connection.
-        # The encrypted Titan key still unlocks on interactive login.
-        launchd.agents.work-github-key = {
-          enable = true;
-          config = {
-            RunAtLoad = true;
-            WatchPaths = [ socket ];
-            EnvironmentVariables = {
-              SSH_AUTH_SOCK = socket;
-              SSH_ASKPASS_REQUIRE = "never";
-            };
-            ProgramArguments = [
-              "${pkgs.openssh}/bin/ssh-add"
-              "-q"
-              githubKey
-            ];
-          };
+        launchd.agents.openssh-agent.config = {
+          EnvironmentVariables.PATH =
+            lib.makeBinPath [
+              config.programs.rex.package
+              pkgs.openssh
+            ]
+            + ":/usr/bin:/bin:/usr/sbin:/sbin";
+          ProgramArguments = [
+            (lib.getExe config.programs.rex.package)
+            "do"
+            "--all"
+            "${./ssh/agent.lua}"
+            "--args"
+            (builtins.toJSON {
+              inherit socket githubKey titanKey;
+              askpass = toString askpass;
+              script = "${./ssh/agent.lua}";
+              server = "ssh://${cfg.rexHost}";
+            })
+          ];
+          StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/work-ssh-agent.log";
         };
       };
     };
@@ -190,7 +209,7 @@
       launchd.agents.openssh-agent = lib.mkIf isDarwin {
         enable = true;
         config = {
-          ProgramArguments = [
+          ProgramArguments = lib.mkDefault [
             "/bin/sh"
             "-c"
             ''rm -f "$1"; exec ${pkgs.openssh}/bin/ssh-agent -D -a "$1"''
