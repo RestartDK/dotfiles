@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Can critique architecture. Use why for motivation."
+description: "Explain or critique an existing codebase's architecture, module ownership, or runtime flow when the user asks for a walkthrough. Skip setup instructions, usage questions, and routine debugging."
 ---
 
 # How

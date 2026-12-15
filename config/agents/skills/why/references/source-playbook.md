@@ -1,6 +1,6 @@
 # Source playbooks
 
-The why skill searches each available evidence category using the matching source-specific playbook below. The playbooks are concrete examples for common MCPs; adapt them for a different MCP in the same category.
+Choose the source most likely to answer the open question. Each playbook shows one tool for that source. Adapt it to the tools available.
 
 | Category | Playbook | Example MCP it documents |
 |---|---|---|
@@ -14,4 +14,4 @@ The why skill searches each available evidence category using the matching sourc
 
 Cross-cutting:
 
-- [`incident-postmortem.md`](./sources/incident-postmortem.md). Add this if the target code looks defensive (null checks, retry, timeout, rate limit, feature flag, egress guard, OOM handler).
+- [`incident-postmortem.md`](./sources/incident-postmortem.md). Use when investigating a specific incident or a change linked to one.
