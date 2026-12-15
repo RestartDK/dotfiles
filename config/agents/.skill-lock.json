@@ -1,15 +1,6 @@
 {
   "version": 3,
   "skills": {
-    "find-skills": {
-      "source": "vercel-labs/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/vercel-labs/skills.git",
-      "skillPath": "skills/find-skills/SKILL.md",
-      "skillFolderHash": "c2f31172b6f256272305a5e6e7228b258446899f",
-      "installedAt": "2026-02-04T14:58:52.036Z",
-      "updatedAt": "2026-02-04T14:58:52.036Z"
-    },
     "design-taste-frontend": {
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github",
@@ -19,14 +10,14 @@
       "installedAt": "2026-10-10T19:08:53.137Z",
       "updatedAt": "2026-10-10T20:41:17.835Z"
     },
-    "redesign-existing-projects": {
-      "source": "Leonxlnx/taste-skill",
+    "pr": {
+      "source": "mattpocock/skills",
       "sourceType": "github",
-      "sourceUrl": "https://github.com/Leonxlnx/taste-skill.git",
-      "skillPath": "skills/redesign-skill/SKILL.md",
-      "skillFolderHash": "d9cffe56d26d4af7687299e391a7be1cfaf46c1b",
-      "installedAt": "2026-10-10T19:08:55.037Z",
-      "updatedAt": "2026-10-10T20:41:17.834Z"
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/pr/SKILL.md",
+      "skillFolderHash": "00b896d811adffad747c7ca30078d909d60c7f93",
+      "installedAt": "2026-12-15T10:26:17.000Z",
+      "updatedAt": "2026-12-15T10:26:17.000Z"
     }
   },
   "dismissed": {
