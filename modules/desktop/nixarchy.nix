@@ -7,11 +7,16 @@ in
     {
       config,
       lib,
+      pkgs,
       ...
     }:
 
     let
       user = config.my.host.userName;
+      bindings = pkgs.concatText "hypr-bindings.lua" [
+        "${config.programs.nixarchy.tree}/config/hypr/bindings.lua"
+        ../../config/hypr/bindings.lua
+      ];
       appSelection = ../../nixarchy-apps.nix;
     in
     {
@@ -38,8 +43,13 @@ in
         programs.nixarchy = {
           enable = true;
           defaultPlugins.herdr = false;
+          plugins."dkumlin.named-workspaces".src = ../../config/omarchy/plugins/named-workspaces;
         };
         my.theme.fromDesktop = true;
+        xdg.configFile."hypr/bindings.lua" = {
+          source = bindings;
+          force = true;
+        };
         programs.ghostty.settings.config-file = "${inputs.nixarchy.inputs.omarchy}/config/ghostty/config";
         programs.btop.enable = lib.mkForce false;
       };
