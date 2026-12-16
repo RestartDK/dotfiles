@@ -1,17 +1,3 @@
--- Hyprland key bindings under nixarchy: Spaceman's window keys
--- (config/spaceman/config.toml), with Omarchy's window management moved onto
--- the same keys.
---
--- Cmd becomes Super, so the two chords are the same keys as on the Mac:
---   Hyper = SUPER + CTRL + ALT + SHIFT  (a held Shift, via kanata in
---           modules/desktop/home-row-mods.nix, as Karabiner does on the Mac)
---   Meh   = SUPER + CTRL + ALT          (A+S+D held on the home row)
--- Hyper drives windows and workspaces; Super keeps what Cmd does on the Mac.
---
--- Home Manager writes ~/.config/hypr/bindings.lua as nixarchy's seed followed
--- by this file (modules/desktop/nixarchy.nix), and Omarchy's hyprland.lua loads
--- it after its defaults. `o` and `hl` are the globals Omarchy has set up by then.
-
 local HYPER = "SUPER + CTRL + ALT + SHIFT + "
 local MEH = "SUPER + CTRL + ALT + "
 
@@ -20,8 +6,6 @@ local function move(old, keys, description, dispatcher)
   o.bind(keys, description, dispatcher)
 end
 
--- Numbered workspaces are Omarchy's per-monitor slots 1-10. Keycodes, not
--- digits, so a held Shift does not turn 1 into !.
 for workspace = 1, 10 do
   local key = "code:" .. tostring(workspace + 9)
   hl.unbind("SUPER + " .. key)
@@ -31,8 +15,6 @@ for workspace = 1, 10 do
   o.bind(MEH .. key, "Move window to workspace " .. workspace, o.workspaces.move_window(workspace, false))
 end
 
--- Named workspaces, one letter per app as on the Mac. The bar shows them
--- through the dkumlin.named-workspaces widget.
 local named = {
   B = "Helium",
   E = "Rex",
@@ -54,13 +36,10 @@ for letter, app in pairs(named) do
   )
 end
 
--- Spaceman's rules: each app opens on its letter. Rex has no Linux window.
 o.window("(helium|Helium)", { workspace = "name:B" })
 o.window("(Slack|slack)", { workspace = "name:S" })
 o.window("com\\.mitchellh\\.ghostty", { workspace = "name:T" })
 
--- Omarchy put battery, world clock and time on Meh + B/E/T, which now move
--- windows. Battery and world clock get free Super chords instead.
 o.bind("SUPER + CTRL + U", "Show battery remaining", "omarchy-notification-battery")
 o.bind("SUPER + CTRL + Y", "World clock", { panel = "omarchy.elsewhen" })
 

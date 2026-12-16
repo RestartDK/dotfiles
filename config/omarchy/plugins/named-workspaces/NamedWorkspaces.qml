@@ -5,8 +5,6 @@ import Quickshell.Hyprland
 import qs.Commons
 import qs.Ui
 
-// Omarchy's own workspaces widget lists only numbered workspaces, and Hyprland
-// gives named ones negative ids, so B, E, S and T get a widget of their own.
 BarWidget {
   id: root
   moduleName: "dkumlin.named-workspaces"
