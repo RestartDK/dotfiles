@@ -31,6 +31,7 @@ in
         nixos.numtide-cache
         nixos.nixarchy
         nixos.steam
+        nixos.home-row-mods
         nixos.ssh
         nixos.tailscale
         nixos.docker

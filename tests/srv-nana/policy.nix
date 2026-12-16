@@ -11,6 +11,7 @@ assert !cfg.services.displayManager.sddm.enable;
 assert cfg.services.displayManager.autoLogin.enable;
 assert cfg.services.displayManager.autoLogin.user == cfg.my.host.userName;
 assert cfg.programs.steam.enable;
+assert cfg.services.kanata.enable;
 assert home.programs.hex.enable;
 assert !cfg.programs.nixarchy.voice.enable;
 assert !(cfg.systemd.services ? rustdesk);
