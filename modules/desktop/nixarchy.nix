@@ -26,23 +26,15 @@ in
       programs.nixarchy = {
         enable = true;
         inherit user;
-
-        apps = {
-          _1password.enable = true;
-          steam.enable = true;
-        };
-
-        voice.enable = true;
+        displayManagerBackend = "greetd";
+        apps._1password.enable = true;
       };
 
       programs._1password.enable = true;
       programs._1password-gui.polkitPolicyOwners = [ user ];
 
       home-manager.users.${user} = {
-        imports = [
-          inputs.nixarchy.homeManagerModules.nixarchy
-          inputs.hex.homeManagerModules.hex
-        ];
+        imports = [ inputs.nixarchy.homeManagerModules.nixarchy ];
         programs.nixarchy = {
           enable = true;
           defaultPlugins.herdr = false;
@@ -50,12 +42,11 @@ in
         my.theme.fromDesktop = true;
         programs.ghostty.settings.config-file = "${inputs.nixarchy.inputs.omarchy}/config/ghostty/config";
         programs.btop.enable = lib.mkForce false;
-        programs.hex = {
-          enable = true;
-          autostart = true;
-          installModel = true;
-        };
       };
     };
 
+  flake.modules.nixos.nixarchy-voice = {
+    imports = [ nixos.nixarchy ];
+    programs.nixarchy.voice.enable = true;
+  };
 }
