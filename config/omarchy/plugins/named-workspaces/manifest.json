@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "dkumlin.named-workspaces",
+  "name": "Named workspaces",
+  "version": "1.0.0",
+  "author": "dkumlin",
+  "description": "Spaceman's lettered workspaces (B, E, S, T) beside the numbered ones",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "NamedWorkspaces.qml" },
+  "barWidget": {
+    "displayName": "Named workspaces",
+    "description": "Lettered workspaces B, E, S and T",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

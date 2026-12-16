@@ -46,6 +46,7 @@ in
         programs.nixarchy = {
           enable = true;
           defaultPlugins.herdr = false;
+          plugins."dkumlin.named-workspaces".src = ../../config/omarchy/plugins/named-workspaces;
         };
         my.theme.fromDesktop = true;
         # Spaceman's window keys; bindings.lua loads it with
