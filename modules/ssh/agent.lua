@@ -53,11 +53,7 @@ local function startAgent()
   end
   assert(keys, "Work SSH agent did not start")
 
-  local result = assert(rex.exec({ "ssh-add", "-q", cfg.githubKey }, { env = env }))
-  if not result.ok then
-    io.stderr:write("Could not load the GitHub identity\n")
-  end
-  -- Ask only once per agent. A later interactive login can unlock Titan.
+  -- support-access signs with the first matching identity in agent order.
   if not keys[titan] then
     local unlock = assert(rex.exec({ "ssh-add", "-q", cfg.titanKey }, {
       env = { SSH_AUTH_SOCK = cfg.socket, SSH_ASKPASS = cfg.askpass, SSH_ASKPASS_REQUIRE = "force" },
@@ -67,6 +63,18 @@ local function startAgent()
     end
   end
   return agent
+end
+
+local function loadGithub(alreadyLoaded)
+  -- A GitHub connection can auto-add its key while Titan is locked.
+  -- OpenSSH only moves an identity to the end if we remove it first.
+  if alreadyLoaded then
+    assert(rex.exec({ "ssh-add", "-q", "-d", cfg.githubKey .. ".pub" }, { env = env }).ok)
+  end
+  local result = assert(rex.exec({ "ssh-add", "-q", cfg.githubKey }, { env = env }))
+  if not result.ok then
+    io.stderr:write("Could not load the GitHub identity\n")
+  end
 end
 
 local function remote(...)
@@ -130,6 +138,15 @@ if cfg.watch then
 end
 
 local agent = startAgent()
+while agent:running() do
+  local keys = identities()
+  if keys and keys[titan] then
+    loadGithub(keys[github])
+    break
+  end
+  rex.sleep(5)
+end
+
 cfg.watch = true
 while agent:running() do
   if ready() then
