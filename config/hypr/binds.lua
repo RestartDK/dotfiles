@@ -1,5 +1,6 @@
--- Spaceman's bindings (config/spaceman/config.toml) on Hyprland under nixarchy,
--- with Omarchy's window management moved onto the same keys.
+-- Hyprland key bindings under nixarchy: Spaceman's window keys
+-- (config/spaceman/config.toml), with Omarchy's window management moved onto
+-- the same keys.
 --
 -- Cmd becomes Super, so the two chords are the same keys as on the Mac:
 --   Hyper = SUPER + CTRL + ALT + SHIFT  (a held Shift, via kanata in
@@ -8,7 +9,7 @@
 -- Hyper drives windows and workspaces; Super keeps what Cmd does on the Mac.
 --
 -- Loaded from ~/.config/hypr/bindings.lua with:
---   pcall(require, "hypr.spaceman-binds")
+--   pcall(require, "hypr.binds")
 -- `o` and `hl` are the globals Omarchy has set up by then.
 
 local HYPER = "SUPER + CTRL + ALT + SHIFT + "
