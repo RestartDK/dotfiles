@@ -7,11 +7,16 @@ in
     {
       config,
       lib,
+      pkgs,
       ...
     }:
 
     let
       user = config.my.host.userName;
+      bindings = pkgs.concatText "hypr-bindings.lua" [
+        "${config.programs.nixarchy.tree}/config/hypr/bindings.lua"
+        ../../config/hypr/bindings.lua
+      ];
       appSelection = ../../nixarchy-apps.nix;
     in
     {
@@ -49,10 +54,8 @@ in
           plugins."dkumlin.named-workspaces".src = ../../config/omarchy/plugins/named-workspaces;
         };
         my.theme.fromDesktop = true;
-        # Spaceman's window keys; bindings.lua loads it with
-        # pcall(require, "hypr.binds").
-        xdg.configFile."hypr/binds.lua" = {
-          source = ../../config/hypr/binds.lua;
+        xdg.configFile."hypr/bindings.lua" = {
+          source = bindings;
           force = true;
         };
         programs.ghostty.settings.config-file = "${inputs.nixarchy.inputs.omarchy}/config/ghostty/config";

@@ -8,9 +8,9 @@
 --   Meh   = SUPER + CTRL + ALT          (A+S+D held on the home row)
 -- Hyper drives windows and workspaces; Super keeps what Cmd does on the Mac.
 --
--- Loaded from ~/.config/hypr/bindings.lua with:
---   pcall(require, "hypr.binds")
--- `o` and `hl` are the globals Omarchy has set up by then.
+-- Home Manager writes ~/.config/hypr/bindings.lua as nixarchy's seed followed
+-- by this file (modules/desktop/nixarchy.nix), and Omarchy's hyprland.lua loads
+-- it after its defaults. `o` and `hl` are the globals Omarchy has set up by then.
 
 local HYPER = "SUPER + CTRL + ALT + SHIFT + "
 local MEH = "SUPER + CTRL + ALT + "
