@@ -26,6 +26,8 @@ in
         nixos.secrets-token-check
         nixos.numtide-cache
         nixos.nixarchy
+        nixos.nixarchy-voice
+        nixos.steam
         nixos.helium
         nixos.ollama
         nixos.ssh
@@ -94,7 +96,10 @@ in
     };
 
   flake.modules.homeManager.dkumlin-framework = {
-    imports = [ homeManager.linux-home ];
+    imports = [
+      homeManager.linux-home
+      homeManager.hex
+    ];
 
     home.username = "dkumlin";
     home.homeDirectory = "/home/dkumlin";

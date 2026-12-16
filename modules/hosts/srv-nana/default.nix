@@ -29,19 +29,14 @@ in
         nixos.deploy
         nixos.secrets-token-check
         nixos.numtide-cache
-        nixos.desktop
-        nixos.hyprland
-        generic.theme-options
-        generic.theme-system
+        nixos.nixarchy
+        nixos.steam
         nixos.ssh
         nixos.tailscale
         nixos.docker
         nixos.apps
         nixos.nvidia
-        nixos.rustdesk
       ];
-
-      my.theme.active = "tokyo-dark";
 
       my.secrets.userName = "dkumlin";
       home-manager.users.dkumlin = homeManager.srv-nana;
@@ -74,7 +69,13 @@ in
       boot.loader.grub = {
         enable = true;
         devices = [ "/dev/nvme0n1" ];
-        useOSProber = true;
+      };
+
+      programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
+
+      services.displayManager.autoLogin = {
+        enable = true;
+        user = config.my.host.userName;
       };
 
       services.onepassword-secrets.systemdIntegration.enable = false;
@@ -83,19 +84,21 @@ in
     };
 
   flake.modules.homeManager.srv-nana = {
-    imports = [ homeManager.linux-home ];
+    imports = [
+      homeManager.linux-home
+      homeManager.hex
+    ];
 
     home.username = "dkumlin";
     home.homeDirectory = "/home/dkumlin";
     home.stateVersion = "26.05";
   };
 
-  flake.nixosConfigurations.srv-nana = inputs.nixpkgs.lib.nixosSystem {
+  flake.nixosConfigurations.srv-nana = inputs.nixpkgs-unstable.lib.nixosSystem {
     system = "x86_64-linux";
     modules = [
       nixos.srv-nana
-      inputs.stylix.nixosModules.stylix
-      inputs.home-manager.nixosModules.home-manager
+      inputs.home-manager-unstable.nixosModules.home-manager
       generic.home-manager
     ];
   };
