@@ -11,8 +11,8 @@
           PermitRootLogin = "prohibit-password";
         };
       };
-
-      networking.firewall.allowedTCPPorts = [ 22 ];
+      # services.openssh.openFirewall (on by default) opens port 22; a host
+      # that wants SSH only over Tailscale turns it off.
     };
 
   flake.modules.homeManager.work-ssh =

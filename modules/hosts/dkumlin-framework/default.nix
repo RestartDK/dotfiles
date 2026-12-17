@@ -78,6 +78,14 @@ in
       # failed in pipe A" when it misbehaves. Costs a little idle battery.
       boot.kernelParams = [ "xe.enable_psr=0" ];
 
+      # A laptop joins networks it does not control. SSH stays reachable over
+      # Tailscale (tailscale0 is a trusted interface) and closes everywhere
+      # else. Nothing deploys here as root: the machine pulls its own updates,
+      # so root logs in only locally, through sudo.
+      services.openssh.openFirewall = false;
+      services.openssh.settings.PermitRootLogin = lib.mkForce "no";
+      my.host.rootAuthorizedKeys = [ ];
+
       # Rebuilt daily from main on GitHub. The token reference lives in
       # dotfiles-private; until it is there, a rebuild fails whenever a private
       # input moves.
