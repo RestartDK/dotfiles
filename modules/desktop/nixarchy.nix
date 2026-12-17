@@ -18,12 +18,6 @@ in
         ../../config/hypr/bindings.lua
       ];
       appSelection = ../../nixarchy-apps.nix;
-      backgrounds = pkgs.fetchFromGitHub {
-        owner = "omacom";
-        repo = "omarchy-themes-backgrounds";
-        tag = "v2026.12.01";
-        hash = "sha256-L21F5bg6/A1Fjy1yEtdoakQRO3EXQ7zpgr0lPMR8LNg=";
-      };
     in
     {
       imports = [
@@ -45,7 +39,7 @@ in
       environment.sessionVariables.OMARCHY_PACKAGED_THEMES_PATH =
         pkgs.runCommandLocal "omarchy-packaged-themes" { }
           ''
-            for dir in ${backgrounds}/*/; do
+            for dir in ${inputs.omarchy-backgrounds}/*/; do
               theme=$(basename "$dir")
               mkdir -p "$out/$theme"
               ln -s "$dir" "$out/$theme/backgrounds"
