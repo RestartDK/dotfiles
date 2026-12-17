@@ -17,6 +17,14 @@
     {
       launchd.agents.theme-appearance = {
         enable = true;
+        # Only the observer sets the wallpaper on rebuild. Restart it when its
+        # inputs change so dark-notify samples the current macOS appearance.
+        restartTriggers = [
+          config.xdg.configFile.theme.source
+          config.xdg.dataFile."theme/modes".source
+          config.xdg.dataFile."theme/palettes/${config.my.theme.runtime.dark}".source
+          config.xdg.dataFile."theme/palettes/${config.my.theme.runtime.light}".source
+        ];
         config = {
           ProgramArguments = [
             darkNotify
