@@ -16,6 +16,7 @@ in
         generic.personal-secrets
         darwin.determinate-nix
         darwin.spotlight-hotkeys
+        darwin.sudo-touch-id
         darwin.auto-upgrade
         generic.theme-options
         generic.theme-system
