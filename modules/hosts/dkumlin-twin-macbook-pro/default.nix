@@ -149,6 +149,7 @@ in
           "spotify"
           "t3-code"
           "tailscale-app"
+          "whatsapp"
         ];
 
       };
@@ -163,7 +164,6 @@ in
             "/Applications/Linear.app"
             "/Applications/Helium.app"
             "/Applications/Rex.app"
-            "/Applications/Ghostty.app"
           ];
           show-recents = false;
           tilesize = 51;
