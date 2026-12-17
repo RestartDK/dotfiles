@@ -18,6 +18,10 @@ in
         ../../config/hypr/bindings.lua
       ];
       appSelection = ../../nixarchy-apps.nix;
+      backgrounds = inputs.omarchy-backgrounds;
+      themeDirs = lib.filterAttrs (name: type: type == "directory" && !(lib.hasPrefix "." name)) (
+        builtins.readDir backgrounds
+      );
     in
     {
       imports = [
@@ -37,14 +41,13 @@ in
 
       # Omarchy ships stills separately. Mirror its package layout for omarchy-theme-set.
       environment.sessionVariables.OMARCHY_PACKAGED_THEMES_PATH =
-        pkgs.runCommandLocal "omarchy-packaged-themes" { }
-          ''
-            for dir in ${inputs.omarchy-backgrounds}/*/; do
-              theme=$(basename "$dir")
-              mkdir -p "$out/$theme"
-              ln -s "$dir" "$out/$theme/backgrounds"
-            done
-          '';
+        pkgs.linkFarm "omarchy-packaged-themes"
+          (
+            lib.mapAttrsToList (theme: _: {
+              name = "${theme}/backgrounds";
+              path = "${backgrounds}/${theme}";
+            }) themeDirs
+          );
 
       programs._1password.enable = true;
       programs._1password-gui.polkitPolicyOwners = [ user ];
