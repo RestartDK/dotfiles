@@ -18,6 +18,12 @@ in
         ../../config/hypr/bindings.lua
       ];
       appSelection = ../../nixarchy-apps.nix;
+      backgrounds = pkgs.fetchFromGitHub {
+        owner = "omacom";
+        repo = "omarchy-themes-backgrounds";
+        tag = "v2026.12.01";
+        hash = "sha256-L21F5bg6/A1Fjy1yEtdoakQRO3EXQ7zpgr0lPMR8LNg=";
+      };
     in
     {
       imports = [
@@ -34,6 +40,17 @@ in
         displayManagerBackend = "greetd";
         apps._1password.enable = true;
       };
+
+      # Omarchy ships stills separately. Mirror its package layout for omarchy-theme-set.
+      environment.sessionVariables.OMARCHY_PACKAGED_THEMES_PATH =
+        pkgs.runCommandLocal "omarchy-packaged-themes" { }
+          ''
+            for dir in ${backgrounds}/*/; do
+              theme=$(basename "$dir")
+              mkdir -p "$out/$theme"
+              ln -s "$dir" "$out/$theme/backgrounds"
+            done
+          '';
 
       programs._1password.enable = true;
       programs._1password-gui.polkitPolicyOwners = [ user ];
