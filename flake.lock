@@ -2355,6 +2355,22 @@
         "type": "github"
       }
     },
+    "omarchy-backgrounds": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796135485,
+        "narHash": "sha256-L21F5bg6/A1Fjy1yEtdoakQRO3EXQ7zpgr0lPMR8LNg=",
+        "owner": "omacom",
+        "repo": "omarchy-themes-backgrounds",
+        "rev": "9296ce85bd77913e15ec20176d72e6d57d698295",
+        "type": "github"
+      },
+      "original": {
+        "owner": "omacom",
+        "repo": "omarchy-themes-backgrounds",
+        "type": "github"
+      }
+    },
     "opnix": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -2503,6 +2519,7 @@
         "nixos-hardware": "nixos-hardware_2",
         "nixpkgs": "nixpkgs_7",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "omarchy-backgrounds": "omarchy-backgrounds",
         "opnix": "opnix",
         "private": "private",
         "rex": "rex",

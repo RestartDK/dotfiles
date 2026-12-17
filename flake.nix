@@ -68,6 +68,11 @@
     nixarchy.inputs.nixpkgs.follows = "nixpkgs-unstable";
     nixarchy.inputs.home-manager.follows = "home-manager-unstable";
 
+    omarchy-backgrounds = {
+      url = "github:omacom/omarchy-themes-backgrounds";
+      flake = false;
+    };
+
     hex = {
       url = "github:anomalyco/hex";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
