@@ -8,9 +8,17 @@ in
     {
       config,
       lib,
+      pkgs,
       ...
     }:
-
+    let
+      backgrounds = pkgs.fetchFromGitHub {
+        owner = "omacom";
+        repo = "omarchy-themes-backgrounds";
+        tag = "v2026.12.01";
+        hash = "sha256-L21F5bg6/A1Fjy1yEtdoakQRO3EXQ7zpgr0lPMR8LNg=";
+      };
+    in
     {
       imports = [
         inputs.nixos-hardware.nixosModules.framework-intel-core-ultra-series3
@@ -61,6 +69,17 @@ in
       services.onepassword-secrets.systemdIntegration.enable = false;
 
       programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
+
+      # Omarchy ships stills separately. Mirror its package layout for omarchy-theme-set.
+      environment.sessionVariables.OMARCHY_PACKAGED_THEMES_PATH =
+        pkgs.runCommandLocal "omarchy-packaged-themes" { }
+          ''
+            for dir in ${backgrounds}/*/; do
+              theme=$(basename "$dir")
+              mkdir -p "$out/$theme"
+              ln -s "$dir" "$out/$theme/backgrounds"
+            done
+          '';
 
       # base.nix keeps the servers awake for remote setup. A laptop has to suspend
       # when the lid closes.
