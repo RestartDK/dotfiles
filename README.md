@@ -68,6 +68,12 @@ darwin-rebuild switch --flake .#<host>
 
 The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
+## CI and deployment
+
+Pull requests and pushes to `main` build Hatchi and evaluate Nana, Framework and both Macs without compiling their systems. Evaluation catches configuration errors, not compilation failures. For a full Nana build, select **Actions → CI → Run workflow → Also build Nana's full NixOS system**. Manual runs do not deploy.
+
+After CI passes on a push to `main`, the deploy runner builds and activates Hatchi and Nana on their respective machines. Framework and the Macs update separately from the deploy workflow.
+
 ## Runtime secrets
 
 Hatchi reads its 1Password service account token from `/var/lib/opnix/token`. Keep the runner registration PAT separate from the read-only PAT for private flake inputs. Back up the original Nix cache signing key in 1Password. Hatchi restores it only if the local key is missing.

@@ -5,13 +5,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_nana:
+        description: Also build Nana's full NixOS system
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -53,9 +58,24 @@ jobs:
             .#checks.x86_64-linux.agent-profiles \
             .#checks.x86_64-linux.home-packages \
             .#checks.x86_64-linux.srv-hatchi-policy \
+            .#checks.x86_64-linux.srv-nana-policy \
             .#checks.x86_64-linux.fleet \
             .#checks.x86_64-linux.fleet-inventory \
             .#checks.x86_64-linux.home-sources-outside-flake-tree
+
+      - name: Evaluate Nana and Framework without building
+        run: |
+          for host in srv-nana dkumlin-framework; do
+            echo "Evaluating $host"
+            nix eval ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
+          done
+
+      - name: Evaluate both Macs without building
+        run: |
+          for host in dkumlin-macbook-pro dkumlin-twin-macbook-pro; do
+            echo "Evaluating $host"
+            nix eval ".#darwinConfigurations.$host.system.drvPath"
+          done
 
   systems:
     name: build
@@ -66,7 +86,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        host: [srv-nana, srv-hatchi]
+        host: ${{ fromJSON(inputs.build_nana && '["srv-hatchi","srv-nana"]' || '["srv-hatchi"]') }}
     steps:
       - uses: actions/checkout@v7.0.1
 
