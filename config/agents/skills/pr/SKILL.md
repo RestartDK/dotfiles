@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body."
+description: "Use when creating or updating a pull request, including its title or body."
 metadata:
   credits:
     skill: show-me
@@ -8,6 +8,16 @@ metadata:
     organisation: Humanlayer
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
+
+## Title
+
+Always use a Conventional Commit title: `type(scope): description`. Pick the type that describes the change, such as `feat`, `fix`, `refactor`, `docs`, or `chore`. Name the affected area in the scope and use a short imperative description. Add `!` before the colon for a breaking change.
+
+For example: `feat(homelab): wake Nana before deploying`.
+
+When updating an existing PR, correct a nonconforming title even if only the body changed.
+
+## Body
 
 Use this template for writing the PR body:
 
