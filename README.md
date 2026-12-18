@@ -70,7 +70,7 @@ The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendri
 
 ## CI and deployment
 
-Pull requests and pushes to `main` evaluate all Linux hosts, then all Darwin hosts. CI builds only the server by default. Evaluation catches configuration errors, not compilation failures. To check the gaming desktop build too, select **Actions → CI → Run workflow → Also build the gaming desktop**. Manual runs do not deploy.
+Every CI run evaluates all Linux hosts, then all Darwin hosts. Only the server gets a full system build. Evaluation catches configuration errors, not compilation failures. Manual runs do not deploy.
 
 After CI passes on a push to `main`, the server and gaming desktop each build and activate their own configuration. Laptops update separately.
 
