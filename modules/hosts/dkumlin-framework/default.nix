@@ -22,6 +22,7 @@ in
         nixos.base
         nixos.network
         nixos.linux-desktop
+        nixos.home-row-mods
         nixos.private
         nixos.secrets-token-check
         nixos.numtide-cache
@@ -29,6 +30,11 @@ in
         nixos.tailscale
         nixos.docker
         nixos.auto-upgrade
+      ];
+
+      # Only the built-in PS/2 keyboard. An empty list captures external keyboards too.
+      services.kanata.keyboards.default.devices = [
+        "/dev/input/by-path/platform-i8042-serio-0-event-kbd"
       ];
 
       my.secrets.userName = "dkumlin";
