@@ -40,7 +40,7 @@ NixOS's native pre-switch check rejects a missing or empty token file before cha
 
 ```text
 1Password service-account token
-  → opnix-secrets.service fetches sixteen credential files
+  → opnix-secrets.service fetches the application credentials
   → hatchi-secret-files.service substitutes two stored hashes
   → dependent services start
 ```
@@ -49,7 +49,9 @@ opnix writes files under `/run/hatchi-onepassword` with mode `0400`. Grafana own
 
 The two generated configurations are root-owned `0400` files in a `0700` directory. systemd passes them through `LoadCredential`. Secret values never enter Nix evaluation or command-line arguments. Failed retrieval or empty files prevent dependent startup. Service-ready field syntax is the operator's responsibility; this is not a general-purpose secret-format validator.
 
-Polling and the automatic change watcher remain disabled. `systemctl restart opnix-secrets.service` refetches credentials and restarts dependent services. This interrupts applications. Inspect failures before clearing the upstream start limit with `systemctl reset-failed opnix-secrets.service` and restarting failed consumers.
+Application polling and the automatic change watcher remain disabled. `systemctl restart opnix-secrets.service` refetches application credentials and restarts dependent services. This interrupts applications. Inspect failures before clearing the upstream start limit with `systemctl reset-failed opnix-secrets.service` and restarting failed consumers.
+
+For runner and cache credentials use the [separate hourly refresh](../../modules/hosts/srv-hatchi/INSTALL.md#runner-and-cache-credentials). It uses the same opnix service account without restarting applications.
 
 Grafana's initial administrator password does not rotate existing database accounts. Nextcloud creates its first administrator only if no users exist. Miniflux does the same, so rotating `minifluxAdmin` changes nothing after the first boot and the password has to change inside Miniflux instead. Nextcloud's separate credential-backed service uses `NC_PASS` and `--password-from-env`, rather than the upstream installer's password argument that journald can retain. Nginx waits for that service.
 

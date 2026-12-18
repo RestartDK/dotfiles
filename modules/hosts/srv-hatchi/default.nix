@@ -16,6 +16,7 @@ in
     {
       imports = [
         nixos.srv-hatchi-cache
+        nixos.srv-hatchi-credentials
         nixos.srv-hatchi-foundation
         nixos.srv-hatchi-options
         nixos.srv-hatchi-secrets

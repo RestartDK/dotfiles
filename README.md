@@ -55,6 +55,7 @@ Directories that hold config are linked recursively, so the target is a real dir
 ./bin/traitor re                            # rebuild this machine
 ./bin/traitor check                         # run the flake checks
 ./bin/traitor deploy <host> --remote-build  # deploy a host from here
+./bin/traitor github-secrets                # check Actions credentials without publishing
 ./bin/traitor update                        # update the flake inputs
 ./bin/traitor rollback                      # go back one generation
 ```

@@ -105,13 +105,17 @@ sudo install -o root -g root -m600 ~/hatchi-bootstrap/token /var/lib/opnix/token
 
 Remove the temporary upload after confirming the installed file. Retain the protected backup in 1Password. Never display the token in terminal logs or paste it into chat.
 
-## The runner's access token
+## Runner and cache credentials
 
-The GitHub runner on Hatchi evaluates this flake, and the flake reads a private input, so the runner needs a read-only token for `dotfiles-private`. It is a 1Password item, delivered by opnix like the application secrets, and never stored in the bootstrap bundle or in Git.
+The only host secret in the installer bundle is `/var/lib/opnix/token`. Enroll a fresh machine with `sudo tailscale up` and verify its SSH host keys separately. Do not copy another machine's identity.
 
-At activation, `hatchi-runner-credential` renders it into `/etc/nix/runner-access-tokens.conf`, mode `0640`, group `github-runner`, and `nix.extraOptions` pulls that file in with `!include`. The `!` matters: plain `include` treats a missing file as an error, which would stop every Nix command on the host, including the rebuild that would restore it.
+Before switching, provision the fields named in `dotfiles-private`:
 
-Rotation is an edit to the 1Password item followed by a re-activation. The unit fails loudly when the secret is empty, and it refuses to start the runner without it.
+- `hatchiInfrastructureReferences.runnerRegistrationToken`: a fine-grained GitHub PAT for `RestartDK/dotfiles` with repository Administration read and write. Do not save an hour-long registration token here.
+- `hatchiInfrastructureReferences.cacheSigningKey`: **the original single-line key** from `/var/lib/nix-cache/secret`, including its name. Transfer it directly to the vault over a protected channel. Do not print it or generate a new key. Clients trust the existing public key.
+- `hatchiOnepasswordReferences.runnerAccessToken`: the existing read-only contents PAT for `dotfiles-private`. This is not the registration PAT.
+
+The pre-switch check fetches the application and infrastructure fields into private staging, checks for empty files, verifies the signing key against the client pin and tests both PATs for read access. It requires working DNS, 1Password and GitHub. It does not create a runner or prove registration write access.
 
 From the Mac, check the deployment before switching:
 
@@ -119,7 +123,38 @@ From the Mac, check the deployment before switching:
 traitor deploy srv-hatchi --remote-build --dry-run
 ```
 
-The pre-switch check reads the token file without installing secrets. The pinned deploy-rs ignores the activation script's failure status in dry-activation mode, so exit zero does not prove these checks passed. Inspect the diagnostics and resolve any reported failure before a real deployment. Real activation still rejects failed pre-switch checks.
+The pinned deploy-rs ignores the activation script's failure status in dry-activation mode, so exit zero does not prove these checks passed. Inspect the diagnostics before a real deployment. Real activation still rejects failed pre-switch checks.
+
+If the runner is offline, deploy from a trusted checkout on the Mac with `traitor deploy srv-hatchi --remote-build` after the dry run. Verify `systemctl status github-runner-hatchi-deploy` and a successful main push before retiring the legacy `/var/lib/gh-runner/token` and `/etc/nix/runner-access-tokens.conf` files. Keep them protected until rollback is no longer needed.
+
+### Rotate a runner PAT
+
+Update the matching 1Password field. Hatchi refreshes the three infrastructure fields at boot and hourly. To fetch them immediately:
+
+```bash
+ssh -t hatchi 'sudo systemctl start hatchi-credentials.service'
+```
+
+This does not restart applications or interrupt a running job. Nix reads the private input credential from `/run/hatchi-credentials/nix.conf`. Each new runner process exchanges the root-only PAT for a short-lived registration token. Failed starts retry with backoff. The signing key persists across reboots so an unavailable vault does not remove a working cache key.
+
+Check `journalctl -u hatchi-credentials -u github-runner-hatchi-deploy` for failures. Enable GitHub Actions failure notifications for the `Hatchi credential health` workflow. It checks for stale refreshes and PATs within 14 days of expiration when GitHub reports an expiry. A separate GitHub-hosted schedule checks for stalled probes and Actions PAT failures.
+
+### Sync GitHub Actions secrets
+
+On a trusted Mac checkout, authenticate `op` and `gh` and install `jq` and OpenSSH. The operator needs write access to repository and deployment environment secrets. Use the three `githubActionsSecretReferences` fields in `dotfiles-private`:
+
+- `DOTFILES_PRIVATE_TOKEN`: read-only contents access to `dotfiles-private`.
+- `FLAKE_UPDATE_TOKEN`: contents and pull requests write access to `dotfiles` for the lock update workflow.
+- `SSH_PRIVATE_KEY`: the unencrypted multiline OpenSSH key matching `config/ssh/public-keys/ci-deploy.pub`.
+
+```bash
+./bin/traitor github-secrets          # validate local inputs only
+./bin/traitor github-secrets --apply  # replace the two repo secrets and deploy environment key
+```
+
+The command validates all fields and matches the public key before writing. It cannot verify PAT permissions offline. GitHub writes are sequential. If one fails, correct the cause and rerun `--apply`. The operator vault is separate from Hatchi's service account.
+
+## First deployment and recovery access
 
 A dry run does not prove application startup or automatic rollback. Confirm that Hatchi actually receives the address the private input declares as the DNS answer; that answer does not assign the address to an interface. Keep console access available during the first real deployment, particularly when the previous generation was not installed with deploy-rs.
 

@@ -250,10 +250,13 @@ assert builtins.all (reference: reference != null) (
 );
 assert production.services.onepassword-secrets.enable;
 assert lib.hasInfix "/var/lib/opnix/token" production.system.preSwitchChecks.hatchi-secrets;
-assert lib.hasInfix "!include /etc/nix/runner-access-tokens.conf" production.nix.extraOptions;
-assert lib.hasInfix "runnerAccessToken" production.systemd.services.hatchi-runner-credential.script;
-assert lib.elem "hatchi-runner-credential.service"
-  production.services.github-runners.hatchi-deploy.serviceOverrides.after;
+assert lib.hasInfix "!include /run/hatchi-credentials/nix.conf" production.nix.extraOptions;
+assert lib.elem "hatchi-credentials.service"
+  production.systemd.services.github-runner-hatchi-deploy.after;
+assert production.systemd.services.github-runner-hatchi-deploy.serviceConfig.Restart == "always";
+assert !production.systemd.services.github-runner-hatchi-deploy.restartIfChanged;
+assert production.services.github-runners.hatchi-deploy.tokenType == "registration";
+assert !(production.services.onepassword-secrets.secrets ? runnerAccessToken);
 assert cfg.systemd.services.sonarr.serviceConfig.StateDirectory == "sonarr";
 assert cfg.services.qbittorrent.serverConfig != { };
 assert cfg.services.mangy.enable;
@@ -567,6 +570,7 @@ pkgs.runCommand "srv-hatchi-policy"
       pkgs.gnugrep
       pkgs.findutils
       pkgs.getconf
+      pkgs.jq
       self.packages.${pkgs.stdenv.hostPlatform.system}.opnix
     ];
     ROOT = self;
@@ -575,5 +579,6 @@ pkgs.runCommand "srv-hatchi-policy"
   }
   ''
     bash ${./policy.sh}
+    bash ${./runner-credentials.sh} ${../../modules/hosts/srv-hatchi/runner-credentials.sh}
     touch $out
   ''
