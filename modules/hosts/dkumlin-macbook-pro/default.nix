@@ -201,6 +201,7 @@ in
         homeManager.btop
         homeManager.thefuck
         homeManager.ghostty
+        homeManager.karabiner
         homeManager.agents
         homeManager.theme
         homeManager.stylix-targets

@@ -3,7 +3,7 @@
     _:
 
     {
-      # Linux port of the Karabiner rules in config/karabiner/src/index.ts, with
+      # Linux port of the Karabiner rules in config/karabiner/default.nix, with
       # Command mapped to Super so the Hyprland SUPER binds sit on D and K.
       # Caps Lock taps to Escape, and a held Shift acts as Hyper.
       services.kanata = {
