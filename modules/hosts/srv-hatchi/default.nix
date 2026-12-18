@@ -11,31 +11,7 @@ let
   privateValues = config.private;
 in
 {
-  flake.modules.nixos.srv-hatchi =
-    { ... }:
-    {
-      imports = [
-        nixos.srv-hatchi-cache
-        nixos.srv-hatchi-foundation
-        nixos.srv-hatchi-options
-        nixos.srv-hatchi-secrets
-        nixos.srv-hatchi-edge
-        nixos.srv-hatchi-storage
-        nixos.srv-hatchi-iot-link
-        nixos.srv-hatchi-dashboard
-        nixos.srv-hatchi-hermes
-        nixos.srv-hatchi-books
-        nixos.srv-hatchi-media
-        nixos.srv-hatchi-miniflux
-        nixos.srv-hatchi-nextcloud
-        nixos.srv-hatchi-couchdb
-        nixos.srv-hatchi-monitoring
-        nixos.srv-hatchi-remote-nana
-        nixos.srv-hatchi-home-assistant
-        nixos.srv-hatchi-matter-server
-        nixos.srv-hatchi-runner
-      ];
-    };
+  flake.modules.nixos.srv-hatchi.imports = [ nixos.srv-hatchi-iot-link ];
 
   flake.nixosModules.srv-hatchi = nixos.srv-hatchi;
 

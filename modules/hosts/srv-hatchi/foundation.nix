@@ -3,7 +3,9 @@ let
   inherit (config.flake.modules) nixos homeManager;
 in
 {
-  flake.modules.nixos.srv-hatchi-foundation =
+  hatchi.credentialNames = [ "homelabSshKey" ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -33,6 +35,13 @@ in
         uid = 1000;
         extraGroups = [ "wheel" ];
       };
+      services.onepassword-secrets.secrets.homelabSshKey =
+        lib.mkIf (config.my.hatchi.onepassword.references.homelabSshKey != null)
+          {
+            path = "/run/onepassword-ssh/id_ed25519";
+            owner = config.my.host.userName;
+            group = "users";
+          };
       programs.zsh.enable = true;
       users.users.${config.my.host.userName} = {
         isNormalUser = true;
@@ -63,16 +72,7 @@ in
         "9.9.9.9"
       ];
       services.openssh.openFirewall = false;
-      services.tailscale = {
-        enable = true;
-        package =
-          inputs.llm-agents.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.tailscale;
-        openFirewall = false;
-        extraSetFlags = [
-          "--netfilter-mode=off"
-        ]
-        ++ lib.optional (config.my.network != null) "--advertise-routes=${config.my.network.dnsAnswer}/32";
-      };
+
       virtualisation.docker.enable = false;
       virtualisation.podman.enable = false;
       services.cockpit.enable = false;
@@ -97,20 +97,10 @@ in
       services = {
         fstrim.enable = true;
         journald.settings.Journal.SystemMaxUse = "2G";
-        logind.settings.Login = {
-          HandleLidSwitch = "ignore";
-          HandleLidSwitchDocked = "ignore";
-          HandleLidSwitchExternalPower = "ignore";
-        };
+
       };
-      systemd.sleep.settings.Sleep = {
-        AllowSuspend = "no";
-        AllowHibernation = "no";
-        AllowHybridSleep = "no";
-        AllowSuspendThenHibernate = "no";
-      };
+
       zramSwap.enable = true;
       system.stateVersion = "26.05";
     };
-
 }

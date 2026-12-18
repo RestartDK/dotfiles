@@ -1,5 +1,10 @@
 {
-  flake.modules.nixos.srv-hatchi-dashboard =
+  hatchi.credentialNames = [
+    "glanceKey"
+    "glancePassword"
+  ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -15,94 +20,30 @@
         url = url name;
       };
 
-      # Each site links to the service's own hostname and checks its loopback port,
-      # so a broken edge reads as the edge instead of as every service failing.
-      sites = [
-        {
-          title = "Hermes";
-          url = url "hermes";
-          check-url = "http://127.0.0.1:9119/api/health";
-          icon = "mdi:robot";
-        }
-        {
-          title = "AdGuard";
-          url = url "adguard";
-          check-url = "http://127.0.0.1:3000/login.html";
-          icon = "sh:adguard-home";
-        }
-        {
-          title = "Jellyfin";
-          url = url "jellyfin";
-          check-url = "http://127.0.0.1:8096/health";
-          icon = "sh:jellyfin";
-        }
-        {
-          title = "Seerr";
-          url = url "seerr";
-          check-url = "http://127.0.0.1:5055/api/v1/status";
-          icon = "sh:jellyseerr";
-        }
-        {
-          title = "Radarr";
-          url = url "radarr";
-          check-url = "http://127.0.0.1:7878/ping";
-          icon = "sh:radarr";
-        }
-        {
-          title = "Sonarr";
-          url = url "sonarr";
-          check-url = "http://127.0.0.1:8989/ping";
-          icon = "sh:sonarr";
-        }
-        {
-          title = "Prowlarr";
-          url = url "prowlarr";
-          check-url = "http://127.0.0.1:9696/ping";
-          icon = "sh:prowlarr";
-        }
-        {
-          title = "qBittorrent";
-          url = url "qbittorrent";
-          check-url = "http://127.0.0.1:8080/";
-          icon = "sh:qbittorrent";
-        }
-        {
-          title = "Komga";
-          url = url "komga";
-          check-url = "http://127.0.0.1:25600/";
-          icon = "sh:komga";
-        }
-        {
-          title = "Mangy";
-          url = url "mangy";
-          check-url = "http://127.0.0.1:3002/";
-          icon = "mdi:book-open-page-variant-outline";
-        }
-        {
-          title = "Nextcloud";
-          url = url "nextcloud";
-          check-url = "http://127.0.0.1:11000/status.php";
-          icon = "sh:nextcloud";
-        }
-        {
-          title = "Miniflux";
-          url = url "miniflux";
-          check-url = "http://127.0.0.1:12000/healthcheck";
-          icon = "sh:miniflux";
-        }
-        {
-          title = "Home Assistant";
-          url = url "homeassistant";
-          check-url = "http://127.0.0.1:8123/";
-          icon = "sh:home-assistant";
-        }
-        {
-          title = "Grafana";
-          url = url "grafana";
-          check-url = "http://127.0.0.1:3001/api/health";
-          icon = "sh:grafana";
-        }
+      inherit (config.my.hatchi.dashboard) sites;
+      localUrl = name: "http://${sites.${name}.address}";
+      # Keep the curated order, then show any newly registered services.
+      order = [
+        "hermes"
+        "adguard"
+        "jellyfin"
+        "seerr"
+        "radarr"
+        "sonarr"
+        "prowlarr"
+        "qbittorrent"
+        "komga"
+        "mangy"
+        "nextcloud"
+        "miniflux"
+        "homeassistant"
+        "grafana"
       ];
+      monitor = name: {
+        inherit (sites.${name}) title icon;
+        url = url name;
+        check-url = localUrl name + sites.${name}.healthPath;
+      };
 
       serverStats = {
         type = "server-stats";
@@ -124,7 +65,7 @@
       servicesMonitor = {
         type = "monitor";
         title = "Services";
-        inherit sites;
+        sites = map monitor (order ++ lib.subtractLists order (builtins.attrNames sites));
       };
 
       bookmarks = {
@@ -235,7 +176,7 @@
                       type = "custom-api";
                       title = "DNS";
                       title-url = url "adguard";
-                      url = "http://127.0.0.1:3000/control/stats";
+                      url = "${localUrl "adguard"}/control/stats";
                       headers = dnsHeaders;
                       template = ''
                         <div class="flex justify-between text-center">
@@ -269,7 +210,7 @@
                       type = "custom-api";
                       title = "Unread";
                       title-url = url "miniflux";
-                      url = "http://127.0.0.1:12000/v1/entries?status=unread&limit=1";
+                      url = "${localUrl "miniflux"}/v1/entries?status=unread&limit=1";
                       headers = feedHeaders;
                       template = ''
                         <div class="flex items-center justify-between">
@@ -281,7 +222,7 @@
                     {
                       type = "custom-api";
                       title = "Recent unread";
-                      url = "http://127.0.0.1:12000/v1/entries?status=unread&limit=15&order=published_at&direction=desc";
+                      url = "${localUrl "miniflux"}/v1/entries?status=unread&limit=15&order=published_at&direction=desc";
                       headers = feedHeaders;
                       template = ''
                         <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
@@ -304,5 +245,4 @@
         "reverse_proxy 127.0.0.1:${toString config.services.glance.settings.server.port}";
       my.hatchi.stateUnits = [ "glance" ];
     };
-
 }

@@ -1,5 +1,7 @@
 {
-  flake.modules.nixos.srv-hatchi-couchdb =
+  hatchi.credentialNames = [ "couchdbAdmin" ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -42,5 +44,4 @@
       };
       my.hatchi.stateUnits = [ "couchdb" ];
     };
-
 }

@@ -1,5 +1,15 @@
+{ config, lib, ... }:
+let
+  inherit (config.hatchi) credentialNames;
+in
 {
-  flake.modules.nixos.srv-hatchi-onepassword =
+  options.hatchi.credentialNames = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    description = "1Password fields required by Hatchi features.";
+  };
+
+  config.hatchi.credentialNames = [ "wifiPsk" ];
+  config.flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -10,40 +20,9 @@
       cfg = config.my.hatchi.onepassword;
       enabled = lib.any (reference: reference != null) (builtins.attrValues cfg.references);
       paths = config.services.onepassword-secrets.secretPaths;
-      references = {
-        cloudflare = null;
-        adguardPasswordHash = null;
-        adguardGlanceAuth = null;
-        couchdbAdmin = null;
-        glanceKey = null;
-        glancePassword = null;
-        grafanaKey = null;
-        grafanaPassword = null;
-        homelabSshKey = null;
-        minifluxAdmin = null;
-        nextcloudPassword = null;
-        qbittorrentPasswordHash = null;
-        runnerAccessToken = null;
-        runnerRegistrationToken = null;
-        cacheSigningKey = null;
-        mangyEnv = null;
-        minifluxApiKey = null;
-        wifiPsk = null;
-      };
-      adguardConfig = pkgs.writeText "AdGuardHome.yaml" (
-        builtins.toJSON config.services.adguardhome.settings
-      );
-      qbittorrentConfig = pkgs.writeText "qBittorrent.conf" (
-        lib.generators.toINI { } config.services.qbittorrent.serverConfig
-      );
+
       wifiSecrets = pkgs.writeText "wpa-secrets.conf" "wifi_psk=@hatchi-wifi-psk@\n";
-      secretOverrides = {
-        homelabSshKey = {
-          path = "/run/onepassword-ssh/id_ed25519";
-          owner = config.my.host.userName;
-          group = "users";
-        };
-      };
+
     in
     {
       options.my.hatchi.onepassword = {
@@ -52,14 +31,14 @@
           default = null;
           description = "Runtime service-account token file.";
         };
-        references = lib.mapAttrs (
-          _: reference:
+        references = lib.genAttrs credentialNames (
+          _:
           lib.mkOption {
             type = lib.types.nullOr (lib.types.strMatching "op://.+/.+/.+");
-            default = reference;
+            default = null;
             description = "1Password field reference for the credential in the format its service expects.";
           }
-        ) references;
+        );
       };
 
       config = lib.mkMerge [
@@ -89,16 +68,12 @@
                 interval = "1h";
               };
             };
-            secrets = lib.mapAttrs (
-              name: reference:
-              {
-                inherit reference;
-                mode = "0400";
-                owner = if lib.hasPrefix "grafana" name then "grafana" else "root";
-                group = if lib.hasPrefix "grafana" name then "grafana" else "root";
-              }
-              // (secretOverrides.${name} or { })
-            ) (lib.filterAttrs (_: reference: reference != null) cfg.references);
+            secrets = lib.mapAttrs (_: reference: {
+              inherit reference;
+              mode = "0400";
+              owner = lib.mkDefault "root";
+              group = lib.mkDefault "root";
+            }) (lib.filterAttrs (_: reference: reference != null) cfg.references);
           };
           systemd.services.opnix-secrets-poll = {
             after = [ "opnix-secrets.service" ];
@@ -151,11 +126,7 @@
               ReadWritePaths = [ "/run/hatchi-secrets" ];
               NoNewPrivileges = true;
             };
-            script = ''
-              ${pkgs.coreutils}/bin/install -m400 ${adguardConfig} /run/hatchi-secrets/AdGuardHome.yaml
-              ${pkgs.replace-secret}/bin/replace-secret '@hatchi-adguard-hash@' ${paths.adguardPasswordHash} /run/hatchi-secrets/AdGuardHome.yaml
-              ${pkgs.coreutils}/bin/install -m400 ${qbittorrentConfig} /run/hatchi-secrets/qBittorrent.conf
-              ${pkgs.replace-secret}/bin/replace-secret '@hatchi-qbittorrent-hash@' ${paths.qbittorrentPasswordHash} /run/hatchi-secrets/qBittorrent.conf
+            script = lib.mkAfter ''
               ${pkgs.coreutils}/bin/install -g wpa_supplicant -m640 ${wifiSecrets} /run/hatchi-secrets/wpa-secrets.conf
               ${pkgs.replace-secret}/bin/replace-secret '@hatchi-wifi-psk@' ${paths.wifiPsk} /run/hatchi-secrets/wpa-secrets.conf
             '';
@@ -163,5 +134,4 @@
         })
       ];
     };
-
 }

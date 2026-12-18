@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.srv-hatchi-hermes =
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -45,6 +45,13 @@
       };
 
       config = {
+        my.hatchi.dashboard.sites.hermes = {
+          title = "Hermes";
+          address = "127.0.0.1:${toString hermes.backend.port}";
+          healthPath = "/api/health";
+          icon = "mdi:robot";
+        };
+
         services.hermes-agent = {
           enable = true;
           package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.hermes-agent;
@@ -132,5 +139,4 @@
         }) units;
       };
     };
-
 }

@@ -1,5 +1,7 @@
 {
-  flake.modules.nixos.srv-hatchi-nextcloud =
+  hatchi.credentialNames = [ "nextcloudPassword" ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -7,9 +9,16 @@
       ...
     }:
     let
+      port = 11000;
       name = "nextcloud.${config.my.domain}";
     in
     {
+      my.hatchi.dashboard.sites.nextcloud = {
+        title = "Nextcloud";
+        address = "127.0.0.1:${toString port}";
+        healthPath = "/status.php";
+      };
+
       services.nextcloud = {
         enable = true;
         package = pkgs.nextcloud33;
@@ -30,7 +39,7 @@
         listen = [
           {
             addr = "127.0.0.1";
-            port = 11000;
+            inherit port;
           }
         ];
         forceSSL = lib.mkForce false;
@@ -62,7 +71,7 @@
         };
       };
       services.postgresql.enableTCPIP = false;
-      services.caddy.virtualHosts.${name}.extraConfig = "reverse_proxy 127.0.0.1:11000";
+      services.caddy.virtualHosts.${name}.extraConfig = "reverse_proxy 127.0.0.1:${toString port}";
       my.hatchi.stateUnits = [
         "nextcloud-admin"
         "nextcloud-setup"
@@ -75,5 +84,4 @@
         "redis-nextcloud"
       ];
     };
-
 }

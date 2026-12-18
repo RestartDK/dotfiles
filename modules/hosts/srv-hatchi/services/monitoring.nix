@@ -1,7 +1,21 @@
+let
+  grafanaCredentials = [
+    "grafanaKey"
+    "grafanaPassword"
+  ];
+in
 {
-  flake.modules.nixos.srv-hatchi-monitoring =
-    { config, ... }:
+  hatchi.credentialNames = grafanaCredentials;
+
+  flake.modules.nixos.srv-hatchi =
+    { config, lib, ... }:
     {
+      my.hatchi.dashboard.sites.grafana = {
+        title = "Grafana";
+        address = "127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
+        healthPath = "/api/health";
+      };
+
       services.prometheus = {
         enable = true;
         enableReload = true;
@@ -24,6 +38,13 @@
           }
         ];
       };
+      services.onepassword-secrets.secrets = lib.genAttrs grafanaCredentials (
+        name:
+        lib.mkIf (config.my.hatchi.onepassword.references.${name} != null) {
+          owner = "grafana";
+          group = "grafana";
+        }
+      );
       services.grafana = {
         enable = true;
         settings = {
@@ -65,5 +86,4 @@
         "grafana"
       ];
     };
-
 }
