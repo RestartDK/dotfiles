@@ -173,6 +173,11 @@
           ]
           // fleetIdentity;
 
+          dkumlin-framework = {
+            User = "dkumlin";
+          }
+          // fleetIdentity;
+
           titan = {
             HostName = "titan";
             Port = 2222;

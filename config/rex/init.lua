@@ -75,7 +75,7 @@ end
 
 -- Every machine that runs a Rex server. Each one lists the others as hosts,
 -- so the pickers below see them all; `rex do` scripts reach these hosts.
-local REX_HOSTS = { "titan", "titan-2", "srv-hatchi", "srv-nana" }
+local REX_HOSTS = { "titan", "titan-2", "srv-hatchi", "srv-nana", "dkumlin-framework" }
 
 local function hostname()
   local f = io.open("/etc/hostname")
