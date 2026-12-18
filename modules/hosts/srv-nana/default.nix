@@ -24,17 +24,14 @@ in
         ./_hardware-configuration.nix
         nixos.base
         nixos.network
-        nixos.rex
+        nixos.linux-desktop
         nixos.private
         nixos.deploy
         nixos.secrets-token-check
         nixos.numtide-cache
-        nixos.nixarchy
-        nixos.steam
         nixos.ssh
         nixos.tailscale
         nixos.docker
-        nixos.apps
         nixos.nvidia
       ];
 
@@ -71,8 +68,6 @@ in
         devices = [ "/dev/nvme0n1" ];
       };
 
-      programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
-
       services.displayManager.autoLogin = {
         enable = true;
         user = config.my.host.userName;
@@ -84,11 +79,6 @@ in
     };
 
   flake.modules.homeManager.srv-nana = {
-    imports = [
-      homeManager.linux-home
-      homeManager.hex
-    ];
-
     home.username = "dkumlin";
     home.homeDirectory = "/home/dkumlin";
     home.stateVersion = "26.05";
