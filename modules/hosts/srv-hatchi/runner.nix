@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   flake.modules.nixos.srv-hatchi-runner =
     {
       config,

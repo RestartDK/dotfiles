@@ -518,11 +518,18 @@ run_github_secrets() (
       # Command substitution removes the final newline required by OpenSSH.
       values[i]+=$'\n'
       read -r key_type key_data _ <"$flake_dir/config/ssh/public-keys/ci-deploy.pub"
-      if ! public_key="$(printf '%s' "${values[i]}" | ssh-keygen -y -P '' -f /dev/stdin 2>/dev/null | cut -d' ' -f1,2)" ||
+      # macOS pipes are group-readable, so ssh-keygen rejects /dev/stdin.
+      umask 077
+      key_file=$(mktemp "${TMPDIR:-/tmp}/traitor-deploy-key.XXXXXXXX")
+      trap 'rm -f -- "$key_file"' EXIT
+      printf '%s' "${values[i]}" >"$key_file"
+      if ! public_key="$(ssh-keygen -y -P '' -f "$key_file" 2>/dev/null | cut -d' ' -f1,2)" ||
         [[ $public_key != "$key_type $key_data" ]]; then
         echo "traitor: SSH_PRIVATE_KEY must be unencrypted and match ci-deploy.pub" >&2
         return 1
       fi
+      rm -f -- "$key_file"
+      trap - EXIT
     elif [[ ${values[i]} == *[[:space:]]* ]]; then
       echo "traitor: $name must be a single token without whitespace" >&2
       return 1

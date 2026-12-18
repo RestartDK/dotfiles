@@ -17,7 +17,7 @@ printf '%s' 'fixture-token-private' >"$work/DOTFILES_PRIVATE_TOKEN"
 printf '%s' 'fixture-token-update' >"$work/FLAKE_UPDATE_TOKEN"
 
 # Keep the real op, gh and nix off the test command's PATH even if a fixture fails.
-for tool in bash git jq ssh-keygen cut cat cmp dirname; do
+for tool in bash git jq ssh-keygen cut cat cmp dirname mktemp rm; do
   ln -s "$(command -v "$tool")" "$work/bin/$tool"
 done
 nix() {
@@ -73,7 +73,11 @@ invoke() {
   export scenario=$2
   shift 2
   : >"$work/events"
-  PATH="$work/bin" bash -x "$TRAITOR" github-secrets "$@" >"$work/output" 2>&1 || status=$?
+  TMPDIR="$work" PATH="$work/bin" bash -x "$TRAITOR" github-secrets "$@" >"$work/output" 2>&1 || status=$?
+  if compgen -G "$work/traitor-deploy-key.*" >/dev/null; then
+    echo "temporary deploy key left behind ($scenario)" >&2
+    exit 1
+  fi
   if grep -Eq 'fixture-token|op://|OPENSSH PRIVATE KEY' "$work/output" "$work/events"; then
     echo "credential data escaped via logs or gh arguments ($scenario)" >&2
     exit 1
