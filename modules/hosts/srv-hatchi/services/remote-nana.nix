@@ -1,32 +1,31 @@
 { config, lib, ... }:
 let
   wakeNana =
-    pkgs: target:
+    pkgs: inventory:
     pkgs.writeShellApplication {
       name = "wake-nana";
       runtimeInputs = [ pkgs.wakeonlan ];
       text = ''
-        exec wakeonlan -q -i ${lib.escapeShellArg target.broadcast} ${lib.escapeShellArg target.mac}
+        exec wakeonlan -q -i ${
+          lib.escapeShellArgs [
+            inventory.network.broadcast
+            inventory.hosts.nana.mac
+          ]
+        }
       '';
     };
 in
 {
   # The runner can wake Nana before Hatchi activates this generation.
-  perSystem = { pkgs, ... }: { packages.wake-nana = wakeNana pkgs config.private.wakeOnLan.nana; };
+  perSystem = { pkgs, ... }: { packages.wake-nana = wakeNana pkgs config.private; };
 
   flake.modules.nixos.srv-hatchi =
-    {
-      config,
-      network,
-      pkgs,
-      ...
-    }:
+    { config, pkgs, ... }:
     let
       remote = config.my.hatchi.remoteNana;
-      target = network.wakeOnLan.nana;
     in
     {
-      environment.systemPackages = [ (wakeNana pkgs target) ];
+      environment.systemPackages = [ (wakeNana pkgs config.my) ];
 
       services.home-assistant = {
         extraComponents = [ "wake_on_lan" ];
@@ -34,8 +33,8 @@ in
           {
             platform = "wake_on_lan";
             name = "Nana";
-            inherit (target) mac;
-            broadcast_address = target.broadcast;
+            inherit (config.my.hosts.nana) mac;
+            broadcast_address = config.my.network.broadcast;
             host = config.my.hosts.nana.lan;
           }
         ];

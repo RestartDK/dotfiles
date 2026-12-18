@@ -78,7 +78,7 @@ After CI passes on a push to `main`, the server and gaming desktop each build an
 
 Keep Nana plugged in and connect Ethernet to the Intel port (`enp6s0`). In the ASUS BIOS, enable **Advanced → APM Configuration → Power On By PCI-E** and disable **ErP Ready**. Apply the NixOS configuration while Nana is on before testing wake from shutdown.
 
-Run `ssh hatchi wake-nana` or turn on **Nana** in Home Assistant. The switch checks reachability with ping and does not shut the PC down. If you change ports or subnets, update `wakeOnLan.nana` in `dotfiles-private`.
+Run `ssh hatchi wake-nana` or turn on **Nana** in Home Assistant. The switch checks reachability with ping and does not shut the PC down. In `dotfiles-private`, update `hosts.nana.mac` if you change Ethernet ports and `network.broadcast` if the LAN broadcast address changes.
 
 The deploy workflow sends one wake request if it cannot SSH into Nana, then waits up to three minutes for SSH before deploying. It leaves Nana on.
 

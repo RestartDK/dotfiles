@@ -12,12 +12,16 @@
       };
       options.my.hosts = mkOption {
         default = { };
-        description = "Addresses of the house hosts, by name, with a lan and a tailnet address each. From the private input.";
+        description = "LAN and tailnet addresses of each house host, with an optional wired MAC address.";
         type = types.attrsOf (
           types.submodule {
             options = {
               lan = mkOption { type = types.strMatching "[0-9.]+"; };
               tailnet = mkOption { type = types.strMatching "[0-9.]+"; };
+              mac = mkOption {
+                type = types.nullOr (types.strMatching "([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}");
+                default = null;
+              };
             };
           }
         );
@@ -28,6 +32,10 @@
         type = types.nullOr (
           types.submodule {
             options = {
+              broadcast = mkOption {
+                type = types.strMatching "[0-9.]+";
+                description = "IPv4 broadcast address of the wired LAN.";
+              };
               dnsAnswer = mkOption { type = types.strMatching "[0-9.]+"; };
               clientNetworks = mkOption { type = types.listOf (types.strMatching "[0-9a-fA-F:./]+"); };
               adminNetworks = mkOption { type = types.listOf (types.strMatching "[0-9a-fA-F:./]+"); };
