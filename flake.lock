@@ -1243,11 +1243,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797627752,
-        "narHash": "sha256-hJgNhDANiqZ+91f3vWwsX4VW86atIzZLIC8rcGOh/DU=",
+        "lastModified": 1797628270,
+        "narHash": "sha256-WlcuDYFtUCj+vYUJGxxTPONcFEOOHbJ2ywGF09xtnZw=",
         "owner": "RestartDK",
         "repo": "karabiner.nix",
-        "rev": "e8e41b2b4be71f6ef72907074f0e3bee7cdb535c",
+        "rev": "cac580b1c226316c1f914988714e4ebcd912b4d5",
         "type": "github"
       },
       "original": {
