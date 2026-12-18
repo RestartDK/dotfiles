@@ -143,7 +143,7 @@ Check `journalctl -u hatchi-credentials -u github-runner-hatchi-deploy` for fail
 
 On a trusted Mac checkout, authenticate `op` and `gh` and install `jq` and OpenSSH. The operator needs write access to repository and deployment environment secrets. Use the three `githubActionsSecretReferences` fields in `dotfiles-private`:
 
-- `DOTFILES_PRIVATE_TOKEN`: read-only contents access to `dotfiles-private`.
+- `DOTFILES_PRIVATE_TOKEN`: read-only contents access to `dotfiles-private`. Use a separate PAT from Hatchi's private input token.
 - `FLAKE_UPDATE_TOKEN`: contents and pull requests write access to `dotfiles` for the lock update workflow.
 - `SSH_PRIVATE_KEY`: the unencrypted multiline OpenSSH key matching `config/ssh/public-keys/ci-deploy.pub`.
 
@@ -152,7 +152,7 @@ On a trusted Mac checkout, authenticate `op` and `gh` and install `jq` and OpenS
 ./bin/traitor github-secrets --apply  # replace the two repo secrets and deploy environment key
 ```
 
-The command validates all fields and matches the public key before writing. It cannot verify PAT permissions offline. GitHub writes are sequential. If one fails, correct the cause and rerun `--apply`. The operator vault is separate from Hatchi's service account.
+The command validates all fields and matches the public key before writing. It cannot verify PAT permissions offline. GitHub writes are sequential. If one fails, correct the cause and rerun `--apply`. Keep the deploy key and flake update token outside the vault accessible to Hatchi. Renaming an item referenced by ID is safe. Moving it to another vault requires updating the ID in `dotfiles-private` and refreshing the flake pin.
 
 ## First deployment and recovery access
 
