@@ -1,4 +1,6 @@
-import { map, rule, writeToProfile, toKey, mapSimultaneous } from "karabiner.ts";
+import { ifDevice, map, rule, writeToProfile, toKey, mapSimultaneous } from "karabiner.ts";
+
+const unlessKeychronQ1Pro = ifDevice({ vendor_id: 0x3434, product_id: 0x0610 }).unless();
 
 writeToProfile(
   "DK",
@@ -22,7 +24,7 @@ writeToProfile(
     ]),
 
     // Home row mods
-    rule("Home row mods - ctrl, alt, cmd, shift").manipulators([
+    rule("Home row mods - ctrl, alt, cmd, shift", unlessKeychronQ1Pro).manipulators([
       //
       // Four - left hand
       mapSimultaneous(["a", "s", "d", "f"]).toIfHeldDown("l⌃", ["l⌥", "l⌘", "l⇧"]),
