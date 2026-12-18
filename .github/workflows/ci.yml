@@ -17,12 +17,11 @@ concurrency:
 jobs:
   checks:
     name: checks
-    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted","lan-ci"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
 
       - name: Free disk space
-        if: runner.environment != 'self-hosted'
         run: |
           df -h
           sudo rm -rf \
@@ -35,7 +34,6 @@ jobs:
           df -h
 
       - name: Install Determinate Nix
-        if: runner.environment != 'self-hosted'
         uses: DeterminateSystems/determinate-nix-action@v3.21.9
         with:
           extra-conf: |
