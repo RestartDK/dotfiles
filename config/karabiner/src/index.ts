@@ -1,15 +1,20 @@
 import { ifDevice, map, rule, writeToProfile, toKey, mapSimultaneous } from "karabiner.ts";
 
-const unlessKeychronQ1Pro = ifDevice({ vendor_id: 0x3434, product_id: 0x0610 }).unless();
+const keychronQ1Pro = { vendor_id: 0x3434, product_id: 0x0610 };
+const unlessKeychronQ1Pro = ifDevice(keychronQ1Pro).unless();
 
 writeToProfile(
   "DK",
   [
-    rule("Caps Lock -> Escape").manipulators([
+    rule("Keychron Q1 Pro: Caps Lock -> Hyper", ifDevice(keychronQ1Pro)).manipulators([
+      map("⇪", "optionalAny").toHyper(),
+    ]),
+
+    rule("Caps Lock -> Escape", unlessKeychronQ1Pro).manipulators([
       map("⇪").toIfAlone("⎋", {}, { halt: true }).toDelayedAction(toKey("vk_none"), toKey("⎋")),
     ]),
 
-    rule("Left Shift -> Hyper").manipulators([
+    rule("Left Shift -> Hyper", unlessKeychronQ1Pro).manipulators([
       map("l⇧")
         .toIfAlone("l⇧", {}, { halt: true })
         .toDelayedAction(toKey("vk_none"), toKey("l⇧"))
