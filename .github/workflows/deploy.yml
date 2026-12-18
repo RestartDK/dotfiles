@@ -70,14 +70,14 @@ jobs:
         if: always() && matrix.host == 'srv-hatchi'
         run: |
           for attempt in {1..6}; do
-            if ssh "deploy@$TARGET" 'systemctl is-active --quiet caddy adguardhome && ss -ltn | grep -q ":443"'; then
+            if ssh "deploy@$TARGET" 'systemctl is-active --quiet caddy && systemctl is-active --quiet adguardhome && ss -ltn | grep -q ":443"'; then
               exit 0
             fi
             if [[ $attempt -lt 6 ]]; then
               sleep 10
             fi
           done
-          echo "The edge is down on $TARGET after a successful deploy."
+          echo "The edge is down on $TARGET after the deployment attempt."
           echo "Remedy: ssh deploy@$TARGET sudo systemctl start caddy adguardhome"
           ssh "deploy@$TARGET" 'systemctl is-active caddy adguardhome' || true
           ssh "deploy@$TARGET" 'systemctl --failed --no-legend' || true

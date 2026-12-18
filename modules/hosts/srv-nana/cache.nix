@@ -5,10 +5,15 @@
       lib,
       ...
     }:
-
+    let
+      cacheHost = "cache.${config.my.domain}";
+    in
     {
+      # Keep the TLS hostname resolvable while Hatchi restarts AdGuard.
+      networking.hosts.${config.my.hosts.hatchi.lan} = [ cacheHost ];
+
       nix.settings = {
-        extra-substituters = [ "https://cache.${config.my.domain}" ];
+        extra-substituters = [ "https://${cacheHost}" ];
         extra-trusted-public-keys = [
           "hatchi-cache-1:LrCQUUSFDL/+vRytC8mskDaygp91ALVrqAZ8jPwweJI="
         ];
