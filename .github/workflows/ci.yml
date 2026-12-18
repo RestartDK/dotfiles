@@ -174,7 +174,6 @@ jobs:
   result:
     name: CI result
     needs: [checks, systems]
-    # A skipped required check would allow a cancelled PR run to pass.
     if: github.event_name != 'push' || !cancelled()
     runs-on: ubuntu-latest
     steps:
