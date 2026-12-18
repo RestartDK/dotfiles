@@ -52,11 +52,11 @@ Directories that hold config are linked recursively, so the target is a real dir
 ## Changing something
 
 ```bash
-./bin/traitor re                            # rebuild this machine
-./bin/traitor check                         # run the flake checks
-./bin/traitor deploy <host> --remote-build  # deploy a host from here
-./bin/traitor update                        # update the flake inputs
-./bin/traitor rollback                      # go back one generation
+./bin/traitor re
+./bin/traitor check
+./bin/traitor deploy <host> --remote-build
+./bin/traitor update
+./bin/traitor rollback
 ```
 
 Raw rebuilds work when the wrapper is not available:
@@ -70,7 +70,9 @@ The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendri
 
 ## Runtime secrets
 
-For Hatchi, see [installation and credential rotation](modules/hosts/srv-hatchi/INSTALL.md).
+Hatchi reads its 1Password service account token from `/var/lib/opnix/token`. Keep the runner registration PAT separate from the read-only PAT for private flake inputs. Back up the original Nix cache signing key in 1Password. Hatchi restores it only if the local key is missing.
+
+Hatchi refreshes credentials hourly. Run `sudo systemctl start opnix-secrets-poll.service` on Hatchi to refresh sooner without interrupting jobs. The runner uses the new PAT at its next registration.
 
 On each Mac and Nana, use a separate read-only 1Password service account with access to the required vault. Never provision these tokens on Cobb machines. Pipe the service-account token, not an API key, into `sudo opnix token set` after `sudo -v`. This writes `/etc/opnix-token`.
 

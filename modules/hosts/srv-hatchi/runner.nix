@@ -16,8 +16,6 @@ _: {
       template = pkgs.writeText "runner-nix.conf" ''
         access-tokens = github.com=@runner-access-token@
       '';
-      # Nix needs a config line, not a bare PAT. Publish it atomically so a
-      # running build never sees the placeholder while opnix refreshes.
       renderAccessToken = lib.mkAfter ''
         [[ $(<${secrets.runnerAccessToken}) =~ ^[a-zA-Z0-9_]+$ ]]
         ${pkgs.coreutils}/bin/install -m600 ${template} ${accessTokensFile}.new
@@ -32,7 +30,6 @@ _: {
         "root"
         "deploy"
       ];
-      # A missing runtime credential must not prevent a recovery rebuild.
       nix.extraOptions = "!include ${accessTokensFile}";
 
       users.groups.${runnerUser} = { };
@@ -47,8 +44,6 @@ _: {
         opnix-secrets.postStart = renderAccessToken;
         opnix-secrets-poll.postStart = renderAccessToken;
         "github-runner-${runnerName}" = {
-          # A job can switch its own host. Pick up rotated credentials on the
-          # next ephemeral registration instead of interrupting that job.
           restartIfChanged = false;
           wants = [ "opnix-secrets.service" ];
           after = [ "opnix-secrets.service" ];

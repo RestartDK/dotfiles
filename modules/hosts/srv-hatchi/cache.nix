@@ -19,8 +19,6 @@ _: {
         signKeyPaths = [ keyFile ];
       };
 
-      # Only restore a missing key. Neither a failed fetch nor a vault edit
-      # should change an installed signing identity or block offline signing.
       systemd.sockets.harmonia.unitConfig.ConditionFileNotEmpty = keyFile;
       systemd.services = lib.mkIf (config.my.hatchi.onepassword.references.cacheSigningKey != null) {
         hatchi-cache-key = {

@@ -13,8 +13,6 @@ pkgs.testers.runNixOSTest {
   node.specialArgs = { inherit inputs self network; };
   nodes.hatchi = { config, lib, ... }: {
     imports = [ ./onepassword-machine.nix ];
-    # Keep registration and polling offline. An existing signing identity
-    # must survive a different key in the synthetic vault.
     systemd.services.github-runner-hatchi-deploy.enable = false;
     systemd.tmpfiles.rules = [ "f /var/lib/nix-cache/secret 0600 root root - existing-key" ];
     systemd.services.opnix-secrets-poll.serviceConfig.ExecStart = lib.mkForce (
