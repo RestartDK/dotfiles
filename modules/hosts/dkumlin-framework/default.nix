@@ -21,20 +21,13 @@ in
         ./_hardware-configuration.nix
         nixos.base
         nixos.network
-        nixos.rex
+        nixos.linux-desktop
         nixos.private
         nixos.secrets-token-check
         nixos.numtide-cache
-        nixos.nixarchy
-        nixos.nixarchy-voice
-        nixos.steam
-        nixos.helium
-        nixos.ollama
         nixos.ssh
         nixos.tailscale
         nixos.docker
-        nixos.apps
-        nixos.home-row-mods
         nixos.auto-upgrade
       ];
 
@@ -59,8 +52,6 @@ in
       };
 
       services.onepassword-secrets.systemdIntegration.enable = false;
-
-      programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
 
       # base.nix keeps the servers awake for remote setup. A laptop has to suspend
       # when the lid closes.
@@ -89,8 +80,6 @@ in
       # Rebuilt daily from main on GitHub. The token reference lives in
       # dotfiles-private; until it is there, a rebuild fails whenever a private
       # input moves.
-      my.helium.enable = true;
-
       my.autoUpgrade = {
         enable = true;
         accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
@@ -104,11 +93,6 @@ in
     };
 
   flake.modules.homeManager.dkumlin-framework = {
-    imports = [
-      homeManager.linux-home
-      homeManager.hex
-    ];
-
     home.username = "dkumlin";
     home.homeDirectory = "/home/dkumlin";
     home.stateVersion = "26.05";

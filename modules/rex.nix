@@ -1,4 +1,8 @@
 {
+  flake.modules.homeManager.rex = {
+    programs.rex.config = ../config/rex/init.lua;
+  };
+
   flake.modules.nixos.rex =
     {
       config,

@@ -20,6 +20,8 @@ in
         homeManager.btop
         homeManager.thefuck
         homeManager.ghostty
+        homeManager.hex
+        homeManager.rex
         homeManager.agents
         homeManager.theme
         homeManager.ssh
