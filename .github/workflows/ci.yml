@@ -53,8 +53,6 @@ jobs:
             .#checks.x86_64-linux.agent-profiles \
             .#checks.x86_64-linux.home-packages \
             .#checks.x86_64-linux.srv-hatchi-policy \
-            .#checks.x86_64-linux.srv-hatchi-cache-key \
-            .#checks.x86_64-linux.traitor-github-secrets \
             .#checks.x86_64-linux.fleet \
             .#checks.x86_64-linux.fleet-inventory \
             .#checks.x86_64-linux.home-sources-outside-flake-tree

@@ -55,7 +55,6 @@ Directories that hold config are linked recursively, so the target is a real dir
 ./bin/traitor re                            # rebuild this machine
 ./bin/traitor check                         # run the flake checks
 ./bin/traitor deploy <host> --remote-build  # deploy a host from here
-./bin/traitor github-secrets                # check Actions credentials without publishing
 ./bin/traitor update                        # update the flake inputs
 ./bin/traitor rollback                      # go back one generation
 ```
@@ -69,12 +68,13 @@ darwin-rebuild switch --flake .#<host>
 
 The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
-## Where the rest lives
+## Runtime secrets
 
-| Topic | File |
-| --- | --- |
-| Server install, disks, and runtime secrets | [modules/hosts/srv-hatchi/INSTALL.md](modules/hosts/srv-hatchi/INSTALL.md) |
-| Pi key provisioning on the personal machines | [tests/personal-secrets.md](tests/personal-secrets.md) |
+For Hatchi, see [installation and credential rotation](modules/hosts/srv-hatchi/INSTALL.md).
+
+On each Mac and Nana, use a separate read-only 1Password service account with access to the required vault. Never provision these tokens on Cobb machines. Pipe the service-account token, not an API key, into `sudo opnix token set` after `sudo -v`. This writes `/etc/opnix-token`.
+
+After rotating credentials, run `sudo launchctl kickstart -k system/org.nixos.opnix-secrets` on macOS or `sudo systemctl restart opnix-secrets.service` on Nana. Check `~/.opnix-openrouter-api-key` is nonempty and mode `0400` without printing it. Mint Nana's Mangy key in Mangy before updating its 1Password field. Removing a profile does not revoke tokens or erase cached keys.
 
 ## Rules
 

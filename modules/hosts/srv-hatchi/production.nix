@@ -8,11 +8,7 @@ in
     {
       my.hatchi.onepassword = {
         tokenFile = "/var/lib/opnix/token";
-        references = removeAttrs network.hatchiOnepasswordReferences [ "runnerAccessToken" ];
-      };
-
-      my.hatchi.infrastructure = network.hatchiInfrastructureReferences // {
-        inherit (network.hatchiOnepasswordReferences) runnerAccessToken;
+        references = network.hatchiOnepasswordReferences;
       };
 
       my.hatchi.hermes.apiKeyReference = network.hatchiHermesApiKeyReference;

@@ -111,11 +111,11 @@ The only host secret in the installer bundle is `/var/lib/opnix/token`. Enroll a
 
 Before switching, provision the fields named in `dotfiles-private`:
 
-- `hatchiInfrastructureReferences.runnerRegistrationToken`: a fine-grained GitHub PAT for `RestartDK/dotfiles` with repository Administration read and write. Do not save an hour-long registration token here.
-- `hatchiInfrastructureReferences.cacheSigningKey`: **the original single-line key** from `/var/lib/nix-cache/secret`, including its name. Transfer it directly to the vault over a protected channel. Do not print it or generate a new key. Clients trust the existing public key.
-- `hatchiOnepasswordReferences.runnerAccessToken`: the existing read-only contents PAT for `dotfiles-private`. This is not the registration PAT.
+- `hatchiOnepasswordReferences.runnerRegistrationToken`: a fine-grained PAT for `RestartDK/dotfiles` with repository Administration read and write. The NixOS runner handles registration. Do not store an hour-long registration token.
+- `hatchiOnepasswordReferences.runnerAccessToken`: a separate read-only contents PAT for `dotfiles-private`.
+- `hatchiOnepasswordReferences.cacheSigningKey`: **the original single-line key** from `/var/lib/nix-cache/secret`, including its name. Do not print it or generate a replacement. On a fresh machine, Hatchi checks the embedded public key against the client pin before installing it. A refresh never replaces an installed signing key.
 
-The pre-switch check fetches the application and infrastructure fields into private staging, checks for empty files, verifies the signing key against the client pin and tests both PATs for read access. It requires working DNS, 1Password and GitHub. It does not create a runner or prove registration write access.
+Provision all three before switching. The pre-switch check verifies the local bootstrap token exists and is nonempty, not whether 1Password or GitHub accepts it. Missing vault fields can prevent application startup.
 
 From the Mac, check the deployment before switching:
 
@@ -125,34 +125,23 @@ traitor deploy srv-hatchi --remote-build --dry-run
 
 The pinned deploy-rs ignores the activation script's failure status in dry-activation mode, so exit zero does not prove these checks passed. Inspect the diagnostics before a real deployment. Real activation still rejects failed pre-switch checks.
 
-If the runner is offline, deploy from a trusted checkout on the Mac with `traitor deploy srv-hatchi --remote-build` after the dry run. Verify `systemctl status github-runner-hatchi-deploy` and a successful main push before retiring the legacy `/var/lib/gh-runner/token` and `/etc/nix/runner-access-tokens.conf` files. Keep them protected until rollback is no longer needed.
+If the runner is offline, deploy from a trusted checkout on the Mac with `traitor deploy srv-hatchi --remote-build` after the dry run. If the previous generation left the runner stopped, run `sudo systemctl start github-runner-hatchi-deploy` on Hatchi. Verify registration and a successful main push before retiring `/var/lib/gh-runner/token` and `/etc/nix/runner-access-tokens.conf`. Keep them protected until rollback is no longer needed.
 
 ### Rotate a runner PAT
 
-Update the matching 1Password field. Hatchi refreshes the three infrastructure fields at boot and hourly. To fetch them immediately:
+Update the matching field in 1Password. opnix refreshes all fields hourly without restarting services. To poll immediately:
 
 ```bash
-ssh -t hatchi 'sudo systemctl start hatchi-credentials.service'
+ssh -t hatchi 'sudo systemctl start opnix-secrets-poll.service'
 ```
 
-This does not restart applications or interrupt a running job. Nix reads the private input credential from `/run/hatchi-credentials/nix.conf`. Each new runner process exchanges the root-only PAT for a short-lived registration token. Failed starts retry with backoff. The signing key persists across reboots so an unavailable vault does not remove a working cache key.
+The next registration uses the updated PAT. Failed starts retry with backoff. Check `journalctl -u opnix-secrets-poll -u github-runner-hatchi-deploy` for failures. The GitHub-hosted CI token and deploy SSH key stay in GitHub Actions and rotate separately.
 
-Check `journalctl -u hatchi-credentials -u github-runner-hatchi-deploy` for failures. Enable GitHub Actions failure notifications for the `Hatchi credential health` workflow. It checks for stale refreshes and PATs within 14 days of expiration when GitHub reports an expiry. A separate GitHub-hosted schedule checks for stalled probes and Actions PAT failures.
+## Application credentials
 
-### Sync GitHub Actions secrets
+Store service-ready values, not references to other fields. Use an environment file for Cloudflare and Mangy, a CouchDB `[admins]` entry, `ADMIN_USERNAME` and `ADMIN_PASSWORD` lines for Miniflux, and the Miniflux API token for Glance. AdGuard needs a bcrypt password hash and a separate Basic authorization value. qBittorrent needs its complete `@ByteArray(...)` PBKDF2 setting. Preserve Grafana's encryption key when restoring data.
 
-On a trusted Mac checkout, authenticate `op` and `gh` and install `jq` and OpenSSH. The operator needs write access to repository and deployment environment secrets. Use the three `githubActionsSecretReferences` fields in `dotfiles-private`:
-
-- `DOTFILES_PRIVATE_TOKEN`: read-only contents access to `dotfiles-private`. Use a separate PAT from Hatchi's private input token.
-- `FLAKE_UPDATE_TOKEN`: contents and pull requests write access to `dotfiles` for the lock update workflow.
-- `SSH_PRIVATE_KEY`: the unencrypted multiline OpenSSH key matching `config/ssh/public-keys/ci-deploy.pub`.
-
-```bash
-./bin/traitor github-secrets          # validate local inputs only
-./bin/traitor github-secrets --apply  # replace the two repo secrets and deploy environment key
-```
-
-The command validates all fields and matches the public key before writing. It cannot verify PAT permissions offline. GitHub writes are sequential. If one fails, correct the cause and rerun `--apply`. Keep the deploy key and flake update token outside the vault accessible to Hatchi. Renaming an item referenced by ID is safe. Moving it to another vault requires updating the ID in `dotfiles-private` and refreshing the flake pin.
+Polling updates the files, not existing database accounts. Change passwords inside applications such as Nextcloud and Grafana too. To regenerate application configuration and restart dependent services, use `sudo systemctl restart opnix-secrets.service` during a maintenance window. This interrupts applications.
 
 ## First deployment and recovery access
 

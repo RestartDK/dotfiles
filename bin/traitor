@@ -13,7 +13,6 @@ Commands:
   deploy <node> [--remote-build] [--skip-checks] [--dry-run]  Deploy exactly srv-nana or srv-hatchi
   install srv-hatchi root@HOST --confirm-destroy  Install Hatchi with nixos-anywhere
   sync [--expect REV]    Rebase the checkout onto its upstream
-  github-secrets [--apply]  Check 1Password values or update RestartDK/dotfiles Actions secrets
   verify srv-hatchi <services-vm|closures|policy>  Verify without live access
   update [inputs...]     Update all pins or selected flake inputs
   upgrade                Update everything, then rebuild
@@ -473,89 +472,6 @@ run_sync() (
   echo "traitor: synchronized '$branch' with '$upstream'"
 )
 
-run_github_secrets() (
-  set +x
-  if (($# > 1)) || [[ $# == 1 && $1 != --apply ]]; then
-    echo "traitor: github-secrets accepts only optional --apply" >&2
-    return 2
-  fi
-
-  local repo=github.com/RestartDK/dotfiles flake_dir origin
-  flake_dir="$(resolve_flake_dir)"
-  origin="$(git -C "$flake_dir" remote get-url origin 2>/dev/null)" || origin=""
-  case "${origin%.git}" in
-  https://"$repo" | ssh://git@"$repo" | git@github.com:RestartDK/dotfiles) ;;
-  *)
-    echo "traitor: github-secrets requires a checkout of $repo" >&2
-    return 1
-    ;;
-  esac
-
-  local names=(DOTFILES_PRIVATE_TOKEN FLAKE_UPDATE_TOKEN SSH_PRIVATE_KEY)
-  local refs ref i name
-  if ! refs="$(
-    nix eval --no-update-lock-file --json "$flake_dir#lib.githubActionsSecretReferences" 2>/dev/null |
-      jq -er --args '
-        select(keys == ($ARGS.positional | sort))
-        | select(all(.[]; type == "string" and test("^op://[^/]+/[^/]+/.+$") and (test("[[:cntrl:]]") | not)))
-        | .[$ARGS.positional[]]
-      ' "${names[@]}" 2>/dev/null
-  )"; then
-    echo "traitor: could not load the three pinned GitHub Actions secret references" >&2
-    return 1
-  fi
-
-  # Keep one snapshot in memory. Never reread a field between checking and publishing it.
-  local values=() public_key key_type key_data
-  for i in "${!names[@]}"; do
-    name=${names[i]}
-    IFS= read -r ref
-    if ! values[i]="$(op read --no-newline "$ref" </dev/null 2>/dev/null)" || [[ ! ${values[i]} =~ [^[:space:]] ]]; then
-      echo "traitor: 1Password read failed or returned an empty value for $name" >&2
-      return 1
-    fi
-    if [[ $name == SSH_PRIVATE_KEY ]]; then
-      # Command substitution removes the final newline required by OpenSSH.
-      values[i]+=$'\n'
-      read -r key_type key_data _ <"$flake_dir/config/ssh/public-keys/ci-deploy.pub"
-      # macOS pipes are group-readable, so ssh-keygen rejects /dev/stdin.
-      umask 077
-      key_file=$(mktemp "${TMPDIR:-/tmp}/traitor-deploy-key.XXXXXXXX")
-      trap 'rm -f -- "$key_file"' EXIT
-      printf '%s' "${values[i]}" >"$key_file"
-      if ! public_key="$(ssh-keygen -y -P '' -f "$key_file" 2>/dev/null | cut -d' ' -f1,2)" ||
-        [[ $public_key != "$key_type $key_data" ]]; then
-        echo "traitor: SSH_PRIVATE_KEY must be unencrypted and match ci-deploy.pub" >&2
-        return 1
-      fi
-      rm -f -- "$key_file"
-      trap - EXIT
-    elif [[ ${values[i]} == *[[:space:]]* ]]; then
-      echo "traitor: $name must be a single token without whitespace" >&2
-      return 1
-    fi
-  done <<<"$refs"
-
-  if (($# == 0)); then
-    echo "traitor: checked 1Password values and deploy key for $repo; no changes made"
-    return 0
-  fi
-
-  local args
-  for i in "${!names[@]}"; do
-    name=${names[i]}
-    args=(secret set "$name" --repo "$repo" --app actions)
-    if [[ $name == SSH_PRIVATE_KEY ]]; then
-      args+=(--env deploy)
-    fi
-    if ! printf '%s' "${values[i]}" | GH_PROMPT_DISABLED=1 gh "${args[@]}" >/dev/null 2>&1; then
-      echo "traitor: failed to set $name on $repo; earlier updates may have succeeded" >&2
-      return 1
-    fi
-    echo "traitor: updated $name on $repo"
-  done
-)
-
 run_verify() {
   if (($# != 2)) || [[ $1 != srv-hatchi ]]; then
     echo "traitor: verify requires srv-hatchi and one verification kind" >&2
@@ -616,9 +532,6 @@ install)
   ;;
 sync)
   run_sync "$@"
-  ;;
-github-secrets)
-  run_github_secrets "$@"
   ;;
 verify)
   run_verify "$@"

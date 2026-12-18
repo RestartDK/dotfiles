@@ -23,6 +23,9 @@
         minifluxAdmin = null;
         nextcloudPassword = null;
         qbittorrentPasswordHash = null;
+        runnerAccessToken = null;
+        runnerRegistrationToken = null;
+        cacheSigningKey = null;
         mangyEnv = null;
         minifluxApiKey = null;
         wifiPsk = null;
@@ -54,7 +57,7 @@
           lib.mkOption {
             type = lib.types.nullOr (lib.types.strMatching "op://.+/.+/.+");
             default = reference;
-            description = "1Password reference to the service-ready credential described in tests/srv-hatchi/onepassword.md.";
+            description = "1Password reference to the service-ready field described in Hatchi's INSTALL.md.";
           }
         ) references;
       };
@@ -79,7 +82,17 @@
           services.onepassword-secrets = {
             enable = true;
             outputDir = "/run/hatchi-onepassword";
-            systemdIntegration.enable = false;
+            # Poll independently of the boot unit. Restarting that unit also
+            # restarts every service bound to hatchi-secret-files.
+            systemdIntegration = {
+              enable = true;
+              restartOnChange = false;
+              changeDetection.enable = false;
+              polling = {
+                enable = true;
+                interval = "1h";
+              };
+            };
             secrets = lib.mapAttrs (
               name: reference:
               {
@@ -90,6 +103,10 @@
               }
               // (secretOverrides.${name} or { })
             ) (lib.filterAttrs (_: reference: reference != null) cfg.references);
+          };
+          systemd.services.opnix-secrets-poll = {
+            after = [ "opnix-secrets.service" ];
+            serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/test -s ${config.services.onepassword-secrets.tokenFile}";
           };
           systemd.services.opnix-secrets = {
             # Activation restarts the units that carry Hatchi's network, so the

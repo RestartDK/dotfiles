@@ -1,6 +1,5 @@
 self-hosted-runner:
   labels:
     - lan-deploy
-    - lan-ci
 config-variables: null
 paths: {}
