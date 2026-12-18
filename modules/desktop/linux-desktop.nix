@@ -12,7 +12,6 @@ in
         nixos.steam
         nixos.helium
         nixos.ollama
-        nixos.home-row-mods
         nixos.rex
       ];
 
