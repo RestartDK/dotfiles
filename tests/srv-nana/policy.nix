@@ -29,6 +29,7 @@ assert
     "9.9.9.9"
   ];
 assert cfg.networking.networkmanager.dns == "none";
+assert builtins.elem "cache.${cfg.my.domain}" cfg.networking.hosts.${cfg.my.hosts.hatchi.lan};
 pkgs.runCommand "srv-nana-policy" { } ''
   touch $out
 ''

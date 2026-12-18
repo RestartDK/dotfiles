@@ -462,6 +462,8 @@ assert builtins.elem "hatchi-secret-files.service"
   withAppSecrets.systemd.services.wpa_supplicant.after;
 assert builtins.elem "hatchi-secret-files.service"
   withAppSecrets.systemd.services.wpa_supplicant.partOf;
+assert builtins.elem "redis-nextcloud.service" cfg.systemd.services.nextcloud-setup.requires;
+assert builtins.elem "redis-nextcloud.service" cfg.systemd.services.nextcloud-setup.after;
 assert builtins.elem "nextcloud-admin.service" cfg.systemd.services.nginx.requires;
 assert builtins.elem "adminpass:/run/hatchi-onepassword/nextcloudPassword"
   cfg.systemd.services.nextcloud-admin.serviceConfig.LoadCredential;

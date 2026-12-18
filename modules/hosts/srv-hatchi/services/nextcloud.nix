@@ -46,6 +46,11 @@
         enableACME = lib.mkForce false;
       };
       systemd.services = {
+        # An nginx restart can pull in setup before multi-user.target starts Redis.
+        nextcloud-setup = {
+          requires = [ "redis-nextcloud.service" ];
+          after = [ "redis-nextcloud.service" ];
+        };
         nextcloud-admin = {
           description = "Bootstrap the first Nextcloud administrator";
           wantedBy = [ "multi-user.target" ];
