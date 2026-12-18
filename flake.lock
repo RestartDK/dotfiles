@@ -2419,11 +2419,11 @@
     "private": {
       "flake": false,
       "locked": {
-        "lastModified": 1792930706,
-        "narHash": "sha256-JAYghaaQzjvHy5hDrckXhysEcj7GPSQteM8Hf4NjuOE=",
+        "lastModified": 1797592944,
+        "narHash": "sha256-biJLh6tF3WceGPHshckRRevKit5kBfA3HhytKXYi0+c=",
         "owner": "RestartDK",
         "repo": "dotfiles-private",
-        "rev": "7aaf26babbae90ac128d8dbea4fa2c6fce3449c8",
+        "rev": "c7e198c06d77ffbf1ba8cfa266bd181f156ba867",
         "type": "github"
       },
       "original": {

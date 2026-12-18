@@ -13,6 +13,13 @@ pkgs.testers.runNixOSTest {
   node.specialArgs = { inherit inputs self network; };
   nodes.hatchi = { config, lib, ... }: {
     imports = [ ./onepassword-machine.nix ];
+    systemd.services.github-runner-hatchi-deploy.enable = false;
+    systemd.tmpfiles.rules = [ "f /var/lib/nix-cache/secret 0600 root root - existing-key" ];
+    systemd.services.opnix-secrets-poll.serviceConfig.ExecStart = lib.mkForce (
+      pkgs.writeShellScript "poll-fixture" ''
+        printf 'rotated_read_token' > /run/hatchi-onepassword/runnerAccessToken
+      ''
+    );
     virtualisation = {
       memorySize = 4608;
       cores = 4;
@@ -45,6 +52,7 @@ pkgs.testers.runNixOSTest {
         set -eu
         umask 077
         install -d -m751 /run/hatchi-onepassword
+        install -d -m751 /run/onepassword-ssh
         ${lib.concatStringsSep "\n" (
           lib.mapAttrsToList (name: value: ''
             printf '%s' ${lib.escapeShellArg value} > ${config.services.onepassword-secrets.secretPaths.${name}}
@@ -94,6 +102,9 @@ pkgs.testers.runNixOSTest {
     directory_mode = hatchi.succeed("stat -c %U:%G:%a /run/hatchi-onepassword").strip()
     assert directory_mode == "root:onepassword-secrets:751", directory_mode
     for name in ${builtins.toJSON (builtins.attrNames fields)}:
+        if name == "homelabSshKey":
+            hatchi.succeed("test $(stat -c %U:%G:%a /run/onepassword-ssh/id_ed25519) = dkumlin:users:400")
+            continue
         owner = "grafana:grafana" if name.startswith("grafana") else "root:root"
         file_mode = hatchi.succeed(f"stat -c %U:%G:%a /run/hatchi-onepassword/{name}").strip()
         assert file_mode == f"{owner}:400", (name, file_mode)
@@ -106,6 +117,12 @@ pkgs.testers.runNixOSTest {
         hatchi.succeed(f"runuser -u grafana -- test -r /run/hatchi-onepassword/{name}")
     check_logins()
     invocations = {unit: hatchi.succeed(f"systemctl show {unit} -p InvocationID --value").strip() for unit in units}
+    hatchi.succeed("systemctl start opnix-secrets-poll.service")
+    hatchi.succeed("runuser -u github-runner -- grep -qx 'access-tokens = github.com=rotated_read_token' /run/hatchi-onepassword/runner-nix.conf")
+    hatchi.fail("runuser -u github-runner -- test -r /run/hatchi-onepassword/runnerRegistrationToken")
+    hatchi.succeed("grep -qx existing-key /var/lib/nix-cache/secret")
+    for unit in units:
+        assert hatchi.succeed(f"systemctl show {unit} -p InvocationID --value").strip() == invocations[unit]
     hatchi.succeed("systemctl restart opnix-secrets.service")
     check_logins()
     for unit in units:

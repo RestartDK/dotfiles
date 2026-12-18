@@ -250,10 +250,22 @@ assert builtins.all (reference: reference != null) (
 );
 assert production.services.onepassword-secrets.enable;
 assert lib.hasInfix "/var/lib/opnix/token" production.system.preSwitchChecks.hatchi-secrets;
-assert lib.hasInfix "!include /etc/nix/runner-access-tokens.conf" production.nix.extraOptions;
-assert lib.hasInfix "runnerAccessToken" production.systemd.services.hatchi-runner-credential.script;
-assert lib.elem "hatchi-runner-credential.service"
-  production.services.github-runners.hatchi-deploy.serviceOverrides.after;
+assert lib.hasInfix "!include /run/hatchi-onepassword/runner-nix.conf" production.nix.extraOptions;
+assert lib.elem "opnix-secrets.service"
+  production.systemd.services.github-runner-hatchi-deploy.after;
+assert production.systemd.services.github-runner-hatchi-deploy.serviceConfig.Restart == "always";
+assert !production.systemd.services.github-runner-hatchi-deploy.restartIfChanged;
+assert production.services.github-runners.hatchi-deploy.tokenType == "access";
+assert
+  production.services.github-runners.hatchi-deploy.tokenFile
+  == production.my.hatchi.secretFiles.runnerRegistrationToken;
+assert
+  production.my.hatchi.secretFiles.runnerAccessToken
+  != production.my.hatchi.secretFiles.runnerRegistrationToken;
+assert production.nix.settings.secret-key-files == production.services.harmonia.cache.signKeyPaths;
+assert
+  production.systemd.services.hatchi-cache-key.unitConfig.ConditionFileNotEmpty
+  == "!/var/lib/nix-cache/secret";
 assert cfg.systemd.services.sonarr.serviceConfig.StateDirectory == "sonarr";
 assert cfg.services.qbittorrent.serverConfig != { };
 assert cfg.services.mangy.enable;
@@ -457,7 +469,9 @@ assert builtins.elem "adminpass:/run/hatchi-onepassword/nextcloudPassword"
   withAppSecrets.systemd.services.nextcloud-admin.serviceConfig.LoadCredential;
 assert lib.hasInfix "--password-from-env" cfg.systemd.services.nextcloud-admin.script;
 assert withAppSecrets.services.onepassword-secrets.tokenFile == "/run/test-opnix-token";
-assert !withAppSecrets.services.onepassword-secrets.systemdIntegration.enable;
+assert withAppSecrets.services.onepassword-secrets.systemdIntegration.polling.enable;
+assert !withAppSecrets.services.onepassword-secrets.systemdIntegration.restartOnChange;
+assert !(withAppSecrets.systemd.paths ? opnix-secrets-watcher);
 assert
   builtins.length (builtins.attrNames withAppSecrets.services.onepassword-secrets.secrets)
   == builtins.length (builtins.attrNames withAppSecrets.my.hatchi.onepassword.references);
@@ -481,6 +495,9 @@ assert builtins.all
   [
     "cloudflare"
     "couchdbAdmin"
+    "runnerAccessToken"
+    "runnerRegistrationToken"
+    "cacheSigningKey"
     "adguardPasswordHash"
     "qbittorrentPasswordHash"
     "glanceKey"
@@ -532,6 +549,9 @@ assert builtins.all
     "grafanaKey"
     "cloudflare"
     "couchdbAdmin"
+    "runnerAccessToken"
+    "runnerRegistrationToken"
+    "cacheSigningKey"
     "adguardPasswordHash"
     "qbittorrentPasswordHash"
   ];

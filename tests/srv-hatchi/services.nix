@@ -14,6 +14,9 @@ pkgs.testers.runNixOSTest {
   nodes = {
     hatchi = { config, lib, ... }: {
       imports = [ self.modules.nixos.srv-hatchi ];
+      systemd.services.github-runner-hatchi-deploy.enable = false;
+      systemd.timers.opnix-secrets-poll.enable = false;
+      systemd.tmpfiles.rules = [ "f /var/lib/nix-cache/secret 0600 root root - existing-key" ];
       networking.hostName = "srv-hatchi";
       virtualisation = {
         memorySize = 4608;

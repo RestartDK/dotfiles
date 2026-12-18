@@ -24,6 +24,8 @@
         nextcloudPassword = null;
         qbittorrentPasswordHash = null;
         runnerAccessToken = null;
+        runnerRegistrationToken = null;
+        cacheSigningKey = null;
         mangyEnv = null;
         minifluxApiKey = null;
         wifiPsk = null;
@@ -55,7 +57,7 @@
           lib.mkOption {
             type = lib.types.nullOr (lib.types.strMatching "op://.+/.+/.+");
             default = reference;
-            description = "1Password reference to the service-ready credential described in tests/srv-hatchi/onepassword.md.";
+            description = "1Password field reference for the credential in the format its service expects.";
           }
         ) references;
       };
@@ -74,13 +76,19 @@
           }) cfg.references;
         }
         (lib.mkIf enabled {
-          # wpa_supplicant reads the PSK as an unprivileged user, so the rendered file
-          # and its directory belong to that group even if wireless is later disabled.
           users.groups.wpa_supplicant = { };
           services.onepassword-secrets = {
             enable = true;
             outputDir = "/run/hatchi-onepassword";
-            systemdIntegration.enable = false;
+            systemdIntegration = {
+              enable = true;
+              restartOnChange = false;
+              changeDetection.enable = false;
+              polling = {
+                enable = true;
+                interval = "1h";
+              };
+            };
             secrets = lib.mapAttrs (
               name: reference:
               {
@@ -92,12 +100,11 @@
               // (secretOverrides.${name} or { })
             ) (lib.filterAttrs (_: reference: reference != null) cfg.references);
           };
+          systemd.services.opnix-secrets-poll = {
+            after = [ "opnix-secrets.service" ];
+            serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/test -s ${config.services.onepassword-secrets.tokenFile}";
+          };
           systemd.services.opnix-secrets = {
-            # Activation restarts the units that carry Hatchi's network, so the
-            # resolver is gone for up to two minutes while a new generation comes
-            # up. The first fetch then cannot resolve my.1password.com, and since
-            # every secret consumer depends on it, one failed attempt aborts the
-            # activation and rolls the host back.
             after = [
               "dhcpcd.service"
               "tailscaled.service"
@@ -119,9 +126,6 @@
             postStart = lib.concatMapStringsSep "\n" (path: "test -s ${lib.escapeShellArg path}") (
               builtins.attrValues paths
             );
-            # Upstream allows two starts per hour with a fifteen minute backoff, so
-            # one failed fetch blocks every later attempt until the hour clears.
-            # This keeps a rate bound while letting a transient failure recover.
             unitConfig = {
               StartLimitBurst = lib.mkForce 10;
               StartLimitIntervalSec = lib.mkForce "10min";
