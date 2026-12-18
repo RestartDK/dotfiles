@@ -68,6 +68,12 @@ darwin-rebuild switch --flake .#<host>
 
 The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
+## CI and deployment
+
+Every CI run evaluates all Linux hosts, then all Darwin hosts. Only the server gets a full system build. Evaluation catches configuration errors, not compilation failures. Manual runs do not deploy.
+
+After CI passes on a push to `main`, the server and gaming desktop each build and activate their own configuration. Laptops update separately.
+
 ## Runtime secrets
 
 Hatchi reads its 1Password service account token from `/var/lib/opnix/token`. Keep the runner registration PAT separate from the read-only PAT for private flake inputs. Back up the original Nix cache signing key in 1Password. Hatchi restores it only if the local key is missing.
