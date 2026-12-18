@@ -71,6 +71,16 @@ in
         devices = [ "/dev/nvme0n1" ];
       };
 
+      networking.interfaces.enp6s0.wakeOnLan = {
+        enable = true;
+        policy = [ "magic" ];
+      };
+      # Reapply magic-packet wake when NetworkManager activates the wired profile.
+      networking.networkmanager.settings.connection-nana = {
+        match-device = "interface-name:enp6s0";
+        "ethernet.wake-on-lan" = 64;
+      };
+
       programs.nixarchy.flake = "${config.my.host.homeDirectory}/.config/dotfiles";
 
       services.displayManager.autoLogin = {

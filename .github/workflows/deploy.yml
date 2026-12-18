@@ -44,6 +44,27 @@ jobs:
           mkdir -p "$HOME/.ssh"
           cat "config/ssh/known_hosts/$TARGET" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
+      - name: Wake Nana if SSH is offline
+        if: matrix.host == 'srv-nana'
+        timeout-minutes: 5
+        run: |
+          ssh_ready() {
+            ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=4 "deploy@$TARGET" true
+          }
+          if ssh_ready; then
+            exit 0
+          fi
+
+          nix run .#wake-nana
+          deadline=$((SECONDS + 180))
+          while (( SECONDS < deadline )); do
+            sleep 5
+            if ssh_ready; then
+              exit 0
+            fi
+          done
+          echo "Nana did not accept SSH within three minutes of the wake request." >&2
+          exit 1
       - run: ./bin/traitor deploy "$TARGET" --remote-build --skip-checks
       - name: Require the edge to answer
         if: always() && matrix.host == 'srv-hatchi'
