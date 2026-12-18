@@ -9,6 +9,9 @@ in
 
   flake.modules.nixos.srv-hatchi =
     { config, lib, ... }:
+    let
+      remote = config.my.hatchi.remoteNana;
+    in
     {
       my.hatchi.dashboard.sites.grafana = {
         title = "Grafana";
@@ -35,6 +38,12 @@ in
             static_configs = [
               { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }
             ];
+          }
+        ]
+        ++ lib.optionals (remote != null) [
+          {
+            job_name = "srv-nana-node";
+            static_configs = [ { targets = [ remote.nodeExporter ]; } ];
           }
         ];
       };

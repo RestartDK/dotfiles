@@ -74,6 +74,14 @@ Every CI run evaluates all Linux hosts, then all Darwin hosts. Only the server g
 
 After CI passes on a push to `main`, the server and gaming desktop each build and activate their own configuration. Laptops update separately.
 
+## Waking Nana
+
+Keep Nana plugged in and connect Ethernet to the Intel port (`enp6s0`). In the ASUS BIOS, enable **Advanced → APM Configuration → Power On By PCI-E** and disable **ErP Ready**. Apply the NixOS configuration while Nana is on before testing wake from shutdown.
+
+Run `ssh hatchi wake-nana` or turn on **Nana** in Home Assistant. The switch checks reachability with ping and does not shut the PC down. In `dotfiles-private`, update `hosts.nana.mac` if you change Ethernet ports and `network.broadcast` if the LAN broadcast address changes.
+
+The deploy workflow sends one wake request if it cannot SSH into Nana, then waits up to three minutes for SSH before deploying. It leaves Nana on.
+
 ## Runtime secrets
 
 Hatchi reads its 1Password service account token from `/var/lib/opnix/token`. Keep the runner registration PAT separate from the read-only PAT for private flake inputs. Back up the original Nix cache signing key in 1Password. Hatchi restores it only if the local key is missing.

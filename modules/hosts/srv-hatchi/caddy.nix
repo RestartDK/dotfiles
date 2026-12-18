@@ -10,6 +10,13 @@
     }:
     let
       domain = config.my.domain;
+      remote = config.my.hatchi.remoteNana;
+      remoteProxy =
+        service:
+        if remote == null then
+          ''respond "Nana endpoint deferred" 503''
+        else
+          "reverse_proxy ${remote.${service}}";
       names = lib.concatMap (host: [ host.hostName ] ++ host.serverAliases) (
         builtins.attrValues config.services.caddy.virtualHosts
       );
@@ -47,6 +54,10 @@
           enable = true;
           package = pkgs.caddy;
           openFirewall = false;
+          virtualHosts = {
+            "ollama.${domain}".extraConfig = remoteProxy "ollama";
+            "opencode.${domain}".extraConfig = remoteProxy "opencode";
+          };
         };
         security.acme = {
           acceptTerms = true;
