@@ -1,5 +1,7 @@
 _: {
-  flake.modules.nixos.srv-hatchi-cache =
+  hatchi.credentialNames = [ "cacheSigningKey" ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,

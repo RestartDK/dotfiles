@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.srv-hatchi-storage =
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -39,5 +39,4 @@
         }
       ];
     };
-
 }

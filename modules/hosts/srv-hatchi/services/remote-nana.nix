@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.srv-hatchi-remote-nana =
+  flake.modules.nixos.srv-hatchi =
     { config, lib, ... }:
     let
       remote = config.my.hatchi.remoteNana;
@@ -24,5 +24,4 @@
         }
       ];
     };
-
 }

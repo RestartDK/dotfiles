@@ -1,6 +1,5 @@
 {
-  flake.modules.nixos.srv-hatchi-matter-server = _: {
+  flake.modules.nixos.srv-hatchi = _: {
     services.matter-server.enable = true;
   };
-
 }

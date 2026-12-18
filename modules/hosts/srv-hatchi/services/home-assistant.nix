@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.srv-hatchi-home-assistant =
+  flake.modules.nixos.srv-hatchi =
     { config, pkgs, ... }:
     let
       inherit (config.my) domain;
@@ -14,6 +14,12 @@
       sonoff = pkgs.callPackage ../../../../packages/sonoff/package.nix { };
     in
     {
+      my.hatchi.dashboard.sites.homeassistant = {
+        title = "Home Assistant";
+        address = "127.0.0.1:${toString port}";
+        icon = "sh:home-assistant";
+      };
+
       services.home-assistant = {
         enable = true;
         # The module skips the install check in its own default package, so that is
@@ -67,5 +73,4 @@
       services.caddy.virtualHosts."homeassistant.${domain}".extraConfig =
         "reverse_proxy 127.0.0.1:${toString port}";
     };
-
 }

@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.srv-hatchi-options =
+  flake.modules.nixos.srv-hatchi =
     { lib, ... }:
     let
       inherit (lib) mkOption types;
@@ -7,6 +7,28 @@
     in
     {
       options.my.hatchi = {
+        dashboard.sites = mkOption {
+          internal = true;
+          default = { };
+          type = types.attrsOf (
+            types.submodule (
+              { name, ... }: {
+                options = {
+                  title = mkOption { type = types.str; };
+                  address = mkOption { type = endpoint; };
+                  healthPath = mkOption {
+                    type = types.str;
+                    default = "/";
+                  };
+                  icon = mkOption {
+                    type = types.str;
+                    default = "sh:${name}";
+                  };
+                };
+              }
+            )
+          );
+        };
         remoteNana = mkOption {
           default = null;
           type = types.nullOr (
@@ -32,5 +54,4 @@
         };
       };
     };
-
 }

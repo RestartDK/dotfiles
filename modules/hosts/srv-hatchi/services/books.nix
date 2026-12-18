@@ -1,6 +1,8 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.srv-hatchi-books =
+  hatchi.credentialNames = [ "mangyEnv" ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       pkgs,
@@ -19,6 +21,16 @@
       ];
     in
     {
+      my.hatchi.dashboard.sites.komga = {
+        title = "Komga";
+        address = "127.0.0.1:${toString config.services.komga.settings.server.port}";
+      };
+      my.hatchi.dashboard.sites.mangy = {
+        title = "Mangy";
+        address = "127.0.0.1:${toString config.services.mangy.server.port}";
+        icon = "mdi:book-open-page-variant-outline";
+      };
+
       services.komga = {
         enable = true;
         group = "media";
@@ -108,5 +120,4 @@
       };
 
     };
-
 }

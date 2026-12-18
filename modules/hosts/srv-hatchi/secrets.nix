@@ -1,9 +1,6 @@
-{ config, inputs, ... }:
-let
-  inherit (config.flake.modules) nixos;
-in
+{ inputs, ... }:
 {
-  flake.modules.nixos.srv-hatchi-secrets =
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
@@ -12,21 +9,13 @@ in
     let
       onePassword = config.services.onepassword-secrets;
       cfg = config.my.hatchi.onepassword;
-      templateNames = {
-        adguardConfig = "AdGuardHome.yaml";
-        qbittorrentConfig = "qBittorrent.conf";
-        wifiSecrets = "wpa-secrets.conf";
-      };
+
     in
     {
-      imports = [
-        inputs.opnix.nixosModules.default
-        nixos.srv-hatchi-onepassword
-      ];
+      imports = [ inputs.opnix.nixosModules.default ];
       options.my.hatchi = {
         secretFiles = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
-          readOnly = true;
           internal = true;
         };
         secretService = lib.mkOption {
@@ -41,7 +30,10 @@ in
             lib.mapAttrs (
               name: _: onePassword.secretPaths.${name} or "/run/hatchi-onepassword/${name}"
             ) cfg.references
-            // lib.mapAttrs (_: name: "/run/hatchi-secrets/${name}") templateNames;
+            // {
+              wifiSecrets = "/run/hatchi-secrets/wpa-secrets.conf";
+            };
+
           secretService = "hatchi-secret-files.service";
         };
         services.onepassword-secrets = {
@@ -58,5 +50,4 @@ in
             '';
       };
     };
-
 }

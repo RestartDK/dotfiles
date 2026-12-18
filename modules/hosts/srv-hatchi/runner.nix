@@ -1,5 +1,10 @@
 _: {
-  flake.modules.nixos.srv-hatchi-runner =
+  hatchi.credentialNames = [
+    "runnerAccessToken"
+    "runnerRegistrationToken"
+  ];
+
+  flake.modules.nixos.srv-hatchi =
     {
       config,
       lib,
