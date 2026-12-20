@@ -23,7 +23,7 @@
         config.my.hosts.hatchi.lan
         config.my.hosts.hatchi.tailnet
         "1.1.1.1"
-        "9.9.9.9"
+        "1.0.0.1"
       ];
 
       # A connection profile that pins its own DNS outranks the list above, because
