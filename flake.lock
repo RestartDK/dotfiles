@@ -1236,6 +1236,26 @@
         "type": "github"
       }
     },
+    "karabiner": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797628270,
+        "narHash": "sha256-WlcuDYFtUCj+vYUJGxxTPONcFEOOHbJ2ywGF09xtnZw=",
+        "owner": "RestartDK",
+        "repo": "karabiner.nix",
+        "rev": "cac580b1c226316c1f914988714e4ebcd912b4d5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "RestartDK",
+        "repo": "karabiner.nix",
+        "type": "github"
+      }
+    },
     "lefthook-nix": {
       "inputs": {
         "nixpkgs": [
@@ -2510,6 +2530,7 @@
         "home-manager": "home-manager_2",
         "home-manager-unstable": "home-manager-unstable",
         "import-tree": "import-tree",
+        "karabiner": "karabiner",
         "lefthook-nix": "lefthook-nix",
         "llm-agents": "llm-agents",
         "mangy": "mangy",

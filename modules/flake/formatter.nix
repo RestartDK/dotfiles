@@ -6,7 +6,6 @@ let
     let
       oxlintIncludes = [
         "packages/pi-artifacts/src/*.ts"
-        "config/karabiner/src/*.ts"
         "config/opencode/plugins/*.js"
         "config/omp/agent/extensions/*.ts"
         "config/pi/agent/extensions/*.ts"
@@ -18,7 +17,6 @@ let
         "packages/pi-artifacts/tsconfig.json"
         ".oxfmtrc.json"
         ".oxlintrc.json"
-        "config/karabiner/package.json"
         "config/opencode/package.json"
         "config/pi/agent/extensions/*/package.json"
       ];

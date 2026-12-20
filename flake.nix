@@ -13,6 +13,9 @@
     home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
+    karabiner.url = "github:RestartDK/karabiner.nix";
+    karabiner.inputs.nixpkgs.follows = "nixpkgs";
+
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager-unstable.url = "github:nix-community/home-manager";
     home-manager-unstable.inputs.nixpkgs.follows = "nixpkgs-unstable";
