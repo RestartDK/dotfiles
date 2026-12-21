@@ -99,12 +99,13 @@ def cached_system():
 
 
 def install():
-    require(sys.argv[1:] in ([], ["--preflight"]), "unexpected installer arguments")
-    preflight = sys.argv[1:] == ["--preflight"]
+    require(sys.argv[1:] in ([], ["--preflight"], ["--preflight-detached"]), "unexpected installer arguments")
+    preflight = bool(sys.argv[1:])
+    detached = sys.argv[1:] != ["--preflight"]
     rescue_only()
     protected(BOOTSTRAP, directory=True)
     spec = inventory(BOOTSTRAP / "var/lib/geisha")
-    disks = probe(spec, rescue=True, prepared=not preflight)
+    disks = probe(spec, rescue=True, prepared=not preflight, detached=detached)
     files = {name: BOOTSTRAP / name for name in SEEDS}
     for path in files.values():
         protected(path)
@@ -114,17 +115,18 @@ def install():
     system = cached_system()
     check_seeds(files, spec, system["key"])
     if preflight:
-        print("Verified machine, original disks, restore proof, bootstrap and closure. No disks mounted.")
+        print("Verified machine, restore proof, bootstrap and closure. No disks mounted.")
+        print("Only the system disk is present." if detached else "Verified both original disks.")
         return
 
     # Never recursively clean up a mount point, even when unmount fails.
     root = Path(tempfile.mkdtemp(dir="/run", prefix="geisha-install-"))
     try:
         with mounted(root, spec, disks[1], writable=False):
-            print("Verified empty root. The separate data volume will not be mounted.")
+            print("Verified empty root. The separate data volume is detached.")
         require(input("Type 'install srv-geisha' to write the system disk and BIOS loader: ")
                 == "install srv-geisha", "cancelled")
-        require(probe(spec, rescue=True) == disks, "device inventory changed")
+        require(probe(spec, rescue=True, detached=True) == disks, "device inventory changed")
         check_proof(proof.read_bytes(), spec, int(time.time()))
         with mounted(root, spec, disks[1], writable=True):
             seed(root, files)

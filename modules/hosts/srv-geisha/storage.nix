@@ -1,7 +1,3 @@
-{ config, ... }:
-let
-  inherit (config.private.hosts.geisha) sshHostKey;
-in
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -19,7 +15,6 @@ in
       options.geisha.storage.dataWritable = lib.mkEnableOption "writes to the verified Geisha data volume after migration";
 
       config = {
-        environment.etc."geisha/ssh-host.pub".text = sshHostKey;
         boot.initrd.availableKernelModules = [
           "virtio_pci"
           "virtio_scsi"

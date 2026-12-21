@@ -36,6 +36,8 @@ reject 2 verify srv-geisha --skip-checks
 reject 1 deploy-geisha srv-geisha --confirm-deploy
 reject 1 install srv-geisha --confirm-install
 reject 1 install srv-geisha --preflight
+reject 1 install srv-geisha --preflight-detached
+reject 2 install srv-geisha --preflight-detached --confirm-install
 
 caddy validate --config "$CADDYFILE" --adapter caddyfile
 # Exercise the loopback route alone. Never launch public vhosts or contact ACME.

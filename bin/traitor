@@ -13,6 +13,7 @@ Commands:
   deploy <node> [--remote-build] [--skip-checks] [--dry-run]  Deploy exactly srv-nana or srv-hatchi
   install srv-hatchi root@HOST --confirm-destroy  Install Hatchi with nixos-anywhere
   install srv-geisha --preflight  Check the original disks and proof from rescue
+  install srv-geisha --preflight-detached  Confirm system-only disk isolation before preparation
   install srv-geisha --confirm-install  Install locally on an empty, prepared system root
   deploy-geisha srv-geisha --confirm-deploy  Deploy only to the unlocked VPS
   verify srv-geisha <policy|closures>  Check the VPS offline from the fleet
@@ -262,13 +263,13 @@ deploy_geisha() (
 
 run_install() (
   if [[ ${1:-} == srv-geisha ]]; then
-    if (($# != 2)) || [[ $2 != --confirm-install && $2 != --preflight ]]; then
-      echo "traitor: expected install srv-geisha --preflight or --confirm-install (local rescue only)" >&2
+    if (($# != 2)) || [[ $2 != --confirm-install && $2 != --preflight && $2 != --preflight-detached ]]; then
+      echo "traitor: expected install srv-geisha --preflight, --preflight-detached or --confirm-install (local rescue only)" >&2
       return 2
     fi
     geisha_checkout
-    if [[ $2 == --preflight ]]; then
-      exec bash modules/hosts/srv-geisha/_storage/install.sh --preflight
+    if [[ $2 != --confirm-install ]]; then
+      exec bash modules/hosts/srv-geisha/_storage/install.sh "$2"
     fi
     exec bash modules/hosts/srv-geisha/_storage/install.sh
   fi

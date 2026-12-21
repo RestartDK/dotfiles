@@ -60,23 +60,33 @@ def device_id(path):
     return f"{os.major(info.st_rdev)}:{os.minor(info.st_rdev)}"
 
 
-def check_disks(spec, rows, disk_id, root_id, data_id, *, rescue, prepared=True):
+def check_disks(spec, rows, disk_id, root_id, data_id, *, rescue, prepared=True, detached=False):
     by_id = {row["maj:min"]: row for row in rows}
-    disk, root, data = (by_id[key] for key in (disk_id, root_id, data_id))
-    require(disk["type"] == data["type"] == "disk" and disk_id != data_id
-            and root["type"] == "part" and root["pkname"] == disk["kname"],
-            "wrong system, root or data ancestry")
+    disk, root = by_id[disk_id], by_id[root_id]
+    require(disk["type"] == "disk" and root["type"] == "part" and root["pkname"] == disk["kname"],
+            "wrong system or root ancestry")
     require(37 * GIB <= disk["size"] <= 40 * GIB and 0 < root["size"] < disk["size"]
-            and 59 * GIB <= data["size"] <= 61 * GIB, "unexpected device sizes")
-    require(not disk["ro"] and not root["ro"] and not disk["fstype"] and not data["pttype"],
-            "expected writable system disk and whole data volume")
-    require(data["fstype"] == "ext4" and root["uuid"] == spec["root_uuid"]
-            and data["uuid"] == spec["data_uuid"], "wrong root or data filesystem")
-    for uuid in (root["uuid"], data["uuid"]):
-        require(sum(row["uuid"] == uuid for row in rows) == 1, "ambiguous filesystem UUID")
+            and not disk["ro"] and not root["ro"] and not disk["fstype"],
+            "unexpected system disk size or layout")
+    require(root["uuid"] == spec["root_uuid"] and sum(row["uuid"] == root["uuid"] for row in rows) == 1,
+            "wrong or ambiguous root filesystem")
+    matches = [row for row in rows if row["uuid"] == spec["data_uuid"]]
+    if detached:
+        # A missing udev link is not proof of detachment: reject every other
+        # whole disk, including unlabelled disks and replacement volumes.
+        require(data_id is None and not matches and [r for r in rows if r["type"] == "disk"] == [disk],
+                "detach the volume and every other disk before system preparation or installation")
+        data = None
+    else:
+        data = by_id.get(data_id)
+        require(data is not None and disk_id != data_id and matches == [data] and data["type"] == "disk"
+                and not data["pttype"] and data["fstype"] == "ext4" and 59 * GIB <= data["size"] <= 61 * GIB,
+                "expected the separate, unique ext4 data volume")
 
     others = [row for row in rows if row["pkname"] == disk["kname"] and row is not root]
-    targets = [disk, root, data, *others]
+    targets = [disk, root, *others]
+    if data is not None:
+        targets.append(data)
     leaves = {dev["kname"] for dev in targets[1:]}
     require(all(row["type"] == "part" for row in others)
             and not any(row["pkname"] in leaves for row in rows), "unexpected holders or partitions")
@@ -116,7 +126,7 @@ def read_layout(disk, rows, table):
     disk["pttype"] = schemes.pop()
 
 
-def probe(spec, *, rescue=False, wait=False, prepared=True):
+def probe(spec, *, rescue=False, wait=False, prepared=True, detached=False):
     product = Path("/sys/class/dmi/id/product_uuid").read_text().strip()
     check_inventory(spec, product, not Path("/sys/firmware/efi").exists())
     volume = "/dev/disk/by-uuid/" + spec["data_uuid"]
@@ -132,7 +142,8 @@ def probe(spec, *, rescue=False, wait=False, prepared=True):
         require(disk["type"] == "disk", "system disk not a whole device")
         read_layout(disk, rows, partition_table(spec["system_disk"]))
     disk, root, data = check_disks(spec, rows, disk_id, device_id(spec["root_partition"]),
-                                   device_id(volume), rescue=rescue, prepared=prepared)
+                                   None if detached else device_id(volume), rescue=rescue,
+                                   prepared=prepared, detached=detached)
     if prepared:
         require(device_id("/dev/disk/by-label/" + ROOT_LABEL) == root["maj:min"], "root label mismatch")
     if not rescue:
@@ -166,10 +177,12 @@ def verify_mount(path, device, writable):
 def main(action, argument):
     require(os.geteuid() == 0 and platform.machine() == "x86_64", "requires x86_64 root")
     spec = inventory(STATE)
-    disk, _, data = probe(spec, wait=action == "prepare")
+    stamp = STATE / "grub-package"
+    # First GRUB installation runs inside the installer's target chroot. Later
+    # updates, like all data consumers, require the verified volume back.
+    disk, _, data = probe(spec, wait=action == "prepare", detached=action == "grub" and not stamp.exists())
     if action == "grub":
         # NixOS generates the menu, but only this guarded step may write the MBR.
-        stamp = STATE / "grub-package"
         if os.getenv("NIXOS_INSTALL_BOOTLOADER") == "1" or not stamp.exists() or stamp.read_text() != argument:
             capture(argument + "/sbin/grub-install", "--target=i386-pc", "--recheck",
                     "--boot-directory=/boot", "/dev/" + disk["kname"])

@@ -22,7 +22,7 @@ in
   };
 
   flake.modules.nixos.srv-geisha =
-    { config, pkgs, ... }:
+    { config, ... }:
     let
       user = config.my.host.userName;
     in
@@ -40,10 +40,6 @@ in
       users.users.${user} = {
         isNormalUser = true;
         inherit (config.my.host) extraGroups;
-        openssh.authorizedKeys.keys = [
-          (publicKey "geisha")
-          ''from="${hosts.nana.tailnet}" ${publicKey "homelab"}''
-        ];
       };
       # Both keys are administrator credentials. No CI user or fleet deploy key.
       security.sudo.wheelNeedsPassword = false;
@@ -94,29 +90,6 @@ in
           "--accept-dns=false"
         ];
       };
-      services.openssh = {
-        enable = true;
-        openFirewall = false;
-        generateHostKeys = false;
-        hostKeys = [
-          {
-            type = "ed25519";
-            path = "/etc/ssh/ssh_host_ed25519_key";
-          }
-        ];
-        authorizedKeysInHomedir = false;
-        settings = {
-          AllowUsers = [ user ];
-          PermitRootLogin = "no";
-          PasswordAuthentication = false;
-          KbdInteractiveAuthentication = false;
-          AuthenticationMethods = "publickey";
-        };
-      };
-      systemd.services.sshd.preStart = ''
-        actual=$(${pkgs.openssh}/bin/ssh-keygen -y -f /etc/ssh/ssh_host_ed25519_key)
-        test "$(cut -d' ' -f1,2 <<< "$actual")" = "$(cut -d' ' -f1,2 /etc/geisha/ssh-host.pub)"
-      '';
 
       # Caddy obtains and renews certificates for named app virtual hosts.
       # Don't request a certificate or publish a catch-all site on the bare host.

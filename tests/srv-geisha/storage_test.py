@@ -62,6 +62,29 @@ class Storage(unittest.TestCase):
         with self.assertRaises(SystemExit):
             storage.check_disks(*args, rescue=True, prepared=False)
 
+    def test_volume_detached_only_for_system_preparation_and_install(self):
+        original = self.root | {"fstype": "btrfs", "label": "fedora"}
+        # Initial survey and normal operation must never accept a missing volume.
+        for rescue, root in ((True, original), (False, self.root)):
+            with self.assertRaises(SystemExit):
+                storage.check_disks(SPEC, [self.disk, root], "8:0", "8:1", None,
+                                    rescue=rescue, prepared=not rescue)
+
+        for prepared, root in ((False, original), (True, self.root)):
+            def detached(*extra):
+                return storage.check_disks(SPEC, [self.disk, root, *extra], "8:0", "8:1", None,
+                                           rescue=True, prepared=prepared, detached=True)
+
+            self.assertEqual(detached(), (self.disk, root, None))
+            self.assertEqual(detached(device("iso", "11:0", 2, "rom")), (self.disk, root, None))
+            for unsafe in (self.data, device("unknown", "8:32", 60),
+                           device("alias", "7:1", 1, "loop", uuid=SPEC["data_uuid"])):
+                with self.assertRaises(SystemExit):
+                    detached(unsafe)
+            with self.assertRaises(SystemExit):
+                detached(device("extra", "8:2", 1, "part", pkname="system", mountpoints=["/boot"]))
+        self.assertEqual(self.check(), (self.disk, self.root, self.data))
+
     def test_bios_layout(self):
         # Exercise util-linux's actual argument and output contract on a
         # synthetic MBR, without touching any block device.

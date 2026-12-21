@@ -15,11 +15,27 @@ let
   fw = cfg.networking.firewall;
   deploy = self.geishaDeploy;
   vps = deploy.nodes.srv-geisha;
-  keysMatch =
-    account.openssh.authorizedKeys.keys == [
-      (publicKey "geisha")
-      ''from="${hosts.nana.tailnet}" ${publicKey "homelab"}''
-    ];
+  mac = publicKey "geisha";
+  shared = publicKey "homelab";
+  nana = ''from="${hosts.nana.tailnet}/32",restrict,pty ${shared}'';
+  accounts = [
+    "root"
+    "dkumlin"
+  ];
+  keysMatch = builtins.all (
+    name:
+    let
+      inherit (cfg.users.users.${name}.openssh) authorizedKeys;
+    in
+    authorizedKeys.keys == [
+      mac
+      nana
+    ]
+    && authorizedKeys.keyFiles == [ ]
+  ) accounts;
+  distinctKeys =
+    builtins.elemAt (lib.splitString " " mac) 1 != builtins.elemAt (lib.splitString " " shared) 1;
+  pinMatches = cfg.environment.etc."geisha/ssh-host.pub".text == hosts.geisha.sshHostKey;
   isolated = builtins.all (
     entry:
     !builtins.elem entry.name [
@@ -61,8 +77,11 @@ assert builtins.all (name: name == "lo") fw.trustedInterfaces;
 assert cfg.services.tailscale.enable && cfg.services.tailscale.authKeyFile == null;
 assert ssh.enable && !ssh.generateHostKeys && !ssh.authorizedKeysInHomedir;
 assert !ssh.settings.PasswordAuthentication && !ssh.settings.KbdInteractiveAuthentication;
-assert ssh.settings.PermitRootLogin == "no" && ssh.settings.AllowUsers == [ user ];
-assert keysMatch && account.openssh.authorizedKeys.keyFiles == [ ];
+assert ssh.settings.PermitRootLogin == "prohibit-password" && ssh.settings.AllowUsers == accounts;
+assert ssh.settings.AuthenticationMethods == "publickey";
+assert ssh.authorizedKeysFiles == [ "/etc/ssh/authorized_keys.d/%u" ];
+assert map (key: key.path) ssh.hostKeys == [ "/etc/ssh/ssh_host_ed25519_key" ];
+assert pinMatches && distinctKeys && keysMatch;
 assert account.linger && home.services.rex.enable && home.services.rex.extraListen == [ ];
 assert cfg.services.onepassword-secrets.enable && cfg.services.onepassword-secrets.users == [ ];
 assert cfg.services.prometheus.listenAddress == "127.0.0.1";
@@ -77,10 +96,16 @@ pkgs.runCommand "geisha-policy"
       pkgs.curl
       pkgs.jq
     ];
+    FEDORA_GRANT = self.packages.x86_64-linux.geisha-nana-root-key;
+    EXPECTED_GRANT = pkgs.writeText "expected-geisha-grant" "${nana}\n";
+    DEPLOY_PIN = self.packages.x86_64-linux.geisha-known-hosts;
+    EXPECTED_PIN = pkgs.writeText "expected-geisha-pin" "srv-geisha ${hosts.geisha.sshHostKey}\n";
     TRAITOR = ../../bin/traitor;
     CADDYFILE = cfg.services.caddy.configFile;
   }
   ''
+    cmp -s "$FEDORA_GRANT" "$EXPECTED_GRANT"
+    cmp -s "$DEPLOY_PIN" "$EXPECTED_PIN"
     export HOME=$TMPDIR/home
     mkdir -p "$HOME"
     bash ${./policy.sh}
