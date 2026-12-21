@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config.private) sshPublicKeys;
+in
 {
   flake.modules.nixos.ssh =
     _:
@@ -216,12 +220,12 @@
       };
 
       home.file = {
-        ".ssh/nana.pub".source = ../config/ssh/public-keys/nana.pub;
-        ".ssh/hatchi.pub".source = ../config/ssh/public-keys/hatchi.pub;
-        ".ssh/geisha.pub".source = ../config/ssh/public-keys/geisha.pub;
+        ".ssh/nana.pub".source = sshPublicKeys.nana;
+        ".ssh/hatchi.pub".source = sshPublicKeys.hatchi;
+        ".ssh/geisha.pub".source = sshPublicKeys.geisha;
         ".ssh/geisha_known_hosts".text = "${geisha.tailnet} ${geisha.sshHostKey}\n";
-        ".ssh/titan.pub".source = ../config/ssh/public-keys/titan.pub;
-        ".ssh/ci-deploy.pub".source = ../config/ssh/public-keys/ci-deploy.pub;
+        ".ssh/titan.pub".source = sshPublicKeys.titan;
+        ".ssh/ci-deploy.pub".source = sshPublicKeys.ciDeploy;
       };
 
       launchd.agents.openssh-agent = lib.mkIf isDarwin {

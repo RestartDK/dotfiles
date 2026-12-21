@@ -1,6 +1,7 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos homeManager;
+  inherit (config.private) sshPublicKeys;
 in
 {
   hatchi.credentialNames = [ "homelabSshKey" ];
@@ -14,10 +15,8 @@ in
       ...
     }:
     let
-      hatchiPublicKey = lib.strings.trim (builtins.readFile ../../../config/ssh/public-keys/hatchi.pub);
-      homelabSshPublicKey = lib.strings.trim (
-        builtins.readFile ../../../config/ssh/public-keys/homelab-ssh.pub
-      );
+      hatchiPublicKey = lib.strings.trim (builtins.readFile sshPublicKeys.hatchi);
+      homelabSshPublicKey = lib.strings.trim (builtins.readFile sshPublicKeys.homelab);
     in
     {
       imports = [

@@ -5,10 +5,9 @@
 }:
 let
   inherit (pkgs) lib;
-  hatchiPublicKey = lib.strings.trim (builtins.readFile ../../config/ssh/public-keys/hatchi.pub);
-  homelabSshPublicKey = lib.strings.trim (
-    builtins.readFile ../../config/ssh/public-keys/homelab-ssh.pub
-  );
+  inherit (import inputs.private) sshPublicKeys;
+  hatchiPublicKey = lib.strings.trim (builtins.readFile sshPublicKeys.hatchi);
+  homelabSshPublicKey = lib.strings.trim (builtins.readFile sshPublicKeys.homelab);
   secretsBefore =
     unit:
     builtins.elem "hatchi-secret-files.service" cfg.systemd.services.${unit}.requires

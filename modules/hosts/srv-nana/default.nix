@@ -48,8 +48,8 @@ in
       users.users.dkumlin = {
         linger = true;
         openssh.authorizedKeys.keyFiles = [
-          ../../../config/ssh/public-keys/nana.pub
-          ../../../config/ssh/public-keys/homelab-ssh.pub
+          network.sshPublicKeys.nana
+          network.sshPublicKeys.homelab
         ];
       };
 
