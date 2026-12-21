@@ -78,11 +78,14 @@ in
       system.stateVersion = "26.05";
     };
 
-  flake.modules.homeManager.srv-nana = {
-    home.username = "dkumlin";
-    home.homeDirectory = "/home/dkumlin";
-    home.stateVersion = "26.05";
-  };
+  flake.modules.homeManager.srv-nana =
+    { config, ... }:
+    {
+      home.username = "dkumlin";
+      home.homeDirectory = "/home/dkumlin";
+      home.stateVersion = "26.05";
+      home.packages = [ config.my.packages.dokploy ];
+    };
 
   flake.nixosConfigurations.srv-nana = inputs.nixpkgs-unstable.lib.nixosSystem {
     system = "x86_64-linux";
