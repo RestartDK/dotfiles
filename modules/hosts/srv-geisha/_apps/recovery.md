@@ -1,0 +1,80 @@
+# Geisha application handoff
+
+Import `flake.modules.nixos.srv-geisha-apps` only on the new host. The module alone starts nothing. Infrastructure owns the flake inputs, Caddy base, firewall, secret delivery, backup jobs and monitoring. Pin each reviewed repository separately. Map its `packages.x86_64-linux` outputs to `my.geishaApps.packages` using the table below. The package value, not a branch or source checkout, selects the release. A package change restarts its unit or changes the Caddy static root. Deploy matching frontends and APIs together for incompatible changes.
+
+Use `my.geishaApps.stores` for a **restored** store without clients. Clients add their own stores. Keep stores explicitly selected while removing or rolling back clients. Select upstream stacks separately with `my.geishaApps.stacks`. The restore guards reject absent data. They cannot tell whether data is current. Do not select any writer until a restore rehearsal and comparison pass. Do not run both hosts' schedulers, consumers, simulators or webhook endpoints at once.
+
+## Release and probe inventory
+
+All ten owned sources are RestartDK repositories on `main`. The old port is the Dokploy target, not a proposed public listener. Each public label below ends in `.danielkumlin.com`. New HTTP ports bind only to loopback. `static` means serve the package root with an SPA fallback. Units are `geisha-<selection>.service`; static sites have no unit.
+
+| Repository / output | Selection | Label, old → new port | Restore dependency and acceptance test |
+| --- | --- | --- | --- |
+| capstone / default | capstone | capstone, 3000 → 13101 | `artifact` server. Restore PG, then run `bin/capstone-migrate` once with the runtime database connection; compare participant, trial and questionnaire totals before enabling writes. GET `/`, existing session and authorized export. |
+| holodeck / backend | holodeck-backend | api.holodeck, 5000 → 13102 | Restore PG + Redis before startup table creation. GET `/health`; verify existing login, OAuth callback `/auth/google/callback` and a cache hit. |
+| holodeck / webapp | holodeck-webapp | holodeck, 3000 → 13103 | Rebuild assets; GET `/` and `/api/health` through the local proxy. Drain in-memory sessions before restart. |
+| flox / backend | flox-backend | api.flox, 5000 → 13104 | Restore PG + Redis; start after ML. Keep seeding and memory fallback off. GET `/health`, compare nodes, history and faults with restored counts. |
+| flox / ml | flox-ml | ml.flox, 8000 → 13105 | Model from package; GET `/health` and compare inference on a fixed non-production sample. |
+| flox / webapp | flox-webapp | flox, 3000 → static | Verify `/`, a deep link and data fetched from `api.flox`. |
+| flox / worker | flox-worker | private | Celery worker **without** beat. Restore PG + Redis together. Check worker ping and a controlled job once, with outbound side effects disabled. |
+| flox / classifier | flox-classifier | private | This is `celery -A worker.worker:app beat`, not a second worker. Restore Redis and stopped scheduler files `celerybeat-schedule*` as a set. Verify one scheduler, next due time and no duplicate deliveries. |
+| flox / simulator | flox-simulator | private | Rebuild; start last. Check one telemetry cycle reaches the restored backend, never the old one. |
+| dandori / server | dandori-server | api.dandori, 3000 → 13106 | Restore PG including Drizzle journal before startup migrations. GET `/`, verify session, CORS and user/account totals. |
+| dandori / web | dandori-web | web.dandori, 80 → static | Check deep link and login against `api.dandori`. |
+| offline-leetcode / default | offline-leetcode | offline-leetcode, 3000 → 13107 | Preserve its credential separately even though this revision has no reader. GET `/settings`, `/problems.json`; browser progress stays on the client. |
+| signscribe / default | signscribe | signscribe, 7860 → 13108 | Restore its own credential. GET `/`, check `/connect` and `/ws` upgrade with original forwarded host and HTTPS scheme. Drain calls first. |
+| bugpoint / client | bugpoint-client | bugpoint, 80 → static | Check deep link and API origin, including access gate. |
+| bugpoint / mcp | bugpoint-mcp | api.bugpoint, 8000 → 13109 | Preserve `contexts/` and `instructions/` if present; restart in-memory sessions. GET `/health`; verify `/sse` stream and MCP initialization. |
+| compl.ai / default | complai | complai, 3000 → 13110 | Preserve unexpired `rules/dynamic/` if needed; reconcile external sandboxes before retrying jobs. GET `/api/health`. |
+| playora / default | playora | playora and codex-hackathon, 3000 → 13111 | Single Nitro process; games and sessions are in memory. Drain, then verify both domains, `/api/health`, `/api/games` and Stockfish WASM. |
+| oncall / client | oncall-client | oncall, 80 → static | Restore `oncall-server` alongside. Check SPA route, `/api/health` (strip `/api`) and `/api/auth/linear/callback`. |
+| oncall / server | oncall-server | private, 3000 → 13112 | Restore stable signing secret, drain calls; verify `/health`, OAuth and session cookie. No database or Compose data volume. |
+
+Bugpoint and Compl.ai execute generated code. Keep them **unselected** until process, network and credential isolation have been approved. Dynamic users do not isolate a service from its own credentials or other loopback endpoints. Their Caddy routes are absent unless `trustedAuthPort` selects a local operator-only forward-auth service. Verify unauthenticated denial on both hosts and authenticated browser/API flows, including cross-origin requests. Do not use this gate as a substitute for execution isolation.
+
+## Secret delivery
+
+Provision `runtimeDirectory` (default `/run/geisha-apps`) before starting units and again at boot. Root owns the directory, mode 0700. Use separate mode 0400 `<selection>.env` files for the services below. Use plain, single-line assignments compatible with the consumer. Do not source shell fragments. Never build with these files or put values into Nix, arguments, logs or this repository. Exclude old listener, seed, fallback, container path and DNS settings. Keep encrypted, independently recoverable versions of each secret set and its matching backup. Preserve signing and encryption secrets across restores. Restart the affected unit after reprovisioning.
+
+- `capstone`: database URL, support provider and export authorization.
+- `holodeck-backend`: database and Redis URLs, stable app secret, OpenAI, Google OAuth and ElevenLabs credentials. The web proxy uses the local target.
+- `flox-backend`, `flox-worker`, `flox-classifier`: per-process database/broker URLs as required; retain provider, telephony and webhook credentials only for their consumers. Ensure the worker uses the same database as the backend. Do not reuse the Docker model path.
+- `dandori-server`: database URL, Better Auth secret, Google OAuth and generative AI credentials.
+- `signscribe`: Google API credential. Recover the two independent Dokploy file mounts formerly at `/app/server/gpc_creds.json` as `signscribe.json` and `offline-leetcode.json` respectively. Compare each to its own encrypted source by digest privately, validate JSON and confirm only the matching unit receives `gpc_creds.json` via `LoadCredential`. Remove obsolete absolute path overrides. Never serve them from a static root.
+- `complai`: Anthropic and Daytona credentials. `playora`: voice/model provider configuration. `oncall-server`: ElevenLabs, Google generative AI, Linear OAuth and session signing credentials. Bugpoint uses request-scoped credentials, not a host API secret.
+- Each `<selection>-postgres.env` below supplies database, user and password for its own cluster. `umami.env` uses the private DNS name `geisha-umami-postgres`, PostgreSQL type and original app secret. `sparkyfitness-server.env` needs original database and restricted app roles, encryption and auth secrets, administrator, signup, proxy trust, timezone and log policy. Verify encrypted integrations still decrypt. Preserve credentials in the secret manager, not in the volume archive.
+
+## Recovery sets
+
+Offline procedure for the infrastructure backup framework, **not** a deployment script. Freeze writes, record a cutoff and capture all members of each set at the same point. Use a private encrypted staging area, compare checksums after transfer and retain the prior generation. Practice on an isolated network with outbound mail, webhooks and external jobs disabled. Keep old data intact and read-only until acceptance. Once new writes begin, rollback requires reconciliation or a fresh reverse restore, not just a DNS change.
+
+All data binds below are relative to `/srv/geisha/apps/` on the verified data volume. Reserve `/var/lib/geisha` for infrastructure control files. Data units bind to `srv-geisha.mount` and `geisha-data.service` and require a writable mount. Preserve numeric owners, modes, ACLs and symlinks. `podman-geisha-<name>.service` owns container `geisha-<name>`. Back up PostgreSQL logically, **not** by copying live files. Each managed source is its own Dokploy `<appName>-data` volume; resolve the exact project and mount before capture. The two embedded sources are separate Compose volumes, not managed databases.
+
+| Store name / source | PG major, source mount | Destination bind / access | Restore checks |
+| --- | --- | --- | --- |
+| capstone-postgres / capstone | 18, `/var/lib/postgresql/18/docker` | `capstone-postgres/18/docker`, 13201 | `participants`, `trials`, `questionnaire_responses`, Drizzle journal |
+| holodeck-postgres / holodeck | 15, `/var/lib/postgresql/data` | `holodeck-postgres`, 13202 | `users`, `auth_sessions`, OAuth associations |
+| flox-postgres / Flox | 15, `/var/lib/postgresql/data` | `flox-postgres`, 13203 | `backend_nodes`, `backend_node_history`, `backend_faults`, `building_documents` |
+| dandori-postgres / Dandori AI | 15, `/var/lib/postgresql/data` | `dandori-postgres`, 13204 | user, account and session rows plus migrations |
+| umami-postgres / Umami `db-data` | 15 Alpine, `/var/lib/postgresql/data` | `umami-postgres`, 13207 | website IDs, users, sessions, events per website and latest event timestamp |
+| sparkyfitness-postgres / SparkyFitness `postgresql` | 18.3 Alpine, `/var/lib/postgresql` | `sparkyfitness-postgres/18/docker`, 13208 | both DB roles and grants, user and food log totals, upload references |
+
+In the native backup inventory register all six PostgreSQL and both Redis endpoints by loopback port, not Docker selectors. Use the project names `capstone`, `holodeck`, `flox`, `dandori`, `umami`, `sparkyfitness` under `postgres` and `holodeck`, `flox` under `redis`. Pick a populated, schema-qualified probe table per cluster from the restored schema. The `files` groups must include the complete RustDesk directory, SparkyFitness backups, uploads, native writable directories and the encrypted recovery configuration for Umami. Umami analytics live in PostgreSQL, not a second file volume. Confirm the backup job can reach the loopback ports and that each encrypted file group contains real recovery data before enabling the timer.
+
+1. Inventory all non-template databases, roles, ownership, extensions, collations, migrations and sequences for each cluster. Capture `pg_dumpall --globals-only` into encrypted storage and `pg_dump --format=custom` per database using a compatible client. Check every exit code, `pg_restore --list` and archive digest. Globals contain sensitive role material. Never print them. Also keep a consistent stopped-volume recovery copy for same-version rollback.
+2. Initialize an **isolated** empty cluster with the matching pinned image and target layout. For PG18 bind the parent of `18/docker` at `/var/lib/postgresql`; for PG15 bind the data directory itself. Reconcile bootstrap roles, restore globals with `psql -X -v ON_ERROR_STOP=1`, install extensions, recreate database owners and restore custom archives with `pg_restore --exit-on-error` preserving grants. Run `ANALYZE`, compare counts, sequences and migrations to the cutoff and test login as the actual application role. Shut down cleanly before handing the bind to the module. Never point PG18 at PG15 files.
+3. Check `PG_VERSION` and owner, start the store alone, verify authenticated reads and `pg_isready` before clients. The original managed external ports 55557 (capstone) and 55555 (Dandori) are **not** republished. Inventory external consumers before moving them to private access. Never override `PGDATA` in an env file.
+
+### Redis 7
+
+`holodeck-redis` (13205) and `flox-redis` (13206) each bind their own directory of the same name at `/data`. Preserve all logical DBs, TTLs and ACLs. Stop producers and drain or account for queued, scheduled and unacknowledged tasks first. Record `INFO keyspace`, queue depths and TTL samples privately. Complete `BGSAVE`, verify `LASTSAVE` advanced and persistence status succeeded. Archive the final `dump.rdb` plus the stopped volume including any multipart AOF directory and manifest. Verify with `redis-check-rdb` and `redis-check-aof` without repair. Never mix generations or replay a stale AOF over a newer snapshot.
+
+Restore each full set separately. Supply `<store>.conf` in the runtime directory, readable by the image Redis UID through the read-only mount, not other host users. Set data directory `/data`, filename `dump.rdb`, original persistence mode and authenticated access. For RDB-only conversion load with AOF off first; enable and verify a new AOF only after the data matches. Require unauthenticated rejection, authenticated `PING`, per-DB counts adjusted for expirations, TTL samples and clean restart. Check Holodeck cache/session continuity separately from Flox broker/result state and scheduler. Do not purge queues to make checks pass.
+
+### Files and upstream stacks
+
+- `rustdesk`: stop both daemons. Encrypt and restore the **entire** shared `rustdesk-data` volume (`/root`) to `rustdesk/`, including the identity pair and SQLite database with sidecars. Keep private permissions. Compare the public fingerprint privately and run SQLite integrity checks on a copy before either process can generate a new identity. Test an existing client's registration, NAT test, direct session and relay. TCP 21115/21116 and UDP 21116 go to hbbs, TCP 21117 to hbbr. The old Compose mapped both WebSocket ports to hbbr; route TCP 21118 to hbbs and 21119 to hbbr and check both. `rustdeskBind` defaults to loopback. Infrastructure must explicitly approve the bind and firewall separately.
+- `excalidraw`: no server volume. Retain the pinned image and original origin for browser storage. Check `excalidraw` → 13113 → 80, editor assets and reopening a local drawing. Do not mistake client data for server backups.
+- `umami`: restore the analytics cluster **before** starting 3.0.3. Check `umami` → 13114 → 3000, `/api/heartbeat`, existing dashboards, tracker URL and historical event totals before a controlled test event in rehearsal.
+- `sparkyfitness`: stop the frontend and server for the database cutoff. Archive `uploads` and `backups` with checksums, restore to `sparkyfitness/uploads` and `sparkyfitness/backups` (container `/app/SparkyFitnessServer/uploads` and `/app/SparkyFitnessServer/backup`). Verify manifests and read/write ownership, then start DB, v1.11.0 server (private 3010) and frontend in order. Check `sparkyfitness` → 13115 → 80, login, existing attachment download, and opening a restored backup in isolation.
+- Native writable state: back up the stopped `flox-classifier`, `bugpoint-mcp` and `complai` directories under `/srv/geisha/apps/`. Restore or create each directory with mode 0700 owned by its `geisha-<selection>` system user and group. Each unit sees only its own directory bound over its runtime working directory. Recover available files from the old writable layers before retiring containers. If no scheduler file survives, reconcile due tasks and broker contents before the first tick. All other native packages use disposable runtime directories. Never archive `/run` or the Nix store as application data.
