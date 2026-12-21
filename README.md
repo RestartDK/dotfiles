@@ -78,7 +78,7 @@ After CI passes on a push to `main`, the server and gaming desktop each build an
 
 Run `ssh geisha` or `ssh srv-geisha` on Nana or a Mac to log in as `dkumlin` over Tailscale. The Macs use the Geisha key in 1Password. Only Nana's tailnet address can use the shared homelab key on Geisha.
 
-Geisha runs Fedora. From a Mac, run `nix run .#geisha-ssh` to provision the account or apply key changes. This manages `/home/dkumlin/.ssh/authorized_keys`, not root's keys. Verify any replacement SSH host key independently before updating `hosts.geisha` in `dotfiles-private`.
+If Geisha's SSH host key changes, verify the new key independently before updating `hosts.geisha` in `dotfiles-private`.
 
 ## Waking Nana
 
