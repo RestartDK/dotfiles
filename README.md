@@ -78,6 +78,8 @@ After CI passes on a push to `main`, the server and gaming desktop each build an
 
 Run `ssh geisha` or `ssh srv-geisha` on Nana or a Mac to log in as `dkumlin` over Tailscale. The Macs use the Geisha key in 1Password. Only Nana's tailnet address can use the shared homelab key on Geisha.
 
+For an administrative shell from Nana, use `ssh root@geisha`. The root grant allows a terminal but disables SSH forwarding. On Fedora, run `nix build .#geisha-nana-root-key` on the Mac and append the single line from `result` to Geisha's `/root/.ssh/authorized_keys` once. Keep the existing Mac key. The `srv-geisha` NixOS module declares the same Nana grant for the migration.
+
 If Geisha's SSH host key changes, verify the new key independently before updating `hosts.geisha` in `dotfiles-private`.
 
 ## Geisha migration and deployment
