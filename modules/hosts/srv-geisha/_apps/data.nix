@@ -5,7 +5,9 @@
     "srv-geisha.mount"
     "geisha-data.service"
   ];
-  assertions = {
+  assertions = name: {
+    # Root-owned operator attestation, never created by a generation or a service.
+    AssertFileNotEmpty = "/var/lib/geisha/restored/${name}";
     AssertPathIsMountPoint = "/srv/geisha";
     AssertPathIsReadWrite = "/srv/geisha";
   };

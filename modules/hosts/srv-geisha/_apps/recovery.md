@@ -30,7 +30,11 @@ All ten owned sources are RestartDK repositories on `main`. The old port is the 
 | oncall / client | oncall-client | oncall, 80 → static | Restore `oncall-server` alongside. Check SPA route, `/api/health` (strip `/api`) and `/api/auth/linear/callback`. |
 | oncall / server | oncall-server | private, 3000 → 13112 | Restore stable signing secret, drain calls; verify `/health`, OAuth and session cookie. No database or Compose data volume. |
 
-Bugpoint and Compl.ai execute generated code. Keep them **unselected** until process, network and credential isolation have been approved. Dynamic users do not isolate a service from its own credentials or other loopback endpoints. Their Caddy routes are absent unless `trustedAuthPort` selects a local operator-only forward-auth service. Verify unauthenticated denial on both hosts and authenticated browser/API flows, including cross-origin requests. Do not use this gate as a substitute for execution isolation.
+The Fedora inventory found both Flox backend-classifier and node-simulator at **0/1, No such image**. Their intended packages are `classifier` (standalone Celery beat) and `simulator` (telemetry producer). Keep both unselected until their restart and any replay have separate approval. Packaging is not evidence that either source replica was running.
+
+Bugpoint and Compl.ai run generated Python only in a fresh Wasmtime guest. Use the WASI-only package revisions. The host supplies the runner; there is no native Python fallback. The guest sees its read-only standard library and standard streams, not provider credentials, service files, container sockets or a network. Execution has fuel, time, memory and output limits. Rules that require native extensions or host resources are not supported. Compl.ai's provider validation is a separate outbound integration.
+
+Keep both applications unselected until the local-only packages have been reviewed. Their Caddy routes are absent unless `trustedAuthPort` selects a local operator-only forward-auth service. Verify unauthenticated denial on both hosts and authenticated browser/API flows, including cross-origin requests. Do not use this gate as a substitute for execution isolation.
 
 ## Secret delivery
 
@@ -45,6 +49,8 @@ Provision `runtimeDirectory` (default `/run/geisha-apps`) before starting units 
 - Each `<selection>-postgres.env` below supplies database, user and password for its own cluster. `umami.env` uses the private DNS name `geisha-umami-postgres`, PostgreSQL type and original app secret. `sparkyfitness-server.env` needs original database and restricted app roles, encryption and auth secrets, administrator, signup, proxy trust, timezone and log policy. Verify encrypted integrations still decrypt. Preserve credentials in the secret manager, not in the volume archive.
 
 ## Recovery sets
+
+Follow the host's restore drill first. Keep the data mount read-only until infrastructure approves the writable phase. After comparing a restored set to the verified snapshot, the operator records the snapshot reference and check result in a root-owned, nonempty mode 0600 file under `/var/lib/geisha/restored/` (directory 0700). Use the store name for each database or Redis, `rustdesk` for both identity consumers, `sparkyfitness-server` for the file pair and the selection name for each native writable directory. Remove the corresponding attestation before replacing a set. A generation never issues attestations. These start gates do not grant deployment permission or replace the host's proof, backup or deployment controls.
 
 Offline procedure for the infrastructure backup framework, **not** a deployment script. Freeze writes, record a cutoff and capture all members of each set at the same point. Use a private encrypted staging area, compare checksums after transfer and retain the prior generation. Practice on an isolated network with outbound mail, webhooks and external jobs disabled. Keep old data intact and read-only until acceptance. Once new writes begin, rollback requires reconciliation or a fresh reverse restore, not just a DNS change.
 

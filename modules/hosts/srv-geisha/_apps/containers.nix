@@ -195,7 +195,19 @@ let
       requires = [ dependency ];
       after = [ dependency ] ++ lib.optionals (check != "") data.units;
       bindsTo = lib.optionals (check != "") data.units;
-      unitConfig = lib.optionalAttrs (check != "") data.assertions;
+      unitConfig = lib.optionalAttrs (check != "") (
+        data.assertions (
+          if
+            builtins.elem name [
+              "hbbs"
+              "hbbr"
+            ]
+          then
+            "rustdesk"
+          else
+            name
+        )
+      );
       serviceConfig = lib.optionalAttrs (check != "") {
         ExecStartPre = lib.mkBefore [
           (pkgs.writeShellScript "check-${name}" ''

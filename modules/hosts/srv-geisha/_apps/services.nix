@@ -1,10 +1,16 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.my.geishaApps;
   catalog = import ./catalog.nix;
   selected = lib.intersectAttrs cfg.packages catalog;
   servers = lib.filterAttrs (_: app: app ? bin) selected;
   data = import ./data.nix;
+  python = import ./python-wasi.nix { inherit pkgs; };
   stateUsers = map (name: "geisha-${name}") (
     builtins.attrNames (lib.filterAttrs (_: app: app.state or false) servers)
   );
@@ -16,6 +22,8 @@ let
       persistent = app.state or false;
       cwd = "/run/${id}";
       state = "${data.root}/${name}";
+      isolated = app.restricted or false;
+      command = "${cfg.packages.${name}}/bin/${app.bin}";
     in
     lib.nameValuePair id {
       description = "Geisha ${name}";
@@ -23,7 +31,9 @@ let
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ] ++ deps ++ lib.optionals persistent data.units;
       bindsTo = lib.optionals persistent data.units;
-      unitConfig = lib.optionalAttrs persistent (data.assertions // { AssertPathIsDirectory = state; });
+      unitConfig = lib.optionalAttrs persistent (
+        (data.assertions name) // { AssertPathIsDirectory = state; }
+      );
       requires = deps;
       environment = {
         HOME = cwd;
@@ -32,7 +42,11 @@ let
       // lib.optionalAttrs (app ? port) { PORT = toString app.port; }
       // (app.environment or { });
       serviceConfig = {
-        ExecStart = "${cfg.packages.${name}}/bin/${app.bin}";
+        ExecStart =
+          if isolated then
+            "${pkgs.coreutils}/bin/env WASI_PYTHON=${python}/bin/python-wasi ${command}"
+          else
+            command;
         DynamicUser = !persistent;
         User = id;
         WorkingDirectory = cwd;
@@ -64,6 +78,16 @@ let
           "AF_INET6"
         ];
         CapabilityBoundingSet = "";
+      }
+      // lib.optionalAttrs isolated {
+        InaccessiblePaths = [
+          "-/run/docker.sock"
+          "-/run/podman"
+        ];
+        MemoryMax = "1G";
+        TasksMax = 64;
+        CPUQuota = "200%";
+        LimitCORE = 0;
       };
     };
   spa = name: ''
@@ -106,6 +130,12 @@ let
 in
 {
   assertions = [
+    {
+      assertion = lib.all (name: cfg.packages.${name}.requiresWasiPython or false) (
+        builtins.attrNames (lib.filterAttrs (_: app: app.restricted or false) servers)
+      );
+      message = "Bugpoint MCP and Compl.ai must use the WASI-only Python bridge, not a native interpreter.";
+    }
     {
       assertion = lib.subtractLists (builtins.attrNames catalog) (builtins.attrNames cfg.packages) == [ ];
       message = "Unknown my.geishaApps.packages service. Use names from _apps/catalog.nix.";
