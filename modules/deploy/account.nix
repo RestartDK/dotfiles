@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config.private) sshPublicKeys;
+in
 {
   flake.modules.nixos.deploy =
     {
@@ -29,7 +33,7 @@
           createHome = true;
           home = "/var/lib/${cfg.userName}";
           shell = pkgs.bashInteractive;
-          openssh.authorizedKeys.keyFiles = [ ../../config/ssh/public-keys/ci-deploy.pub ];
+          openssh.authorizedKeys.keyFiles = [ sshPublicKeys.ciDeploy ];
         };
 
         nix.settings.trusted-users = [ cfg.userName ];
