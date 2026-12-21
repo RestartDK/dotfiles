@@ -104,6 +104,7 @@
 
     let
       isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+      inherit (network.hosts) geisha;
       quote = s: "\"${s}\"";
       onePasswordAgent = "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
       opensshAgent = "${config.home.homeDirectory}/.ssh/openssh-agent.sock";
@@ -173,6 +174,16 @@
           ]
           // fleetIdentity;
 
+          geisha = {
+            header = "Host geisha srv-geisha";
+            HostName = geisha.tailnet;
+            User = "dkumlin";
+            StrictHostKeyChecking = "yes";
+            UserKnownHostsFile = "~/.ssh/geisha_known_hosts";
+          }
+          // agentIdentities [ "~/.ssh/geisha.pub" ]
+          // fleetIdentity;
+
           dkumlin-framework = {
             User = "dkumlin";
           }
@@ -207,6 +218,8 @@
       home.file = {
         ".ssh/nana.pub".source = ../config/ssh/public-keys/nana.pub;
         ".ssh/hatchi.pub".source = ../config/ssh/public-keys/hatchi.pub;
+        ".ssh/geisha.pub".source = ../config/ssh/public-keys/geisha.pub;
+        ".ssh/geisha_known_hosts".text = "${geisha.tailnet} ${geisha.sshHostKey}\n";
         ".ssh/titan.pub".source = ../config/ssh/public-keys/titan.pub;
         ".ssh/ci-deploy.pub".source = ../config/ssh/public-keys/ci-deploy.pub;
       };
