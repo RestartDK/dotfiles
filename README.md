@@ -74,6 +74,12 @@ Every CI run evaluates all Linux hosts, then all Darwin hosts. Only the server g
 
 After CI passes on a push to `main`, the server and gaming desktop each build and activate their own configuration. Laptops update separately.
 
+## Geisha SSH access
+
+Run `ssh geisha` or `ssh srv-geisha` on Nana or a Mac to log in as `dkumlin` over Tailscale. The Macs use the Geisha key in 1Password. Only Nana's tailnet address can use the shared homelab key on Geisha.
+
+If Geisha's SSH host key changes, verify the new key independently before updating `hosts.geisha` in `dotfiles-private`.
+
 ## Waking Nana
 
 Keep Nana plugged in and connect Ethernet to the Intel port (`enp6s0`). In the ASUS BIOS, enable **Advanced → APM Configuration → Power On By PCI-E** and disable **ErP Ready**. Apply the NixOS configuration while Nana is on before testing wake from shutdown.

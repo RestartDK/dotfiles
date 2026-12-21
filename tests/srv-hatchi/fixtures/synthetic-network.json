@@ -3,6 +3,10 @@
     "broadcast": "192.168.1.255"
   },
   "hosts": {
+    "geisha": {
+      "tailnet": "100.64.0.50",
+      "sshHostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG1v7J763LbYR1W0dtLK2o7l8qGGH15sQgd64KTUvyd2"
+    },
     "hatchi": {
       "lan": "192.168.1.10",
       "tailnet": "100.64.0.10"

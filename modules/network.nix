@@ -12,12 +12,19 @@
       };
       options.my.hosts = mkOption {
         default = { };
-        description = "LAN and tailnet addresses of each house host, with an optional wired MAC address.";
+        description = "Tailnet hosts, with optional LAN addresses, wired MAC addresses and SSH host keys.";
         type = types.attrsOf (
           types.submodule {
             options = {
-              lan = mkOption { type = types.strMatching "[0-9.]+"; };
+              lan = mkOption {
+                type = types.nullOr (types.strMatching "[0-9.]+");
+                default = null;
+              };
               tailnet = mkOption { type = types.strMatching "[0-9.]+"; };
+              sshHostKey = mkOption {
+                type = types.nullOr types.str;
+                default = null;
+              };
               mac = mkOption {
                 type = types.nullOr (types.strMatching "([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}");
                 default = null;
