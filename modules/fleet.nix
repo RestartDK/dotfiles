@@ -15,7 +15,16 @@ let
   fleetInventory = {
     schemaVersion = 1;
     hosts = map (name: { inherit name; }) (
-      builtins.attrNames (lib.filterAttrs (_: settings: settings ? User) sshSettings)
+      builtins.attrNames (
+        lib.filterAttrs (
+          name: settings:
+          settings ? User
+          && !builtins.elem name [
+            "geisha"
+            "srv-geisha"
+          ]
+        ) sshSettings
+      )
     );
   };
 in

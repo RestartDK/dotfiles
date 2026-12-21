@@ -4,6 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Successful push runs trigger the LAN rollout. VPS-only revisions must
+    # not create such a run. Keep PR verification independent of this filter.
+    paths-ignore:
+      - modules/hosts/srv-geisha/**
+      - tests/srv-geisha/**
+      - .github/workflows/geisha.yml
   workflow_dispatch:
 
 permissions:
@@ -59,7 +65,7 @@ jobs:
       - name: Evaluate Linux hosts
         run: |
           nix eval --json .#nixosConfigurations \
-            --apply 'builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath)' > /dev/null
+            --apply 'hosts: builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath) (removeAttrs hosts [ "srv-geisha" ])' > /dev/null
 
       - name: Evaluate Darwin hosts
         run: |
