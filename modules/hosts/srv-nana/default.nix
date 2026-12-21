@@ -53,6 +53,11 @@ in
         ];
       };
 
+      my.secrets.keys.cloudflareApiToken = {
+        reference = network.personalSecretReferences.cloudflareApiToken;
+        path = "${config.my.host.homeDirectory}/.opnix-cloudflare-api-token";
+      };
+
       my.secrets.keys.homelabSshKey = {
         reference = network.personalSecretReferences.homelabSshKey;
         path = "/run/onepassword-ssh/id_ed25519";

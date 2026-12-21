@@ -23,6 +23,7 @@ let
       userName = "dkumlin";
       group = nana.users.users.dkumlin.group;
       secrets = [
+        "cloudflareApiToken"
         "homelabSshKey"
         "mangyApiKey"
         "opencodeApiKey"
@@ -74,6 +75,7 @@ assert builtins.all (
     opencode = cfg.secrets.opencodeApiKey;
     home = config.home-manager.users.${userName};
     homeDir = home.home.homeDirectory;
+    cloudflareToken = cfg.secrets.cloudflareApiToken or null;
     fleetKey = cfg.secrets.homelabSshKey or null;
     mangyKey = cfg.secrets.mangyApiKey or null;
   in
@@ -87,6 +89,17 @@ assert builtins.all (
   && opencode.reference == privateValues.personalSecretReferences.opencodeApiKey
   && opencode.path == "${homeDir}/.opnix-opencode-api-key"
   && cfg.secretPaths.opencodeApiKey == opencode.path
+  && (
+    cloudflareToken == null
+    || (
+      cloudflareToken.reference == privateValues.personalSecretReferences.cloudflareApiToken
+      && cloudflareToken.path == "${homeDir}/.opnix-cloudflare-api-token"
+      && cfg.secretPaths.cloudflareApiToken == cloudflareToken.path
+      && cloudflareToken.owner == userName
+      && cloudflareToken.group == group
+      && cloudflareToken.mode == "0400"
+    )
+  )
   && (
     fleetKey == null
     || (
@@ -118,6 +131,7 @@ assert builtins.all (
   && !(home.home.file ? ".pi/agent/auth.json")
   && !(home.home.sessionVariables ? OPENROUTER_API_KEY)
   && !(home.home.sessionVariables ? OPENCODE_API_KEY)
+  && !(home.home.sessionVariables ? CLOUDFLARE_API_TOKEN)
 ) personalHosts;
 assert mac.launchd.daemons.opnix-secrets.serviceConfig.RunAtLoad;
 assert twinMac.launchd.daemons.opnix-secrets.serviceConfig.RunAtLoad;

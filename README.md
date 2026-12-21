@@ -96,6 +96,8 @@ Hatchi refreshes credentials hourly. Run `sudo systemctl start opnix-secrets-pol
 
 On each Mac and Nana, use a separate read-only 1Password service account with access to the required vault. Never provision these tokens on Cobb machines. Pipe the service-account token, not an API key, into `sudo opnix token set` after `sudo -v`. This writes `/etc/opnix-token`.
 
+On Nana, opnix writes the Cloudflare API token to `~/.opnix-cloudflare-api-token` (mode `0400`). Read it only in the command that needs it. The token is not exported to every shell.
+
 After rotating credentials, run `sudo launchctl kickstart -k system/org.nixos.opnix-secrets` on macOS or `sudo systemctl restart opnix-secrets.service` on Nana. Check `~/.opnix-openrouter-api-key` is nonempty and mode `0400` without printing it. Mint Nana's Mangy key in Mangy before updating its 1Password field. Removing a profile does not revoke tokens or erase cached keys.
 
 ## Rules
