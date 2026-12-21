@@ -427,7 +427,7 @@ assert lib.hasInfix "home-manager" home.home.activationPackage.drvPath;
 assert
   cfg.networking.nameservers == [
     "1.1.1.1"
-    "9.9.9.9"
+    "1.0.0.1"
   ];
 assert
   cfg.services.logind.settings.Login == {

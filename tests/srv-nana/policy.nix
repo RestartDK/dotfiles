@@ -26,7 +26,7 @@ assert
     cfg.my.hosts.hatchi.lan
     cfg.my.hosts.hatchi.tailnet
     "1.1.1.1"
-    "9.9.9.9"
+    "1.0.0.1"
   ];
 assert cfg.networking.networkmanager.dns == "none";
 assert builtins.elem "cache.${cfg.my.domain}" cfg.networking.hosts.${cfg.my.hosts.hatchi.lan};
