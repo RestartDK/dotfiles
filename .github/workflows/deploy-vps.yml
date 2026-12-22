@@ -67,7 +67,7 @@ jobs:
           log-public-key: false
       - name: Deploy the verified VPS revision
         if: steps.gate.outputs.output != ''
-        run: ./bin/traitor deploy-vps "$TARGET" --automatic
+        run: ./bin/traitor deploy "$TARGET" --automatic
       - name: Record healthy output
         if: success() && steps.gate.outputs.output != ''
         env:

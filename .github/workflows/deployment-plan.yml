@@ -42,13 +42,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GROUP: ${{ inputs.group }}
           REVISION: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ $head != "$REVISION" ]]; then
-            echo 'hosts=[]' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          ./bin/traitor plan "$GROUP" > "$RUNNER_TEMP/plan.json"
-          jq -r 'to_entries[] | "- \(.key): \(.value.action) (\(.value.reason))"' "$RUNNER_TEMP/plan.json" >> "$GITHUB_STEP_SUMMARY"
-          jq -cr '"hosts=" + ([to_entries[] | select(.value.action == "deploy") | .key] | tojson)' "$RUNNER_TEMP/plan.json" >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/rollout.sh plan

@@ -18,7 +18,15 @@ reject() {
 }
 
 for target in srv-geisha geisha; do
-  reject 2 deploy "$target"
+  reject 1 deploy "$target"
+  reject 2 deploy "$target" --remote-build
+  reject 2 deploy "$target" --skip-checks
+  reject 2 deploy "$target" --dry-run --automatic
+  reject 2 deploy "$target" --dry-run --dry-run
+  reject 2 deploy "$target" --hostname=srv-nana
+  reject 2 deploy "$target" --automatic
+  reject 2 verify "$target" policy extra
+  HOSTNAME=$target reject 2 deploy nana
   HOSTNAME=$target reject 2 deploy srv-hatchi
   HOSTNAME=$target reject 2 deploy srv-nana
   reject 2 install srv-hatchi "root@$target" --confirm-destroy
@@ -27,22 +35,17 @@ for target in srv-geisha geisha; do
 done
 reject 2 install srv-hatchi root@GEISHA --confirm-destroy
 reject 2 install srv-hatchi root@srv-geisha.example.invalid --confirm-destroy
-for target in srv-nana srv-hatchi geisha srv-geisha.example.invalid '*' ''; do
-  reject 2 deploy-vps "$target" --confirm-deploy
+for target in srv-unknown srv-geisha.example.invalid GEISHA srv-srv-geisha '*' ''; do
+  reject 2 deploy "$target" --dry-run
 done
-reject 2 deploy-vps srv-unknown --confirm-deploy
-reject 2 deploy-vps srv-geisha
-reject 2 deploy-vps srv-geisha --confirm-deploy --hostname=srv-nana
-reject 2 deploy-vps srv-geisha --automatic
-reject 2 deploy-vps srv-nana --automatic
-reject 2 deploy-vps srv-geisha --automatic --confirm-deploy
-reject 2 plan srv-geisha
-reject 2 plan homelab --force
+reject 2 deploy srv-nana --automatic
+reject 2 deploy geisha --confirm-deploy
+reject 2 deploy-vps srv-geisha --confirm-deploy
+reject 2 plan homelab
 reject 2 install srv-geisha
 reject 2 install srv-geisha root@example.invalid --confirm-destroy
 reject 2 install srv-geisha --confirm-install extra
 reject 2 verify srv-geisha --skip-checks
-reject 1 deploy-vps srv-geisha --confirm-deploy
 reject 1 install srv-geisha --confirm-install
 reject 1 install srv-geisha --preflight
 reject 1 install srv-geisha --preflight-detached

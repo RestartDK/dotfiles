@@ -54,7 +54,7 @@ Directories that hold config are linked recursively, so the target is a real dir
 ```bash
 ./bin/traitor re
 ./bin/traitor check
-./bin/traitor deploy <host> --remote-build
+./bin/traitor deploy hatchi --remote-build
 ./bin/traitor update
 ./bin/traitor rollback
 ```
@@ -74,7 +74,7 @@ The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendri
 
 Both groups verify pull requests and pushes to `main`. Only a successful same-repository push to `main` can start its group's rollout. Manual verification cannot deploy. The planner compares each enabled host's NixOS system output with its last healthy GitHub deployment, not the files touched or the previous commit. No history means an initial rollout for enabled hosts. Subsequent unchanged outputs skip SSH, including Wake-on-LAN. A failed rollout does not advance that host's baseline.
 
-Run `traitor plan homelab` or `traitor plan vps` with `gh`, `jq` and Nix to see each target, output, previous output, decision and reason. This reads GitHub deployment records but does not contact the hosts. For an offline comparison, pass `--from FILE` with a JSON object mapping host names in that group to previously healthy NixOS output paths. An empty object simulates the first rollout. Runtime secret rotation and manual rollbacks are not changes to Nix outputs.
+The workflow summary shows why each host was selected or skipped. The baseline records what CI last verified, not the live state after a manual rollback or a runtime secret rotation. Use `traitor deploy hatchi`, `traitor deploy nana` or `traitor deploy geisha` to target one host explicitly. The full `srv-` names work too. Homelab `--dry-run` uses deploy-rs remote dry activation. VPS `--dry-run` builds and verifies the candidate locally without SSH or activation.
 
 ## Geisha SSH access
 
@@ -88,7 +88,7 @@ If Geisha's SSH host key changes, verify the new key independently before updati
 
 Geisha is not a homelab target. `vps.srv-geisha.autoDeploy` is off and `deployKey` is null. Keep both that way through migration. There is no automation account while the key is unset.
 
-Run these checks from an x86_64-linux checkout without contacting the VPS:
+Run `./bin/traitor verify geisha` from an x86_64-linux checkout with KVM for all three checks, or select one. None contacts the VPS:
 
 - `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts and backup recovery.
 - `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.
@@ -120,7 +120,7 @@ Use a local virtual or serial console on a trusted x86_64 NixOS installer ISO bo
 
 ### Subsequent releases
 
-Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main` run `./bin/traitor deploy-vps srv-geisha --confirm-deploy`. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
+Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main`, run `./bin/traitor deploy geisha` and type `srv-geisha` at the prompt. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
 
 Caddy handles automatic HTTPS for named app virtual hosts. Its health endpoint, Prometheus and both exporters listen only on loopback. Inspect `/alerts` on local port 9090 over a Mac SSH tunnel. Blackbox probes Caddy and the tailnet SSH port. Node exporter reports unit state, mounts, disk space and the last verified restore. Check `geisha-backup.timer` and `geisha-backup.service`. Require a successful manual native backup and restore drill after importing application data. Daily backups verify restoration; the alert threshold is 30 hours. Configure independent external uptime and alert delivery before relying on local monitoring for outages.
 

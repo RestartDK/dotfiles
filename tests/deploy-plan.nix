@@ -25,20 +25,21 @@ let
     group = "vps";
     previous = { };
   };
-  invalid = previous: !(builtins.tryEval (select "homelab" previous).srv-one.action).success;
+  invalid = previous: !(builtins.tryEval (select "homelab" previous)).success;
 in
+assert lab.selected == { srv-two = targets.homelab.srv-two.output; };
 assert
-  builtins.attrNames lab == [
-    "srv-one"
-    "srv-two"
-  ];
-assert lab.srv-one.action == "skip" && lab.srv-one.reason == "unchanged";
-assert lab.srv-two.action == "deploy" && lab.srv-two.reason == "changed";
-assert (builtins.fromJSON (builtins.toJSON lab)).srv-two.previous == history.srv-two;
-assert (select "homelab" (history // { srv-two = lab.srv-two.output; })).srv-two.action == "skip";
-assert locked.srv-three.action == "skip" && locked.srv-three.reason == "disabled";
-assert (select "vps" { srv-three = path "srv-three" "26.05"; }).srv-three.action == "skip";
-assert enabled.srv-three.action == "deploy" && enabled.srv-three.reason == "unrecorded";
+  lab.reasons == {
+    srv-one = "unchanged";
+    srv-two = "changed";
+  };
+assert (select "homelab" (history // lab.selected)).selected == { };
+assert (select "homelab" { }).selected == builtins.mapAttrs (_: h: h.output) targets.homelab;
+assert locked.selected == { } && locked.reasons.srv-three == "disabled";
+assert (select "vps" { srv-three = path "srv-three" "26.05"; }).selected == { };
+assert
+  enabled.selected.srv-three == (host "srv-three").output
+  && enabled.reasons.srv-three == "unrecorded";
 assert invalid { srv-three = path "srv-three" "26.11"; };
 assert invalid { srv-two = history.srv-one; };
 assert invalid { srv-two = history.srv-two + ".drv"; };
@@ -49,5 +50,18 @@ assert
   (plan (targets // { vps = throw "VPS evaluation leaked into homelab"; }) {
     group = "homelab";
     previous = history;
-  }).srv-one.action == "skip";
+  }).selected == lab.selected;
+assert
+  (plan
+    {
+      vps.srv-three = {
+        autoDeploy = false;
+        output = throw "disabled host evaluated";
+      };
+    }
+    {
+      group = "vps";
+      previous = { };
+    }
+  ).selected == { };
 pkgs.runCommand "deployment-plan" { } "touch $out"

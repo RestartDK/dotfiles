@@ -13,7 +13,7 @@ let
     homelab = lib.mapAttrs (name: _: target name true) self.deploy.nodes;
     vps = lib.mapAttrs (name: spec: target name spec.autoDeploy) config.vps;
   };
-  plan = import ./_plan.nix;
+  plan = import ./_plan.nix lib;
 in
 {
   flake = {
