@@ -1,14 +1,27 @@
-# The host owns the mount and the identity check. Never fall back to the root disk.
-{
+let
   root = "/srv/geisha/apps";
   units = [
     "srv-geisha.mount"
     "geisha-data.service"
   ];
-  assertions = name: {
-    # Root-owned operator attestation, never created by a generation or a service.
-    AssertFileNotEmpty = "/var/lib/geisha/restored/${name}";
-    AssertPathIsMountPoint = "/srv/geisha";
-    AssertPathIsReadWrite = "/srv/geisha";
+in
+{
+  inherit root;
+
+  # Assertions (not Conditions): a failed restore must also stop dependent writers.
+  restored = name: {
+    after = units;
+    bindsTo = units;
+    unitConfig = {
+      AssertFileNotEmpty = [ "/var/lib/geisha/restored/${name}" ];
+      AssertPathIsMountPoint = "/srv/geisha";
+      AssertPathIsReadWrite = "/srv/geisha";
+    };
   };
+
+  secrets = {
+    after = [ "opnix-secrets.service" ];
+    requires = [ "opnix-secrets.service" ];
+  };
+  runtime = "/run/geisha-onepassword";
 }
