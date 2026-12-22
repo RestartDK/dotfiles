@@ -1,30 +1,70 @@
-{ config, ... }:
+{ config, lib, ... }:
+let
+  inherit (config.flake.modules.nixos) server-backup;
+  groups =
+    kind:
+    lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Logical ${kind} groups required in the native backup inventory.";
+    };
+  requiredGroups =
+    pkgs: registrations: pkgs.writeText "geisha-backup-groups.json" (builtins.toJSON registrations);
+in
 {
-  flake.modules.nixos.srv-geisha = {
-    imports = [ config.flake.modules.nixos.server-backup ];
-    server.backup = {
-      name = "geisha";
-      inventoryCheck = ./_backup/check.sh;
+  flake.modules.nixos.srv-geisha =
+    { config, pkgs, ... }:
+    {
+      imports = [ server-backup ];
+      options.geisha.backup = {
+        postgres = groups "PostgreSQL";
+        redis = groups "Redis";
+        files = groups "file";
+      };
+      config = {
+        server.backup = {
+          name = "geisha";
+          inventoryCheck = ''
+            readonly required_groups=${requiredGroups pkgs config.geisha.backup}
+            ${builtins.readFile ./_backup/check.sh}
+          '';
+        };
+        systemd.services.geisha-backup = {
+          requires = [
+            "geisha-data.service"
+            "opnix-secrets.service"
+          ];
+          after = [
+            "srv-geisha.mount"
+            "geisha-data.service"
+            "opnix-secrets.service"
+          ];
+          bindsTo = [
+            "srv-geisha.mount"
+            "geisha-data.service"
+          ];
+        };
+      };
     };
-    systemd.services.geisha-backup = {
-      requires = [
-        "geisha-data.service"
-        "opnix-secrets.service"
-      ];
-      after = [
-        "srv-geisha.mount"
-        "geisha-data.service"
-        "opnix-secrets.service"
-      ];
-      bindsTo = [
-        "srv-geisha.mount"
-        "geisha-data.service"
-      ];
-    };
-  };
 
   perSystem =
-    { pkgs, lib, ... }:
+    { pkgs, ... }:
+    let
+      registrations = requiredGroups pkgs {
+        postgres = [
+          "umami"
+          "extra"
+        ];
+        redis = [
+          "cache"
+          "extra"
+        ];
+        files = [
+          "uploads"
+          "extra"
+        ];
+      };
+    in
     {
       checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         srv-geisha-backup =
@@ -33,7 +73,7 @@
               nativeBuildInputs = import ../../server/_backup/tools.nix pkgs;
             }
             ''
-              bash ${../../../tests/srv-geisha/backup.sh} ${../../server/_backup} ${./_backup/check.sh} ${./_migration/backup.sh}
+              bash ${../../../tests/srv-geisha/backup.sh} ${../../server/_backup} ${./_backup/check.sh} ${./_migration/backup.sh} ${registrations}
               touch "$out"
             '';
       };

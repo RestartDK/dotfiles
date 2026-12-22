@@ -7,6 +7,7 @@
         admin off
         servers {
           protocols h1 h2 h3
+          strict_sni_host on
         }
       '';
       virtualHosts."http://localhost:9080" = {

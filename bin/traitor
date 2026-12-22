@@ -232,8 +232,8 @@ verify_vps() {
     nix build --no-link --no-update-lock-file \
       "$checks-policy" "$checks-storage" "$checks-backup"
     ;;
-  storage-vm)
-    nix build --no-link --no-update-lock-file "$checks-storage-vm"
+  storage-vm | services-vm)
+    nix build --no-link --no-update-lock-file "$checks-$kind"
     ;;
   closures)
     nix build --no-link --no-update-lock-file \
