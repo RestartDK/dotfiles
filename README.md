@@ -88,7 +88,7 @@ If Geisha's SSH host key changes, verify the new key independently before updati
 
 Geisha is not a homelab target. `vps.srv-geisha.autoDeploy` is off and `deployKey` is null. Keep both that way through migration. There is no automation account while the key is unset.
 
-Run `./bin/traitor verify geisha` from an x86_64-linux checkout with KVM for all three checks, or select one. None contacts the VPS:
+Run `./bin/traitor verify geisha` from an x86_64-linux checkout with KVM for all four checks, or select one. None contacts the VPS:
 
 - `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts and backup recovery.
 - `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.

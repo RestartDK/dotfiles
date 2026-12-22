@@ -157,6 +157,7 @@ fi
 invoke 0 verify geisha
 grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-backup" "$NIX_CALLS"
 grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-storage-vm" "$NIX_CALLS"
+grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-services-vm" "$NIX_CALLS"
 grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-deploy-activate" "$NIX_CALLS"
 test ! -s "$SSH_CALLS"
 printf '%s\n' build --no-link --print-build-logs "$ROOT#checks.x86_64-linux.srv-hatchi-services" >"$TMPDIR/expected"

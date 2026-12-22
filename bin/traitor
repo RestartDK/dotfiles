@@ -17,7 +17,7 @@ Commands:
   install srv-geisha --preflight  Check the original disks and proof from rescue
   install srv-geisha --preflight-detached  Confirm system-only disk isolation before preparation
   install srv-geisha --confirm-install  Install locally on an empty, prepared system root
-  verify <vps-node> [policy|storage-vm|closures]  Run all or one VPS check locally
+  verify <vps-node> [policy|storage-vm|services-vm|closures]  Run all or one VPS check locally
   sync [--expect REV]    Rebase the checkout onto its upstream
   verify hatchi <services-vm|closures|policy>  Verify without live access
   update [inputs...]     Update all pins or selected flake inputs
@@ -604,7 +604,7 @@ run_verify() {
     if (($# == 2)); then
       verify_vps "$flake_dir" "$node" "$2"
     else
-      for kind in policy storage-vm closures; do
+      for kind in policy storage-vm services-vm closures; do
         verify_vps "$flake_dir" "$node" "$kind"
       done
     fi
