@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -8,83 +9,93 @@
     }:
     let
       cfg = config.geisha.sparkyfitness;
+      app = config.services.sparkyfitness;
+      packages = inputs.sparkyfitness.packages.x86_64-linux;
       rt = import ../_apps/runtime.nix { inherit lib pkgs; };
       stores = import ../_apps/stores.nix { inherit lib pkgs; };
       data = import ../_apps/data.nix;
-      network = "geisha-sparkyfitness";
       files = "${data.root}/sparkyfitness";
       host = "sparkyfitness.danielkumlin.com";
+      postgres = pkgs.postgresql_18;
       port = 13208;
     in
     {
+      imports = [ inputs.sparkyfitness.nixosModules.default ];
       options.geisha.sparkyfitness = {
-        enable = lib.mkEnableOption "sparkyfitness on Geisha";
+        enable = lib.mkEnableOption "SparkyFitness on Geisha";
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
       };
       config = lib.mkMerge [
-        (lib.mkIf (cfg.enable || cfg.postgres.enable) (
-          stores.postgres "sparkyfitness" pkgs.postgresql_18 port
-        ))
+        (lib.mkIf (cfg.enable || cfg.postgres.enable) (stores.postgres "sparkyfitness" postgres port))
         (lib.mkIf cfg.enable {
-          virtualisation.podman.enable = true;
-          virtualisation.oci-containers = {
-            backend = "podman";
-            containers.geisha-sparkyfitness-server = {
-              image = "docker.io/codewithcj/sparkyfitness_server@sha256:453a64787dc75f72e86c271748e37813985d85d53e194f53710a98ca667fa5b4";
-              networks = [ network ];
-              environmentFiles = [ "${data.runtime}/sparkyfitness-server.env" ];
-              environment = {
-                # node-postgres treats an absolute host as a Unix socket directory.
-                SPARKY_FITNESS_DB_HOST = "/run/postgresql";
-                SPARKY_FITNESS_DB_PORT = toString port;
-                SPARKY_FITNESS_FRONTEND_URL = "https://${host}";
-              };
-              volumes = [
-                "/run/geisha-sparkyfitness-postgres:/run/postgresql:ro"
-                "${files}/uploads:/app/SparkyFitnessServer/uploads"
-                "${files}/backups:/app/SparkyFitnessServer/backup"
-              ];
-              extraOptions = [ "--stop-timeout=20" ];
+          services.sparkyfitness = {
+            enable = true;
+            nginx.enable = false;
+            frontendPackage = packages.sparkyfitness-frontend;
+            # Match pg_dump to the restored cluster. Upstream exposes only a port,
+            # not a bind address; keep the API behind Caddy even on the tailnet.
+            backendPackage =
+              (packages.sparkyfitness-server.override { postgresql = postgres; }).overrideAttrs
+                (old: {
+                  postPatch = (old.postPatch or "") + ''
+                    substituteInPlace SparkyFitnessServer/SparkyFitnessServer.ts \
+                      --replace-fail 'app.listen(PORT)' "app.listen(Number(PORT), '127.0.0.1')"
+                  '';
+                });
+            frontendUrl = "https://${host}";
+            port = 13115;
+            environmentFile = "${data.runtime}/sparkyfitness-server.env";
+            database = {
+              createLocally = false;
+              host = "/run/geisha-sparkyfitness-postgres";
+              inherit port;
             };
-            containers.geisha-sparkyfitness-frontend = {
-              image = "docker.io/codewithcj/sparkyfitness@sha256:36efa14cf528ce4e05b388cd144a93c7ca978f64a8e16efc9c744e94784e6542";
-              networks = [ network ];
-              environment = {
-                SPARKY_FITNESS_FRONTEND_URL = "https://${host}";
-                SPARKY_FITNESS_SERVER_HOST = "geisha-sparkyfitness-server";
-                SPARKY_FITNESS_SERVER_PORT = "3010";
-                NGINX_LISTEN_PORT = "80";
-              };
-              dependsOn = [ "geisha-sparkyfitness-server" ];
-              ports = [ "127.0.0.1:13115:80" ];
-            };
+            # Upstream creates its state directory at boot. Never let tmpfiles
+            # create empty recovery paths on the root disk before the mount.
+            stateDir = "/run/sparkyfitness";
           };
-          systemd.services.geisha-sparkyfitness-network = {
-            description = "Private SparkyFitness bridge";
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              ExecStart = "${config.virtualisation.podman.package}/bin/podman network create --ignore ${network}";
-            };
-          };
-          systemd.services.podman-geisha-sparkyfitness-server = lib.mkMerge [
+          systemd.services.sparkyfitness = lib.mkMerge [
             (data.restored "sparkyfitness-server")
             data.secrets
-            (rt.depends [
-              "geisha-sparkyfitness-network.service"
-              "geisha-sparkyfitness-postgres.service"
-            ])
+            (rt.depends [ "geisha-sparkyfitness-postgres.service" ])
             {
               unitConfig.AssertPathIsDirectory = [
                 "${files}/uploads"
                 "${files}/backups"
               ];
+              serviceConfig = {
+                RuntimeDirectory = "sparkyfitness";
+                BindPaths = [
+                  "${files}/uploads:${app.stateDir}/uploads"
+                  "${files}/backups:${app.stateDir}/backup"
+                ];
+                UMask = "0077";
+              };
             }
           ];
-          systemd.services.podman-geisha-sparkyfitness-frontend = rt.depends [
-            "podman-geisha-sparkyfitness-server.service"
-          ];
-          services.caddy.virtualHosts.${host}.extraConfig = "reverse_proxy 127.0.0.1:13115";
+          services.caddy.virtualHosts.${host} = {
+            logFormat = null;
+            extraConfig = ''
+              request_body {
+                max_size 10MiB
+              }
+              @health path /health-data /health-data/*
+              rewrite @health /api{uri}
+              @backend path /api /api/* /uploads /uploads/* /mcp /mcp/* /.well-known/oauth-* /.well-known/openid-configuration
+              handle @backend {
+                reverse_proxy 127.0.0.1:${toString app.port}
+              }
+              handle /assets/* {
+                root * ${app.frontendPackage}
+                header Cache-Control "public, max-age=31536000, immutable"
+                file_server
+              }
+              handle {
+                header Cache-Control "no-cache, no-store, must-revalidate"
+                ${rt.spa app.frontendPackage}
+              }
+            '';
+          };
         })
       ];
     };

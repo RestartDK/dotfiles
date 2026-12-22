@@ -98,8 +98,7 @@ let
     "rustdesk-signal"
     "rustdesk-relay"
     "umami"
-    "podman-geisha-sparkyfitness-server"
-    "podman-geisha-sparkyfitness-frontend"
+    "sparkyfitness"
   ];
   gated =
     dbUnits
@@ -108,7 +107,7 @@ let
       "geisha-flox-classifier"
       "rustdesk-signal"
       "rustdesk-relay"
-      "podman-geisha-sparkyfitness-server"
+      "sparkyfitness"
     ];
   absent = cfg: names: lib.all (name: !(builtins.hasAttr name cfg.systemd.services)) names;
   unit = name: full.systemd.units."${name}.service";
@@ -130,19 +129,30 @@ assert !(initial.services.caddy.virtualHosts ? "api.bugpoint.danielkumlin.com");
 assert lib.all checkGate gated;
 assert !full.services.postgresql.enable && !full.services.rustdesk-server.openFirewall;
 assert full.networking.firewall.allowedTCPPorts == host.config.networking.firewall.allowedTCPPorts;
-assert
-  builtins.attrNames full.virtualisation.oci-containers.containers == [
-    "geisha-sparkyfitness-frontend"
-    "geisha-sparkyfitness-server"
-  ];
+assert !full.virtualisation.podman.enable && !full.virtualisation.docker.enable;
+assert full.virtualisation.oci-containers.containers == { };
+assert !full.services.nginx.enable && !(full.systemd.services ? sparkyfitness-db-init);
+assert lib.elem "geisha-sparkyfitness-postgres.service" full.systemd.services.sparkyfitness.bindsTo;
 assert lib.all (
   name: lib.hasInfix "WASI_PYTHON=" full.systemd.services.${name}.serviceConfig.ExecStart
 ) restricted;
 assert lib.all (item: item.assertion) full.assertions;
 pkgs.runCommand "srv-geisha-apps"
   {
-    nativeBuildInputs = [ pkgs.caddy ];
+    nativeBuildInputs = [
+      pkgs.caddy
+      pkgs.curl
+    ];
     caddyfile = full.services.caddy.configFile;
+    frontend = full.services.sparkyfitness.frontendPackage;
+    localSite = pkgs.writeText "sparkyfitness.Caddyfile" ''
+      {
+        admin off
+      }
+      http://127.0.0.1:9081 {
+        ${full.services.caddy.virtualHosts."sparkyfitness.danielkumlin.com".extraConfig}
+      }
+    '';
     units = map (name: "${(unit name).unit}/${name}.service") (native ++ extra ++ dbUnits ++ upstream);
   }
   ''
@@ -151,5 +161,16 @@ pkgs.runCommand "srv-geisha-apps"
     for path in $units; do
       grep -q '^ExecStart=' "$path"
     done
+
+    # An offline API must never be replaced with a successful SPA response.
+    caddy run --config "$localSite" --adapter caddyfile &
+    server=$!
+    trap 'kill "$server"' EXIT
+    site=http://127.0.0.1:9081
+    curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$site/dashboard" | cmp - "$frontend/index.html"
+    for path in api/health uploads/test health-data/steps mcp .well-known/oauth-protected-resource/mcp .well-known/openid-configuration; do
+      test "$(curl -s -o /dev/null -w '%{http_code}' "$site/$path")" = 502
+    done
+    test "$(curl -s -o /dev/null -w '%{http_code}' "$site/assets/missing.js")" = 404
     touch "$out"
   ''

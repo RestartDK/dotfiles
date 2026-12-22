@@ -66,6 +66,7 @@
     offline-leetcode.url = "github:RestartDK/offline-leetcode";
     oncall.url = "github:RestartDK/oncall";
     signscribe.url = "github:RestartDK/signscribe";
+    sparkyfitness.url = "github:CodeWithCJ/SparkyFitness/v1.11.0";
 
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
