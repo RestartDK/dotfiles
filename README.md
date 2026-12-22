@@ -90,6 +90,7 @@ Run these checks from an x86_64-linux checkout without contacting the VPS:
 
 - `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts and backup recovery.
 - `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.
+- `./bin/traitor verify srv-geisha services-vm` tests Caddy over HTTP and HTTPS from isolated public and tailnet interfaces.
 - `./bin/traitor verify srv-geisha closures` builds the system and checks its isolated deploy-rs profile.
 
 ### Recovery gate on Fedora
@@ -112,9 +113,19 @@ Use a local virtual or serial console on a trusted x86_64 NixOS installer ISO bo
 - Prepare `/run/geisha-bootstrap` and its `var/lib/geisha` subdirectory as root, mode 0700. Use regular root-owned 0600 files: `restore-proof` from the drill (valid for one hour), `etc/ssh/ssh_host_ed25519_key`, `var/lib/tailscale/tailscaled.state` from the stopped machine, a dedicated read-only service account's `var/lib/opnix/token`, and `var/lib/geisha/{storage,opnix,backup}.json`. Never run two copies of the same Tailscale identity.
 - `storage.json` records actual lowercase `product_uuid` (DMI), `data_uuid`, `root_uuid`, and stable `system_disk` and `root_partition` paths under `/dev/disk/by-id` or `/dev/disk/by-path`. Verify the original devices independently. With both disks inactive, run `./bin/traitor install srv-geisha --preflight` **before** any external system-disk preparation. Stop on any mismatch.
 - After separate cutover approval, detach the data volume and any other disks. Keep the original root partition untouched until `./bin/traitor install srv-geisha --preflight-detached` confirms the original system disk is the only disk present and the proof is still valid. Never repartition or format the data volume.
-- Keep the volume detached through external system-only preparation and installation. Supply an empty ext4 root of at least 32 GiB labelled `GEISHA_ROOT` on a BIOS-ready disk (single MBR partition starting at sector 2048 or later, or GPT root plus an empty BIOS boot partition of at least 1 MiB). Update only the root partition path and UUID in the inventory. `./bin/traitor install srv-geisha --confirm-install` checks disk isolation, identity, layout, proof and seeds before prompting and again checks isolation before writing. It does not reboot. Reattach the original data volume before first boot. Only the matching ext4 filesystem passes the mount guard.
+- Keep the volume detached through external system-only preparation and installation. Supply an empty ext4 root of at least 32 GiB labelled `GEISHA_ROOT` on a BIOS-ready disk (single MBR partition starting at sector 2048 or later, or GPT root plus an empty BIOS boot partition of at least 1 MiB). On the existing Fedora GPT, preserve the unmounted 64 MiB VFAT ESP (14) and BIOS boot partition (15). No repartitioning is needed. Update only the root partition path and UUID in the inventory. `./bin/traitor install srv-geisha --confirm-install` checks disk isolation, identity, layout, proof and seeds before prompting and again checks isolation before writing. It does not reboot. Reattach the original data volume before first boot. Only the matching ext4 filesystem passes the mount guard.
 - `opnix.json` is an OpNix `secrets` array in a JSON object. Set `path` to each required filename above, `reference` to its private field reference, `owner` and `group` to `root`, `mode` to `0400`. Credentials materialize under `/run/geisha-onepassword`. For native `backup.json` use the same volume UUID, rebase paths to `/srv/geisha`, replace container selectors with local ports or `socket` paths, and remove retired Dokploy sources only after recovery. Keep the `redis` map even if empty.
 - Before enabling deployment, check pinned logins as `root` and `dkumlin` from both clients in a second session, Rex, the console recovery path, firewall, `geisha-data.service` and secret provisioning. The data volume starts read-only without journal replay. Data consumers must bind to and start after both `srv-geisha.mount` and `geisha-data.service`. Writes require separate review of `geisha.storage.dataWritable`, a clean filesystem and a controlled remount. No app is enabled by the base host.
+
+### Registering a Geisha service
+
+Each service owns its endpoints under `geisha.sites.<fqdn>`. Set `extraConfig` to Caddy handlers and list any `serverAliases` on the same site. Names must be unique, lowercase FQDNs. Omit `logFormat` for the native access log or set it to `null` to disable logging.
+
+- `tailnet` (default): point private DNS for the name and every alias at Geisha's Tailscale address. Verify the Caddy root certificate fingerprint over a trusted channel and install only that public certificate in each client's trust store before use. Never distribute the CA private key. Non-tailnet clients cannot reach handlers, even through an alias.
+- `public`: explicitly allow internet traffic with automatic HTTPS.
+- `internal`: no Caddy route. Keep the service on loopback or a local socket.
+
+Register probes and units through `server.monitoring.http`, `.tcp` and `.units`. Declare the logical inventory names a service needs in `geisha.backup.postgres`, `.redis` and `.files`. The native backup rejects missing groups. Each file group must include a nonempty regular file. Paths, database connection details and secrets stay in the private runtime inventory and secret files.
 
 ### Subsequent releases
 

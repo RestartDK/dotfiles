@@ -45,7 +45,7 @@ alter() {
   jq -c --argjson spec "$spec" ".blockdevices |= ($1)" <<<"${2:-$rows}"
 }
 
-mbr='2048 0x83 dos'
+mbr='2048 0x83 dos 1'
 attached() {
   check_disks "$spec" 8:0 8:1 8:16 true true false "${1-$mbr}"
 }
@@ -82,17 +82,64 @@ attached <<<"$rows" >/dev/null
 running=$(alter '.[1].mountpoints=["/"] | .[2].mountpoints=["/srv/geisha"]')
 check_disks "$spec" 8:0 8:1 8:16 false true false "$mbr" <<<"$running" >/dev/null
 reject check_disks "$spec" 8:0 8:1 8:16 false true false "$mbr" <<<"$(alter 'del(.[2].mountpoints)' "$running")"
-for table in '' '2048 synthetic gpt' '63 0x83 dos' "$mbr"$'\n4096 0x83 dos'; do
+for table in '' '2048 synthetic gpt 1' '63 0x83 dos 1' "$mbr"$'\n4096 0x83 dos 2'; do
   reject attached "$table" <<<"$rows"
 done
-reject attached '63 0x83 dos' <<<"$(alter '.[1].start=63')"
-gpt=$'2048 synthetic gpt\n4096 21686148-6449-6e6f-744e-656564454649 gpt'
+reject attached '63 0x83 dos 1' <<<"$(alter '.[1].start=63')"
+bios_type=21686148-6449-6e6f-744e-656564454649
+efi_type=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+gpt="2048 synthetic gpt 1
+4096 $bios_type gpt 2"
 bios=$(alter '. + [.[1] + {kname:"system2","maj:min":"8:2",size:1048576,start:4096,uuid:null,label:null,fstype:null}]')
 attached "$gpt" <<<"$bios" | jq -e '.disk.pttype == "gpt" and .root.kname == "system1"' >/dev/null
 reject attached "$gpt" <<<"$(alter '.[3].fstype="ext4"' "$bios")"
 reject attached "$gpt" <<<"$(alter '.[3].size=512' "$bios")"
 reject attached "${gpt/gpt/dos}" <<<"$bios"
 reject attached "${gpt/2168/1168}" <<<"$bios"
+
+fedora_table="135168 synthetic gpt 1
+2048 $efi_type gpt 14
+133120 $bios_type gpt 15"
+fedora=$(alter '.[0].pttype="gpt" | .[1].start=135168 |
+  .[3] += {kname:"system15","maj:min":"8:15",start:133120} |
+  . + [.[3] + {kname:"system14","maj:min":"8:14",start:2048,size:67108864,fstype:"vfat"}]' "$bios")
+for prepared in false true; do
+  snapshot=$fedora
+  table=$fedora_table
+  if ! "$prepared"; then
+    snapshot=$(alter '.[1] += {fstype:"btrfs",label:"fedora"}' "$fedora")
+    table=''
+  fi
+  check_disks "$spec" 8:0 8:1 8:16 true "$prepared" false "$table" <<<"$snapshot" |
+    jq -e '.root.kname == "system1" and .data.kname == "volume"' >/dev/null
+  detached=(check_disks "$spec" 8:0 8:1 '' true "$prepared" true "$table")
+  "${detached[@]}" <<<"$(alter 'del(.[2])' "$snapshot")" |
+    jq -e '.root.kname == "system1" and .data == null' >/dev/null
+  reject "${detached[@]}" <<<"$snapshot"
+done
+
+recovery=$(alter '.[1].mountpoints=["/"] | .[2].mountpoints=["/srv/geisha"]' "$fedora")
+recover=(check_disks "$spec" 8:0 8:1 8:16 false true false "$fedora_table")
+"${recover[@]}" <<<"$recovery" >/dev/null
+reject "${recover[@]}" <<<"$(alter '.[4].mountpoints=["/boot/efi"]' "$recovery")"
+check_disks "$spec" 8:0 8:1 '' false true true "$fedora_table" <<<"$(alter 'del(.[2])' "$recovery")" >/dev/null
+reject check_disks "$spec" 8:0 8:1 '' false true true "$fedora_table" <<<"$recovery"
+
+for change in '.[4].fstype="ext4"' '.[4].size+=1' '.[4].mountpoints=["/boot/efi"]' \
+  '.[3].fstype="vfat"' '.[3].size=512'; do
+  reject attached "$fedora_table" <<<"$(alter "$change" "$fedora")"
+done
+for table in "${fedora_table/$efi_type/other}" "${fedora_table/$bios_type/other}" \
+  "${fedora_table/gpt 14/gpt 13}" "${fedora_table/gpt 15/gpt 16}"; do
+  reject attached "$table" <<<"$fedora"
+done
+reject attached "${fedora_table%$'\n'*}" <<<"$(alter 'del(.[3])' "$fedora")"
+for kind in "$efi_type" "$bios_type" other; do
+  source_index=4
+  if [[ $kind == "$bios_type" ]]; then source_index=3; fi
+  extra=$(alter ". + [.[${source_index}] + {kname:\"system16\",\"maj:min\":\"8:32\",start:78000000}]" "$fedora")
+  reject attached "$fedora_table"$'\n'"78000000 $kind gpt 16" <<<"$extra"
+done
 
 for change in '.[0].size=64424509440' '.[0].mountpoints=["/"]' '.[1].pkname="volume"' \
   '.[1].uuid=.[2].uuid' '.[1].mountpoints=["[SWAP]"]' '.[1].label="other"' \

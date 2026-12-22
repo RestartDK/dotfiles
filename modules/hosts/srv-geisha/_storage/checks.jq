@@ -17,15 +17,27 @@ def inventory($product; $bios):
 
 def layout($table; $parts; $root; $others):
   [$table | split("\n")[] | [scan("\\S+")] | select(length > 0)
-   | require(length == 3; "invalid partition table")
-   | {start: (.[0] | tonumber), kind: (.[1] | ascii_downcase), scheme: .[2]}] as $entries
+   | require(length == 4 and (.[3] | test("^[1-9][0-9]*$")); "invalid partition table")
+   | {start: (.[0] | tonumber), kind: (.[1] | ascii_downcase), scheme: .[2], nr: .[3]}] as $entries
   | require(($entries | map(.start) | sort) == ($parts | map(.start) | sort) and
             ($entries | unique_by(.start) | length) == ($parts | length) and
+            ($entries | unique_by(.nr) | length) == ($parts | length) and
             ($entries | unique_by(.scheme) | length) == 1; "kernel and on-disk partitions differ")
   | if $entries[0].scheme == "gpt" then
-      require(($others | length) == 1 and $others[0].fstype == null and $others[0].size >= 1048576 and
-              any($entries[]; .start == $others[0].start and .kind == "21686148-6449-6e6f-744e-656564454649");
-              "expected one BIOS boot partition and root")
+      INDEX($entries[]; .start) as $by_start
+      | "21686148-6449-6e6f-744e-656564454649" as $bios
+      | "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" as $efi
+      | [$others[] | . + $by_start[.start | tostring]] as $aux
+      | ($aux | map(select(.kind == $bios))) as $boot
+      | ($aux | map(select(.kind == $efi))) as $esp
+      | require(($by_start[$root.start | tostring].kind | . != $bios and . != $efi) and
+                ($boot | length) == 1 and $boot[0].fstype == null and $boot[0].size >= 1048576 and
+                ($esp | length) <= 1 and ($aux | length) == 1 + ($esp | length);
+                "expected one BIOS boot partition, root and at most one ESP")
+      # Fedora's hybrid image keeps the ESP unused, even on the running system.
+      | require($esp == [] or ($esp[0].nr == "14" and $boot[0].nr == "15" and
+                $esp[0].fstype == "vfat" and $esp[0].size == 64*1048576 and
+                all($esp[0].mountpoints[]; . == null)); "unexpected or mounted EFI partition")
     else
       require($entries[0].scheme == "dos" and $others == [] and $root.start >= 2048;
               "expected BIOS-ready MBR layout")

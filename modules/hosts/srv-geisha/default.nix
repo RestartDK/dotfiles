@@ -9,7 +9,6 @@
 let
   inherit (config.flake.modules) nixos;
   inherit (config.private) hosts sshPublicKeys;
-  inherit (config.vps.srv-geisha) requiredUnits;
   publicKey = name: lib.strings.trim (builtins.readFile sshPublicKeys.${name});
   system = "x86_64-linux";
 in
@@ -33,8 +32,6 @@ in
         nixos.host-options
         nixos.geisha-storage
         nixos.rex
-        nixos.server-caddy
-        nixos.server-monitoring
       ];
 
       my.host = {
@@ -92,13 +89,6 @@ in
         ];
       };
 
-      server.monitoring = {
-        units = requiredUnits;
-        mounts = [ "/srv/geisha" ];
-        http.caddy = "http://localhost:9080/healthz";
-        tcp.tailnet-ssh = "${hosts.geisha.tailnet}:22";
-        backup = true;
-      };
       services.journald.settings.Journal.SystemMaxUse = "512M";
       zramSwap.enable = true;
       system.stateVersion = "26.11";

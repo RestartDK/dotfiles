@@ -19,7 +19,7 @@
           ${builtins.readFile ./_backup/backup.sh}
           ${builtins.readFile ./_backup/database.sh}
           ${builtins.readFile ./_backup/native.sh}
-          ${builtins.readFile cfg.inventoryCheck}
+          ${cfg.inventoryCheck}
           native_backup ${
             lib.escapeShellArgs [
               name
@@ -42,7 +42,7 @@
           description = "Data volume whose ext4 UUID must match the private inventory.";
         };
         inventoryCheck = lib.mkOption {
-          type = lib.types.path;
+          type = lib.types.lines;
           description = "Shell library defining check_inventory for required application files and databases.";
         };
       };

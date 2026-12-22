@@ -113,6 +113,34 @@ reject invalid_inventory 'del(.redis.dokploy)'
 reject invalid_inventory 'del(.postgres.dokploy)'
 reject invalid_inventory 'del(.postgres.sparkyfitness)'
 reject invalid_inventory 'del(.files.dokploy)'
+
+printf '%s\n' '{"postgres":[],"redis":[],"files":[]}' >"$work/no-groups.json"
+required_groups=$work/no-groups.json check_inventory
+required_groups=$4
+reject check_inventory
+jq --arg root "$root" '
+  .postgres.extra = {user:"postgres",database:"postgres",table:"public.messages"} |
+  .redis.extra = {port:6379} |
+  .files.extra = [$root+"/uploads"] |
+  .redis.cache = {port:6380} |
+  .postgres.umami = .postgres.extra
+' "$inventory" >"$work/native.json"
+inventory=$work/native.json check_inventory
+invalid_native_inventory() {
+  local inventory=$work/invalid
+  jq "$1" "$work/native.json" >"$inventory"
+  check_inventory
+}
+for kind in postgres redis files; do
+  reject invalid_native_inventory "del(.$kind.extra)"
+  reject invalid_native_inventory ".$kind.extra = null"
+done
+reject invalid_native_inventory '.postgres.extra = {}'
+reject invalid_native_inventory '.redis.extra = {}'
+reject invalid_native_inventory '.files.extra = []'
+reject invalid_native_inventory 'del(.redis.cache)'
+unset required_groups
+
 check_system_binds <<<"$root/binds/state file
 $identity"
 printf 'also required' >"$root/other.conf"

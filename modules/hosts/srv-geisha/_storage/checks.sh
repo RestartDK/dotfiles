@@ -36,7 +36,7 @@ device_id() {
 }
 
 partition_table() {
-  partx --show --noheadings --output START,TYPE,SCHEME "$1"
+  partx --show --noheadings --output START,TYPE,SCHEME,NR "$1"
 }
 
 check_disks() {
