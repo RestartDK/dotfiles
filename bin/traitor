@@ -10,12 +10,13 @@ Commands:
   test                   Rebuild current host with action=test
   rollback               Roll back current host generation
   check                  Run flake checks
+  plan <homelab|vps> [--from FILE]  Compare Nix outputs to healthy deployments or a JSON baseline
   deploy <node> [--remote-build] [--skip-checks] [--dry-run]  Deploy exactly srv-nana or srv-hatchi
   install srv-hatchi root@HOST --confirm-destroy  Install Hatchi with nixos-anywhere
   install srv-geisha --preflight  Check the original disks and proof from rescue
   install srv-geisha --preflight-detached  Confirm system-only disk isolation before preparation
   install srv-geisha --confirm-install  Install locally on an empty, prepared system root
-  deploy-vps <node> --confirm-deploy  Deploy one explicitly unlocked VPS
+  deploy-vps <node> --confirm-deploy  Deploy one explicitly unlocked VPS (--automatic is CI-only)
   verify <vps-node> <policy|storage-vm|closures>  Check a VPS without contacting it
   sync [--expect REV]    Rebase the checkout onto its upstream
   verify srv-hatchi <services-vm|closures|policy>  Verify without live access
@@ -204,6 +205,63 @@ run_update() {
   fi
 }
 
+last_deployment() {
+  local target=$1 api=repos/RestartDK/dotfiles/deployments records page=1 id state ids
+  while :; do
+    records=$(gh api "$api?environment=nixos-$target&task=nixos-verified&per_page=30&page=$page")
+    ids=$(jq -er --arg env "nixos-$target" '
+      if type == "array" and all(.[];
+        .environment == $env and .task == "nixos-verified" and (.id | type == "number"))
+      then map(.id | tostring) | join(" ") else error("invalid deployment history") end
+    ' <<<"$records")
+    for id in $ids; do
+      state=$(gh api "$api/$id/statuses?per_page=1" | jq -er '
+        if type == "array" then .[0].state // "pending" else error("invalid deployment status") end')
+      if [[ $state == success ]]; then
+        jq -er --argjson id "$id" '
+          .[] | select(.id == $id) | .payload | if type == "string" then fromjson else . end |
+          .output | select(type == "string" and length > 0)
+        ' <<<"$records"
+        return
+      fi
+    done
+    if [[ $(jq length <<<"$records") -lt 30 ]]; then return 0; fi
+    ((page += 1))
+  done
+}
+
+run_plan() (
+  if (($# != 1 && $# != 3)) || [[ $1 != homelab && $1 != vps ]] || [[ $# == 3 && $2 != --from ]]; then
+    echo 'traitor: expected plan <homelab|vps> [--from FILE]' >&2
+    return 2
+  fi
+  local group=$1 flake_dir hosts target output previous='{}' literal
+  flake_dir=$(resolve_flake_dir)
+  if (($# == 3)); then
+    previous=$(cat -- "$3")
+  else
+    hosts=$(nix eval --json --no-update-lock-file "$flake_dir#deploymentTargets.$group" \
+      --apply 'builtins.attrNames' | jq -er 'join(" ")')
+    for target in $hosts; do
+      [[ $target =~ ^srv-[a-z0-9-]+$ ]]
+      output=$(
+        set -e
+        last_deployment "$target"
+      )
+      if [[ -n $output ]]; then
+        previous=$(jq -c --arg host "$target" --arg output "$output" '.[$host] = $output' <<<"$previous")
+      fi
+    done
+  fi
+  literal=$(jq -ecs '
+    if length == 1 and (.[0] | type == "object" and all(to_entries[];
+      (.key | test("^srv-[a-z0-9-]+\\z")) and (.value | test("^/nix/store/[a-zA-Z0-9._+/-]+\\z"))))
+    then .[0] | tojson else error("invalid deployment baseline") end
+  ' <<<"$previous")
+  nix eval --json --no-update-lock-file "$flake_dir#deploymentPlan" \
+    --apply "plan: plan { group = \"$group\"; previous = builtins.fromJSON $literal; }"
+)
+
 is_vps() {
   local name=${2%%.*}
   [[ $name =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || return 1
@@ -253,15 +311,37 @@ verify_vps() {
 deploy_vps() (
   local flake_dir
   flake_dir="$(resolve_flake_dir)"
-  if (($# != 2)) || [[ ! $1 =~ ^srv-[a-z0-9-]+$ || $2 != --confirm-deploy ]] || ! is_vps "$flake_dir" "$1"; then
+  if (($# != 2)) || [[ ! $1 =~ ^srv-[a-z0-9-]+$ ]] || ! is_vps "$flake_dir" "$1"; then
     echo "traitor: expected deploy-vps <vps-node> --confirm-deploy" >&2
     return 2
   fi
-  vps_checkout "$flake_dir"
+  local -a identity=() preflight_args=()
+  case $2 in
+  --confirm-deploy) vps_checkout "$flake_dir" ;;
+  --automatic)
+    preflight "$flake_dir"
+    [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_EVENT_NAME:-} == workflow_run &&
+      ${GITHUB_REPOSITORY:-} == RestartDK/dotfiles && -f ${GITHUB_EVENT_PATH:-} ]] || return 2
+    local revision dirty user
+    revision=$(git rev-parse HEAD)
+    dirty=$(git status --porcelain --untracked-files=all)
+    [[ -z $dirty ]]
+    jq -e --arg rev "$revision" '
+      .workflow_run | .event == "push" and .name == "VPS verification" and
+      .conclusion == "success" and .head_branch == "main" and .head_sha == $rev and
+      .head_repository.full_name == "RestartDK/dotfiles"
+    ' "$GITHUB_EVENT_PATH" >/dev/null
+    [[ $(nix eval --json --no-update-lock-file "$flake_dir#deploymentTargets.vps.$1.autoDeploy") == true ]]
+    user=$(nix eval --raw --no-update-lock-file "$flake_dir#nixosConfigurations.$1.config.my.deploy.userName")
+    identity=(--ssh-user "$user")
+    preflight_args=(--automatic)
+    ;;
+  *) return 2 ;;
+  esac
   verify_vps "$flake_dir" "$1" policy
   verify_vps "$flake_dir" "$1" closures
-  nix run "$flake_dir#packages.x86_64-linux.$1-preflight" --no-update-lock-file
-  nix run "$flake_dir#deploy-rs" --no-update-lock-file -- "$flake_dir/modules/deploy/_vps#$1" --skip-checks -- --quiet --quiet --no-write-lock-file
+  nix run "$flake_dir#packages.x86_64-linux.$1-preflight" --no-update-lock-file -- "${preflight_args[@]}"
+  nix run "$flake_dir#deploy-rs" --no-update-lock-file -- "$flake_dir/modules/deploy/_vps#$1" "${identity[@]}" --skip-checks -- --quiet --quiet --no-write-lock-file
 )
 
 run_install() (
@@ -614,6 +694,9 @@ check)
   flake_dir="$(resolve_flake_dir)"
   cd "$flake_dir"
   nix flake check "$@"
+  ;;
+plan)
+  run_plan "$@"
   ;;
 deploy)
   run_deploy "$@"

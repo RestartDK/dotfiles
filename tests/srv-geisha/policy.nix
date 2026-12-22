@@ -4,6 +4,7 @@
   hosts,
   publicKey,
   autoDeploy,
+  deployKey,
 }:
 let
   inherit (pkgs) lib;
@@ -60,7 +61,17 @@ assert deploy.magicRollback && deploy.autoRollback;
 assert builtins.elem "-oStrictHostKeyChecking=yes" vps.sshOpts;
 assert builtins.elem "-oGlobalKnownHostsFile=/dev/null" vps.sshOpts;
 assert builtins.elem "-oHostKeyAlias=srv-geisha" vps.sshOpts;
-assert !autoDeploy && !cfg.system.autoUpgrade.enable && !(cfg.users.users ? deploy);
+assert !cfg.system.autoUpgrade.enable && !(cfg.users.users ? deploy);
+assert self.deploymentTargets.vps.srv-geisha.autoDeploy == autoDeploy;
+assert !autoDeploy || deployKey != null;
+assert (cfg.users.users ? vps-deploy) == (deployKey != null);
+assert
+  deployKey == null
+  || (
+    cfg.my.deploy.userName == "vps-deploy"
+    && cfg.users.users.vps-deploy.openssh.authorizedKeys.keys == [ ]
+    && cfg.users.users.vps-deploy.openssh.authorizedKeys.keyFiles == [ cfg.my.deploy.publicKeyFile ]
+  );
 assert cfg.networking.hostName == vps.hostname && cfg.networking.interfaces.eth0.useDHCP;
 assert host.pkgs.stdenv.hostPlatform.system == "x86_64-linux";
 assert !cfg.virtualisation.docker.enable && !(cfg ? disko);
@@ -82,7 +93,8 @@ assert builtins.all (name: name == "lo") fw.trustedInterfaces;
 assert cfg.services.tailscale.enable && cfg.services.tailscale.authKeyFile == null;
 assert ssh.enable && !ssh.generateHostKeys && !ssh.authorizedKeysInHomedir;
 assert !ssh.settings.PasswordAuthentication && !ssh.settings.KbdInteractiveAuthentication;
-assert ssh.settings.PermitRootLogin == "prohibit-password" && ssh.settings.AllowUsers == accounts;
+assert ssh.settings.PermitRootLogin == "prohibit-password";
+assert ssh.settings.AllowUsers == accounts ++ lib.optional (deployKey != null) "vps-deploy";
 assert ssh.settings.AuthenticationMethods == "publickey";
 assert ssh.authorizedKeysFiles == [ "/etc/ssh/authorized_keys.d/%u" ];
 assert map (key: key.path) ssh.hostKeys == [ "/etc/ssh/ssh_host_ed25519_key" ];

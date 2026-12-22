@@ -3,17 +3,8 @@ name: VPS verification
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - modules/hosts/srv-geisha/**
-      - tests/srv-geisha/**
-      - modules/deploy/vps.nix
-      - modules/deploy/_vps/**
-      - modules/server/**
-      - .github/workflows/vps.yml
-      - bin/traitor
-      - modules/fleet.nix
-      - flake.nix
-      - flake.lock
+  push:
+    branches: [main]
 
 permissions:
   contents: read

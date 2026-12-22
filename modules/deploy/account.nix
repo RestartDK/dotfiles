@@ -16,6 +16,11 @@ in
     in
     {
       options.my.deploy = {
+        publicKeyFile = lib.mkOption {
+          type = lib.types.path;
+          default = sshPublicKeys.ciDeploy;
+          description = "Public key authorized for unattended deployment.";
+        };
         userName = lib.mkOption {
           type = lib.types.str;
           default = "deploy";
@@ -33,7 +38,7 @@ in
           createHome = true;
           home = "/var/lib/${cfg.userName}";
           shell = pkgs.bashInteractive;
-          openssh.authorizedKeys.keyFiles = [ sshPublicKeys.ciDeploy ];
+          openssh.authorizedKeys.keyFiles = [ cfg.publicKeyFile ];
         };
 
         nix.settings.trusted-users = [ cfg.userName ];

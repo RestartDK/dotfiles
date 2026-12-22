@@ -33,6 +33,11 @@ done
 reject 2 deploy-vps srv-unknown --confirm-deploy
 reject 2 deploy-vps srv-geisha
 reject 2 deploy-vps srv-geisha --confirm-deploy --hostname=srv-nana
+reject 2 deploy-vps srv-geisha --automatic
+reject 2 deploy-vps srv-nana --automatic
+reject 2 deploy-vps srv-geisha --automatic --confirm-deploy
+reject 2 plan srv-geisha
+reject 2 plan homelab --force
 reject 2 install srv-geisha
 reject 2 install srv-geisha root@example.invalid --confirm-destroy
 reject 2 install srv-geisha --confirm-install extra
