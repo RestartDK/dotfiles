@@ -86,6 +86,8 @@ If Geisha's SSH host key changes, verify the new key independently before updati
 
 ## Geisha migration and deployment
 
+The portfolio is a separate static release. With read access to `RestartDK/dk-website`, run `./bin/traitor update website` and `nix build --no-link .#checks.x86_64-linux.srv-geisha-website` to check a new version. Review the lock change before deploying. `geisha.website.enable` is off during migration. Enabling it serves `danielkumlin.com` without starting a website process, database or any of the linked projects.
+
 Geisha is not a homelab target. `vps.srv-geisha.autoDeploy` is off and `deployKey` is null. Keep both that way through migration. There is no automation account while the key is unset.
 
 Run `./bin/traitor verify geisha` from an x86_64-linux checkout with KVM for all four checks, or select one. None contacts the VPS:

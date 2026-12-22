@@ -67,6 +67,7 @@
     oncall.url = "github:RestartDK/oncall";
     signscribe.url = "github:RestartDK/signscribe";
     sparkyfitness.url = "github:CodeWithCJ/SparkyFitness/v1.11.0";
+    website.url = "github:RestartDK/dk-website";
 
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
