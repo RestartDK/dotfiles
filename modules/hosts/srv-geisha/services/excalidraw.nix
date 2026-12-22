@@ -32,7 +32,10 @@
 
       };
       config = lib.mkIf cfg.enable {
-        services.caddy.virtualHosts."excalidraw.danielkumlin.com".extraConfig = rt.spa site;
+        geisha.sites."excalidraw.danielkumlin.com" = {
+          visibility = lib.mkDefault "public";
+          extraConfig = rt.spa site;
+        };
       };
     };
 }

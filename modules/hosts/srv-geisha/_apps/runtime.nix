@@ -62,6 +62,7 @@ in
       id = "geisha-${name}";
     in
     {
+      geisha.backup.files = [ name ];
       users.groups.${id} = { };
       users.users.${id} = {
         isSystemUser = true;

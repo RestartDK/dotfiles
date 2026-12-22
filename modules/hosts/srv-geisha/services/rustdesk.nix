@@ -41,6 +41,15 @@
           openFirewall = false;
           signal.relayHosts = [ cfg.relayHost ];
         };
+        geisha.backup.files = [ "rustdesk" ];
+        server.monitoring = {
+          units = [
+            "rustdesk-signal.service"
+            "rustdesk-relay.service"
+          ];
+          tcp.rustdesk-signal = "127.0.0.1:21116";
+          tcp.rustdesk-relay = "127.0.0.1:21117";
+        };
         systemd.services.rustdesk-signal = identity;
         systemd.services.rustdesk-relay = identity;
       };

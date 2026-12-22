@@ -53,7 +53,13 @@ let
     umami.enable = true;
     excalidraw.enable = true;
   };
-  initial = withApps rollout;
+  initial = withApps (
+    rollout
+    // {
+      sites."ml.flox.danielkumlin.com".visibility = "internal";
+      sites."holodeck.danielkumlin.com".visibility = "tailnet";
+    }
+  );
   full = withApps (
     lib.recursiveUpdate rollout {
       flox = {
@@ -63,13 +69,15 @@ let
         redis.appendOnly = true;
       };
       umami.twoFactor = true;
+      # The loopback health site rejects /verify. Assert that rejection reaches
+      # each protected client rather than the SPA or an upstream application.
       bugpoint = {
         enable = true;
-        authPort = 13300;
+        authPort = 9080;
       };
       complai = {
         enable = true;
-        authPort = 13300;
+        authPort = 9080;
       };
     }
   );
@@ -111,6 +119,21 @@ let
     ];
   absent = cfg: names: lib.all (name: !(builtins.hasAttr name cfg.systemd.services)) names;
   unit = name: full.systemd.units."${name}.service";
+  allUnits = native ++ extra ++ dbUnits ++ upstream;
+  sorted = lib.sort builtins.lessThan;
+  monitored =
+    cfg: names:
+    sorted cfg.server.monitoring.units
+    == sorted (host.config.server.monitoring.units ++ map (n: "${n}.service") names);
+  groupNames = cfg: kind: sorted cfg.geisha.backup.${kind};
+  persistentFiles = [
+    "rustdesk"
+    "sparkyfitness"
+    "umami"
+    "uploads"
+  ];
+  routes = cfg: cfg.services.caddy.virtualHosts;
+  localRoute = name: (routes full)."${name}.danielkumlin.com".extraConfig;
   checkGate =
     name:
     let
@@ -125,7 +148,45 @@ assert absent host.config (native ++ extra ++ dbUnits ++ upstream);
 assert absent restored (native ++ extra ++ upstream);
 assert lib.all (name: builtins.hasAttr name restored.systemd.services) dbUnits;
 assert absent initial (extra ++ [ "geisha-playora" ]);
-assert !(initial.services.caddy.virtualHosts ? "api.bugpoint.danielkumlin.com");
+assert monitored restored dbUnits;
+assert monitored initial (native ++ dbUnits ++ upstream);
+assert monitored full allUnits;
+assert groupNames restored "postgres" == sorted stores;
+assert
+  groupNames restored "redis" == [
+    "flox"
+    "holodeck"
+  ];
+assert groupNames restored "files" == [ ];
+assert groupNames initial "files" == sorted persistentFiles;
+assert
+  groupNames full "files" == sorted (
+    persistentFiles
+    ++ [
+      "flox-classifier"
+      "bugpoint-mcp"
+      "complai"
+    ]
+  );
+assert restored.server.monitoring.http == host.config.server.monitoring.http;
+assert restored.server.monitoring.tcp.sparkyfitness-postgres == "127.0.0.1:13208";
+assert restored.server.monitoring.tcp.flox-redis == "127.0.0.1:13206";
+assert full.server.monitoring.http.sparkyfitness == "http://127.0.0.1:13115/api/health";
+assert full.server.monitoring.http.holodeck-webapp == "http://127.0.0.1:13103/api/health";
+assert !(initial.server.monitoring.http ? bugpoint-mcp) && !(full.server.monitoring.http ? playora);
+assert !(restored.geisha.sites ? "sparkyfitness.danielkumlin.com");
+assert !(initial.geisha.sites ? "api.bugpoint.danielkumlin.com");
+assert !((routes initial) ? "ml.flox.danielkumlin.com");
+assert !((routes initial) ? "http://ml.flox.danielkumlin.com");
+assert (routes initial) ? "flox.danielkumlin.com" && (routes initial) ? "api.flox.danielkumlin.com";
+assert initial.geisha.sites."flox.danielkumlin.com".visibility == "public";
+assert initial.geisha.sites."holodeck.danielkumlin.com".visibility == "tailnet";
+assert (routes initial) ? "http://holodeck.danielkumlin.com";
+assert initial.geisha.sites."api.holodeck.danielkumlin.com".visibility == "public";
+assert initial.server.monitoring.http.flox-ml == "http://127.0.0.1:13105/health";
+assert (routes full) ? "ml.flox.danielkumlin.com";
+assert (routes full)."sparkyfitness.danielkumlin.com".logFormat == null;
+assert lib.all (item: item.assertion) initial.assertions;
 assert lib.all checkGate gated;
 assert !full.services.postgresql.enable && !full.services.rustdesk-server.openFirewall;
 assert full.networking.firewall.allowedTCPPorts == host.config.networking.firewall.allowedTCPPorts;
@@ -144,20 +205,37 @@ pkgs.runCommand "srv-geisha-apps"
       pkgs.curl
     ];
     caddyfile = full.services.caddy.configFile;
+    mixed = initial.services.caddy.configFile;
     frontend = full.services.sparkyfitness.frontendPackage;
-    localSite = pkgs.writeText "sparkyfitness.Caddyfile" ''
+    localSite = pkgs.writeText "apps.Caddyfile" ''
       {
         admin off
       }
+      http://127.0.0.1:9080 {
+        ${(routes full)."http://localhost:9080".extraConfig}
+      }
       http://127.0.0.1:9081 {
-        ${full.services.caddy.virtualHosts."sparkyfitness.danielkumlin.com".extraConfig}
+        ${localRoute "sparkyfitness"}
+      }
+      http://127.0.0.1:9082 {
+        ${localRoute "bugpoint"}
+      }
+      http://127.0.0.1:9083 {
+        ${localRoute "api.bugpoint"}
+      }
+      http://127.0.0.1:9084 {
+        ${localRoute "complai"}
+      }
+      http://127.0.0.1:9085 {
+        ${localRoute "oncall"}
       }
     '';
-    units = map (name: "${(unit name).unit}/${name}.service") (native ++ extra ++ dbUnits ++ upstream);
+    units = map (name: "${(unit name).unit}/${name}.service") allUnits;
   }
   ''
     export HOME=$TMPDIR
     caddy validate --config "$caddyfile" --adapter caddyfile
+    caddy validate --config "$mixed" --adapter caddyfile
     for path in $units; do
       grep -q '^ExecStart=' "$path"
     done
@@ -172,5 +250,10 @@ pkgs.runCommand "srv-geisha-apps"
       test "$(curl -s -o /dev/null -w '%{http_code}' "$site/$path")" = 502
     done
     test "$(curl -s -o /dev/null -w '%{http_code}' "$site/assets/missing.js")" = 404
+    for port in 9082 9083 9084; do
+      test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/")" = 404
+    done
+    test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9085/api/health)" = 502
+    test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9085/dashboard)" = 200
     touch "$out"
   ''

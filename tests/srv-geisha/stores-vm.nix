@@ -38,12 +38,23 @@ pkgs.testers.runNixOSTest {
   name = "srv-geisha-stores";
   globalTimeout = 100;
   nodes.geisha = {
-    imports = [
-      (stores.postgres "capstone" pkgs.postgresql_18 13201)
-      (stores.postgres "holodeck" pkgs.postgresql_15 13202)
-      (stores.redis "holodeck" 13205 false)
-      (stores.redis "flox" 13206 true)
-    ];
+    # This VM exercises native daemons, not the host's monitoring or inventory
+    # modules. The combined host check evaluates those against the same stores.
+    imports =
+      map
+        (
+          store:
+          builtins.removeAttrs store [
+            "geisha"
+            "server"
+          ]
+        )
+        [
+          (stores.postgres "capstone" pkgs.postgresql_18 13201)
+          (stores.postgres "holodeck" pkgs.postgresql_15 13202)
+          (stores.redis "holodeck" 13205 false)
+          (stores.redis "flox" 13206 true)
+        ];
     virtualisation.vlans = [ ];
     networking.useDHCP = false;
     environment.systemPackages = [ pkgs.postgresql_18 ];

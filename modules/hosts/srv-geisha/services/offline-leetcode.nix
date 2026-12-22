@@ -28,8 +28,14 @@
             serviceConfig.LoadCredential = [ "gpc_creds.json:${data.runtime}/offline-leetcode.json" ];
           }
         ];
-        services.caddy.virtualHosts."offline-leetcode.danielkumlin.com".extraConfig =
-          "reverse_proxy 127.0.0.1:${port}";
+        server.monitoring = {
+          units = [ "geisha-offline-leetcode.service" ];
+          http.offline-leetcode = "http://127.0.0.1:${port}/settings";
+        };
+        geisha.sites."offline-leetcode.danielkumlin.com" = {
+          visibility = lib.mkDefault "public";
+          extraConfig = "reverse_proxy 127.0.0.1:${port}";
+        };
       };
     };
 }

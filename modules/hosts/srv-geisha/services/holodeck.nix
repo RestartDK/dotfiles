@@ -54,9 +54,23 @@
               };
             }
           ];
-          services.caddy.virtualHosts = {
-            ${api}.extraConfig = "reverse_proxy 127.0.0.1:${apiPort}";
-            ${web}.extraConfig = "reverse_proxy 127.0.0.1:${webPort}";
+          server.monitoring = {
+            units = [
+              "geisha-holodeck-backend.service"
+              "geisha-holodeck-webapp.service"
+            ];
+            http.holodeck-backend = "http://127.0.0.1:${apiPort}/health";
+            http.holodeck-webapp = "http://127.0.0.1:${webPort}/api/health";
+          };
+          geisha.sites = {
+            ${api} = {
+              visibility = lib.mkDefault "public";
+              extraConfig = "reverse_proxy 127.0.0.1:${apiPort}";
+            };
+            ${web} = {
+              visibility = lib.mkDefault "public";
+              extraConfig = "reverse_proxy 127.0.0.1:${webPort}";
+            };
           };
         })
       ];

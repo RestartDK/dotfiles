@@ -30,14 +30,21 @@
             };
           }
         ];
-        services.caddy.virtualHosts.${host}.extraConfig = ''
-          handle_path /api/* {
-            reverse_proxy 127.0.0.1:${port}
-          }
-          handle {
-            ${rt.spa packages.client}
-          }
-        '';
+        server.monitoring = {
+          units = [ "geisha-oncall-server.service" ];
+          http.oncall-server = "http://127.0.0.1:${port}/health";
+        };
+        geisha.sites.${host} = {
+          visibility = lib.mkDefault "public";
+          extraConfig = ''
+            handle_path /api/* {
+              reverse_proxy 127.0.0.1:${port}
+            }
+            handle {
+              ${rt.spa packages.client}
+            }
+          '';
+        };
       };
     };
 }

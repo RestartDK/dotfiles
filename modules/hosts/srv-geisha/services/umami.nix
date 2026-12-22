@@ -38,8 +38,15 @@
             (rt.depends [ "geisha-umami-postgres.service" ])
             { serviceConfig.RestrictAddressFamilies = [ "AF_UNIX" ]; }
           ];
-          services.caddy.virtualHosts."umami.danielkumlin.com".extraConfig =
-            "reverse_proxy 127.0.0.1:${toString port}";
+          geisha.backup.files = [ "umami" ];
+          server.monitoring = {
+            units = [ "umami.service" ];
+            http.umami = "http://127.0.0.1:${toString port}/api/heartbeat";
+          };
+          geisha.sites."umami.danielkumlin.com" = {
+            visibility = lib.mkDefault "public";
+            extraConfig = "reverse_proxy 127.0.0.1:${toString port}";
+          };
         })
       ];
     };

@@ -17,6 +17,11 @@ in
       '';
     in
     {
+      geisha.backup.postgres = [ name ];
+      server.monitoring = {
+        units = [ "${id}.service" ];
+        tcp.${store} = "127.0.0.1:${toString port}";
+      };
       users.groups.${id} = { };
       users.users.${id} = {
         isSystemUser = true;
@@ -64,6 +69,11 @@ in
       dir = "/run/${id}/data";
     in
     {
+      geisha.backup.redis = [ name ];
+      server.monitoring = {
+        units = [ "${id}.service" ];
+        tcp.${store} = "127.0.0.1:${toString port}";
+      };
       services.redis.servers.${name} = {
         enable = true;
         inherit port appendOnly;

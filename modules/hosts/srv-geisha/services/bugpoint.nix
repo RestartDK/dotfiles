@@ -44,9 +44,19 @@
                 };
               }
             ];
-            services.caddy.virtualHosts = lib.mkIf (cfg.authPort != null) {
-              ${host}.extraConfig = auth + rt.spa packages.client;
-              "api.bugpoint.danielkumlin.com".extraConfig = auth + "reverse_proxy 127.0.0.1:${port}";
+            server.monitoring = {
+              units = [ "geisha-bugpoint-mcp.service" ];
+              http.bugpoint-mcp = "http://127.0.0.1:${port}/health";
+            };
+            geisha.sites = lib.mkIf (cfg.authPort != null) {
+              ${host} = {
+                visibility = lib.mkDefault "public";
+                extraConfig = auth + rt.spa packages.client;
+              };
+              "api.bugpoint.danielkumlin.com" = {
+                visibility = lib.mkDefault "public";
+                extraConfig = auth + "reverse_proxy 127.0.0.1:${port}";
+              };
             };
           }
         ]

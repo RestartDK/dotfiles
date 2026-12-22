@@ -73,7 +73,16 @@
               };
             }
           ];
-          services.caddy.virtualHosts.${host} = {
+          geisha.backup.files = [
+            "sparkyfitness"
+            "uploads"
+          ];
+          server.monitoring = {
+            units = [ "sparkyfitness.service" ];
+            http.sparkyfitness = "http://127.0.0.1:${toString app.port}/api/health";
+          };
+          geisha.sites.${host} = {
+            visibility = lib.mkDefault "public";
             logFormat = null;
             extraConfig = ''
               request_body {

@@ -38,7 +38,12 @@
               (rt.envFile "complai")
               { environment.PORT = port; }
             ];
-            services.caddy.virtualHosts."complai.danielkumlin.com" = lib.mkIf (cfg.authPort != null) {
+            server.monitoring = {
+              units = [ "geisha-complai.service" ];
+              http.complai = "http://127.0.0.1:${port}/api/health";
+            };
+            geisha.sites."complai.danielkumlin.com" = lib.mkIf (cfg.authPort != null) {
+              visibility = lib.mkDefault "public";
               extraConfig = rt.forwardAuth cfg.authPort + "reverse_proxy 127.0.0.1:${port}";
             };
           }

@@ -28,8 +28,14 @@
             (rt.depends [ "geisha-capstone-postgres.service" ])
             { environment.PORT = port; }
           ];
-          services.caddy.virtualHosts."capstone.danielkumlin.com".extraConfig =
-            "reverse_proxy 127.0.0.1:${port}";
+          server.monitoring = {
+            units = [ "geisha-capstone.service" ];
+            http.capstone = "http://127.0.0.1:${port}/";
+          };
+          geisha.sites."capstone.danielkumlin.com" = {
+            visibility = lib.mkDefault "public";
+            extraConfig = "reverse_proxy 127.0.0.1:${port}";
+          };
         })
       ];
     };

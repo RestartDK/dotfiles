@@ -36,9 +36,19 @@
               };
             }
           ];
-          services.caddy.virtualHosts = {
-            ${api}.extraConfig = "reverse_proxy 127.0.0.1:${port}";
-            ${web}.extraConfig = rt.spa packages.web;
+          server.monitoring = {
+            units = [ "geisha-dandori-server.service" ];
+            http.dandori-server = "http://127.0.0.1:${port}/";
+          };
+          geisha.sites = {
+            ${api} = {
+              visibility = lib.mkDefault "public";
+              extraConfig = "reverse_proxy 127.0.0.1:${port}";
+            };
+            ${web} = {
+              visibility = lib.mkDefault "public";
+              extraConfig = rt.spa packages.web;
+            };
           };
         })
       ];

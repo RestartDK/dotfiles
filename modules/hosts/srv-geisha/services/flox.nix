@@ -62,13 +62,31 @@
             (rt.service "flox-ml" "${packages.ml}/bin/ml")
             { environment.PORT = mlPort; }
           ];
-          services.caddy.virtualHosts = {
-            ${api}.extraConfig = "reverse_proxy 127.0.0.1:${apiPort}";
-            "ml.flox.danielkumlin.com".extraConfig = "reverse_proxy 127.0.0.1:${mlPort}";
-            "flox.danielkumlin.com".extraConfig = rt.spa packages.webapp;
+          server.monitoring = {
+            units = [
+              "geisha-flox-backend.service"
+              "geisha-flox-ml.service"
+            ];
+            http.flox-backend = "http://127.0.0.1:${apiPort}/health";
+            http.flox-ml = "http://127.0.0.1:${mlPort}/health";
+          };
+          geisha.sites = {
+            ${api} = {
+              visibility = lib.mkDefault "public";
+              extraConfig = "reverse_proxy 127.0.0.1:${apiPort}";
+            };
+            "ml.flox.danielkumlin.com" = {
+              visibility = lib.mkDefault "public";
+              extraConfig = "reverse_proxy 127.0.0.1:${mlPort}";
+            };
+            "flox.danielkumlin.com" = {
+              visibility = lib.mkDefault "public";
+              extraConfig = rt.spa packages.webapp;
+            };
           };
         })
         (lib.mkIf cfg.worker.enable {
+          server.monitoring.units = [ "geisha-flox-worker.service" ];
           systemd.services.geisha-flox-worker = lib.mkMerge [
             (rt.service "flox-worker" "${packages.worker}/bin/worker")
             (rt.envFile "flox-worker")
@@ -79,6 +97,7 @@
         # Neither old replica was running. Do not start a scheduler or inject telemetry as part of the backend cutover.
         (lib.mkIf cfg.classifier.enable (rt.persistent "flox-classifier"))
         (lib.mkIf cfg.classifier.enable {
+          server.monitoring.units = [ "geisha-flox-classifier.service" ];
           systemd.services.geisha-flox-classifier = lib.mkMerge [
             (rt.service "flox-classifier" "${packages.classifier}/bin/classifier")
             (rt.envFile "flox-classifier")
@@ -86,6 +105,7 @@
           ];
         })
         (lib.mkIf cfg.simulator.enable {
+          server.monitoring.units = [ "geisha-flox-simulator.service" ];
           systemd.services.geisha-flox-simulator = lib.mkMerge [
             (rt.service "flox-simulator" "${packages.simulator}/bin/simulator")
             (rt.depends [ "geisha-flox-backend.service" ])
