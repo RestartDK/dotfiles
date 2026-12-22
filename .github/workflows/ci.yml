@@ -9,7 +9,9 @@ on:
     paths-ignore:
       - modules/hosts/srv-geisha/**
       - tests/srv-geisha/**
-      - .github/workflows/geisha.yml
+      - modules/deploy/vps.nix
+      - modules/deploy/_vps/**
+      - .github/workflows/vps.yml
   workflow_dispatch:
 
 permissions:
@@ -62,10 +64,8 @@ jobs:
             .#checks.x86_64-linux.fleet-inventory \
             .#checks.x86_64-linux.home-sources-outside-flake-tree
 
-      - name: Evaluate Linux hosts
-        run: |
-          nix eval --json .#nixosConfigurations \
-            --apply 'hosts: builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath) (removeAttrs hosts [ "srv-geisha" ])' > /dev/null
+      - name: Evaluate fleet Linux hosts
+        run: nix eval --json .#fleetSystems > /dev/null
 
       - name: Evaluate Darwin hosts
         run: |

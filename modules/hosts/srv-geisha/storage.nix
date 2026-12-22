@@ -9,7 +9,24 @@
     let
       inherit (config.geisha.storage) dataWritable;
       mode = if dataWritable then "rw" else "ro";
-      guard = "${pkgs.python3}/bin/python3 -I ${./_storage/storage.py}";
+      guard = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "geisha-storage";
+          inheritPath = false;
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.findutils
+            pkgs.jq
+            pkgs.systemd
+            pkgs.util-linux
+          ];
+          text = ''
+            storage=${./_storage}
+            ${builtins.readFile ./_storage/checks.sh}
+            ${builtins.readFile ./_storage/guard.sh}
+          '';
+        }
+      );
     in
     {
       options.geisha.storage.dataWritable = lib.mkEnableOption "writes to the verified Geisha data volume after migration";
@@ -30,33 +47,19 @@
         boot.loader.grub = {
           enable = true;
           efiSupport = false;
-          # Generate the menu normally. Resolve the BIOS disk only at install time,
-          # from root's inventory, never by enumeration order or a store secret.
+          # Only the guard may install GRUB to the verified BIOS disk.
           device = "nodev";
-          extraInstallCommands = ''
-            export PATH=${
-              lib.makeBinPath [
-                pkgs.util-linux
-                pkgs.coreutils
-              ]
-            }:$PATH
-            ${guard} grub ${pkgs.grub2}
-          '';
+          extraInstallCommands = "${guard} grub ${pkgs.grub2}";
         };
 
         systemd.services.geisha-prepare-volume = {
           description = "Check Geisha disk identities before mounting";
-          path = [
-            pkgs.util-linux
-            pkgs.systemd
-          ];
           serviceConfig = {
             Type = "oneshot";
             ExecStart = "${guard} prepare ${mode}";
           };
         };
-        # Do not make remote access depend on a working volume. Re-run the
-        # preflight on every mount, even after a manual unmount or failed boot.
+        # A missing data volume must not block remote recovery.
         systemd.mounts = [
           {
             what = "/run/geisha-data-device";
@@ -77,7 +80,6 @@
           bindsTo = [ "srv-geisha.mount" ];
           after = [ "srv-geisha.mount" ];
           unitConfig.AssertPathIsMountPoint = "/srv/geisha";
-          path = [ pkgs.util-linux ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
@@ -100,13 +102,13 @@
           pkgs.runCommand "srv-geisha-storage"
             {
               nativeBuildInputs = [
-                pkgs.python3
+                pkgs.jq
                 pkgs.openssh
                 pkgs.util-linux
               ];
             }
             ''
-              PYTHONPATH=${./_storage} python3 -B ${../../../tests/srv-geisha/storage_test.py}
+              bash ${../../../tests/srv-geisha/storage.sh} ${./_storage} ${./_migration/install.sh}
               touch "$out"
             '';
       };

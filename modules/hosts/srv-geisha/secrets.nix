@@ -26,8 +26,6 @@
         "d /var/lib/opnix 0700 root root -"
       ];
       systemd.services.opnix-secrets = {
-        # Upstream treats a missing token as success. Consumers must never
-        # start with missing credentials or an unprotected references file.
         preStart = ''
           test -s ${cfg.tokenFile}
           test -s ${references}

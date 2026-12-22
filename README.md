@@ -70,7 +70,7 @@ The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendri
 
 ## CI and deployment
 
-Fleet CI evaluates the fleet's Linux and Darwin hosts and builds Hatchi. Geisha has a separate verification workflow with no deployment credentials. Manual workflow runs do not deploy.
+Fleet CI evaluates the fleet's Linux and Darwin hosts and builds Hatchi. `modules/deploy/homelab.nix` owns the default deploy-rs targets. Adding an SSH alias does not add a fleet member. `modules/deploy/vps.nix` owns a separate set of targets. The VPS workflow verifies pull requests and manual runs without deployment credentials. Manual workflow runs do not deploy.
 
 After CI passes on a push to `main`, the server and gaming desktop each build and activate their own configuration. Laptops update separately.
 
@@ -84,7 +84,7 @@ If Geisha's SSH host key changes, verify the new key independently before updati
 
 ## Geisha migration and deployment
 
-Geisha is not a fleet target. A push touching only its host, tests or verification workflow skips the LAN rollout. Shared changes still follow fleet CI. No push deploys Geisha. From an x86_64-linux checkout run `./bin/traitor verify srv-geisha policy` for the safety and synthetic recovery tests and `./bin/traitor verify srv-geisha closures` for the system and isolated deploy-rs profile. Neither contacts the VPS.
+Geisha is not a fleet target. Pushes limited to the Geisha host, its tests, VPS deployment files or the VPS workflow skip the homelab rollout. Shared changes still follow fleet CI. No push deploys Geisha. From an x86_64-linux checkout run `./bin/traitor verify srv-geisha policy` for the safety and synthetic recovery tests and `./bin/traitor verify srv-geisha closures` for the system and isolated deploy-rs profile. Neither contacts the VPS.
 
 ### Recovery gate on Fedora
 
@@ -95,13 +95,13 @@ Do not prepare the system disk until a final off-host restore drill passes, with
    - `postgres`: entries `dokploy`, `sparkyfitness`, `umami`. Each needs `user`, `database`, `table` (a populated, schema-qualified probe table), and exactly one of `service` (Swarm) or `container`. Set `port` for a non-default port. Allow role and database dumps.
    - `redis`: at least `dokploy`, with the same container selector, optional `user` and `port`, and replication permission for the RDB export.
    - `files`: nonempty arrays of absolute paths for `rustdesk` (directory containing the identity pair), `sparkyfitness`, `uploads`, `umami`, `dokploy` (including configuration, credentials and state) and `binds` (enumerate system-disk bind files). Include every file needed for recovery, not live database directories in place of logical exports.
-3. Use trusted host tools: Python 3.11+, Docker CLI, util-linux, restic 0.18+, PostgreSQL 18 and Redis 8 clients and servers. Provide a nonlogin `geisha-restore` user and space for a full restore plus exports and a disposable database cluster. Stop application writes, leave databases running, and keep writers stopped through final shutdown. As root run `python3 -I modules/hosts/srv-geisha/_backup/backup.py`. Require a fresh `restore-proof`, not just an uploaded snapshot. A failed or expired drill blocks installation. Keep the encrypted snapshot and evidence independently of later native backups.
+3. Use trusted Fedora tools: Bash, jq, GNU coreutils, findutils, grep, sed, diffutils, `getent` with `-A`, Docker CLI, util-linux, restic 0.18+, PostgreSQL 18 and Redis 8 clients and servers. Provide a nonlogin `geisha-restore` user and space for a full restore plus exports and a disposable database cluster. Stop application writes, leave databases running, and keep writers stopped through final shutdown. From a trusted checkout as root run `bash -p modules/hosts/srv-geisha/_migration/backup.sh`. Require a fresh `restore-proof`, not just an uploaded snapshot. A failed or expired drill blocks installation. Keep the encrypted snapshot and evidence independently of later native backups.
 
 If the system disk lacks space, set `scratch` to `/mnt/geisha-backup` on a separate protected temporary filesystem (root-owned mountpoint, mode 0711). Never use the data volume as scratch. For recovery, select the full `geisha-migration` snapshot ID from the proof, not `latest`. Restore with `restic restore` to an empty isolated target with `--verify`. Files keep their absolute paths below that target. The temporary `exports` directory contains the inventory, role SQL, custom PostgreSQL dumps and Redis RDBs. Recover roles before restoring databases into fresh clusters. Validate the probe tables, Redis contents, RustDesk identity and uploads before redirecting traffic. Keep the original encrypted migration snapshot even after `geisha-native` backups start.
 
 ### Rescue and first boot
 
-From a trusted x86_64 NixOS installer ISO on the BIOS KVM console, use a clean `main` matching `origin/main`, with Python 3, Git, flakes, the pinned sources and verified system closure cached locally. No remote installer, automatic partitioning or formatting is provided.
+Use a local virtual or serial console on a trusted x86_64 NixOS installer ISO booted in legacy BIOS mode. SSH and terminal multiplexers use pseudo-terminals and will be rejected. Use a clean `main` matching `origin/main`, with Bash, util-linux, Git, flakes, the pinned sources and verified system closure cached locally. No remote installer, automatic partitioning or formatting is provided.
 
 - Prepare `/run/geisha-bootstrap` and its `var/lib/geisha` subdirectory as root, mode 0700. Use regular root-owned 0600 files: `restore-proof` from the drill (valid for one hour), `etc/ssh/ssh_host_ed25519_key`, `var/lib/tailscale/tailscaled.state` from the stopped machine, a dedicated read-only service account's `var/lib/opnix/token`, and `var/lib/geisha/{storage,opnix,backup}.json`. Never run two copies of the same Tailscale identity.
 - `storage.json` records actual lowercase `product_uuid` (DMI), `data_uuid`, `root_uuid`, and stable `system_disk` and `root_partition` paths under `/dev/disk/by-id` or `/dev/disk/by-path`. Verify the original devices independently. With both disks inactive, run `./bin/traitor install srv-geisha --preflight` **before** any external system-disk preparation. Stop on any mismatch.
@@ -112,9 +112,9 @@ From a trusted x86_64 NixOS installer ISO on the BIOS KVM console, use a clean `
 
 ### Subsequent releases
 
-Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main` run `./bin/traitor deploy-geisha srv-geisha --confirm-deploy`. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
+Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main` run `./bin/traitor deploy-vps srv-geisha --confirm-deploy`. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
 
-Caddy handles automatic HTTPS for named app virtual hosts. Its health endpoint and Prometheus are loopback-only. Inspect `/alerts` on local port 9090 over an SSH tunnel. Check `geisha-health.service`, `geisha-backup.timer` and `geisha-backup.service`. Require a successful manual native backup and restore drill after importing application data. Daily backups verify restoration; the alert threshold is 30 hours. Configure independent external uptime and alert delivery before relying on local monitoring for outages.
+Caddy handles automatic HTTPS for named app virtual hosts. Its health endpoint, Prometheus and both exporters listen only on loopback. Inspect `/alerts` on local port 9090 over a Mac SSH tunnel. Blackbox probes Caddy and the tailnet SSH port. Node exporter reports unit state, mounts, disk space and the last verified restore. Check `geisha-backup.timer` and `geisha-backup.service`. Require a successful manual native backup and restore drill after importing application data. Daily backups verify restoration; the alert threshold is 30 hours. Configure independent external uptime and alert delivery before relying on local monitoring for outages.
 
 ## Waking Nana
 

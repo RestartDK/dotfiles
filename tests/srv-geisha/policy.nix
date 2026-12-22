@@ -13,14 +13,14 @@ let
   account = cfg.users.users.${user};
   home = cfg.home-manager.users.${user};
   fw = cfg.networking.firewall;
-  deploy = self.geishaDeploy;
+  deploy = self.vpsDeploy;
   vps = deploy.nodes.srv-geisha;
   mac = publicKey "geisha";
   shared = publicKey "homelab";
   nana = ''from="${hosts.nana.tailnet}/32",restrict,pty ${shared}'';
   accounts = [
     "root"
-    "dkumlin"
+    user
   ];
   keysMatch = builtins.all (
     name:
@@ -50,11 +50,15 @@ assert
     "srv-hatchi"
     "srv-nana"
   ];
-assert builtins.attrNames deploy.nodes == [ "srv-geisha" ];
+assert !(self.fleetSystems ? srv-geisha);
+assert builtins.elem "geisha" self.fleetInventory.isolatedHosts;
+assert builtins.elem "srv-geisha" self.fleetInventory.isolatedHosts;
+assert builtins.all (name: !(self.deploy.nodes ? ${name})) (builtins.attrNames deploy.nodes);
 assert vps.hostname == "srv-geisha" && vps.sshUser == user;
 assert deploy.magicRollback && deploy.autoRollback;
-assert builtins.elem "-oStrictHostKeyChecking=yes" deploy.sshOpts;
-assert builtins.elem "-oGlobalKnownHostsFile=/dev/null" deploy.sshOpts;
+assert builtins.elem "-oStrictHostKeyChecking=yes" vps.sshOpts;
+assert builtins.elem "-oGlobalKnownHostsFile=/dev/null" vps.sshOpts;
+assert builtins.elem "-oHostKeyAlias=srv-geisha" vps.sshOpts;
 assert !cfg.system.autoUpgrade.enable && !(cfg.users.users ? deploy);
 assert cfg.networking.hostName == vps.hostname && cfg.networking.interfaces.eth0.useDHCP;
 assert host.pkgs.stdenv.hostPlatform.system == "x86_64-linux";
@@ -86,6 +90,7 @@ assert account.linger && home.services.rex.enable && home.services.rex.extraList
 assert cfg.services.onepassword-secrets.enable && cfg.services.onepassword-secrets.users == [ ];
 assert cfg.services.prometheus.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.node.listenAddress == "127.0.0.1";
+assert cfg.services.prometheus.exporters.blackbox.listenAddress == "127.0.0.1";
 assert cfg.services.caddy.enable;
 pkgs.runCommand "geisha-policy"
   {
@@ -93,15 +98,20 @@ pkgs.runCommand "geisha-policy"
       pkgs.bash
       pkgs.git
       pkgs.caddy
+      pkgs.prometheus-blackbox-exporter
+      cfg.services.prometheus.package.cli
       pkgs.curl
       pkgs.jq
     ];
     FEDORA_GRANT = self.packages.x86_64-linux.geisha-nana-root-key;
     EXPECTED_GRANT = pkgs.writeText "expected-geisha-grant" "${nana}\n";
-    DEPLOY_PIN = self.packages.x86_64-linux.geisha-known-hosts;
+    VPS_MODULE = ../../modules/hosts/srv-geisha/vps.nix;
+    DEPLOY_PIN = self.packages.x86_64-linux.srv-geisha-known-hosts;
     EXPECTED_PIN = pkgs.writeText "expected-geisha-pin" "srv-geisha ${hosts.geisha.sshHostKey}\n";
     TRAITOR = ../../bin/traitor;
     CADDYFILE = cfg.services.caddy.configFile;
+    PROBE_CONFIG = cfg.services.prometheus.exporters.blackbox.configFile;
+    RULE_FILES = builtins.toJSON cfg.services.prometheus.ruleFiles;
   }
   ''
     cmp -s "$FEDORA_GRANT" "$EXPECTED_GRANT"

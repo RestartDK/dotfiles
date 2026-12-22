@@ -16,8 +16,8 @@ Usage:
 
 Targets:
   local       The current computer
-  all         The current computer and every declared SSH alias
-  available   The current computer and reachable SSH aliases
+  all         The current computer and every fleet member
+  available   The current computer and reachable fleet members
 EOF
 }
 
@@ -81,9 +81,8 @@ load_inventory() {
 	done < <(jq -r '.hosts[].name' <<<"$inventory_json" | LC_ALL=C sort)
 
 	local_host=$(hostname -s 2>/dev/null || hostname)
-	case "$local_host" in
-	geisha | srv-geisha) fail "Geisha is outside the fleet" ;;
-	esac
+	jq -e --arg host "$local_host" '(.isolatedHosts // []) | index($host) == null' \
+		<<<"$inventory_json" >/dev/null || fail "VPS hosts are outside the fleet"
 	[[ $local_host =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid local host name"
 	[[ $local_host != local && $local_host != all && $local_host != available ]] || fail "invalid local host name"
 

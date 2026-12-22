@@ -9,6 +9,7 @@
 let
   inherit (config.flake.modules) nixos;
   inherit (config.private) hosts sshPublicKeys;
+  inherit (config.vps.srv-geisha) requiredUnits;
   publicKey = name: lib.strings.trim (builtins.readFile sshPublicKeys.${name});
   system = "x86_64-linux";
 in
@@ -31,6 +32,8 @@ in
         inputs.home-manager.nixosModules.home-manager
         nixos.host-options
         nixos.rex
+        nixos.server-caddy
+        nixos.server-monitoring
       ];
 
       my.host = {
@@ -41,7 +44,6 @@ in
         isNormalUser = true;
         inherit (config.my.host) extraGroups;
       };
-      # Both keys are administrator credentials. No CI user or fleet deploy key.
       security.sudo.wheelNeedsPassword = false;
       nix.settings = {
         trusted-users = [ user ];
@@ -79,8 +81,6 @@ in
           interfaces.tailscale0.allowedTCPPorts = [ 22 ];
         };
       };
-      # Keep OpenSSH and its pinned host key, not Tailscale SSH. Reuse the
-      # existing machine state so clients and ACLs keep the same identity.
       services.tailscale = {
         enable = true;
         openFirewall = true;
@@ -91,25 +91,12 @@ in
         ];
       };
 
-      # Caddy obtains and renews certificates for named app virtual hosts.
-      # Don't request a certificate or publish a catch-all site on the bare host.
-      services.caddy = {
-        enable = true;
-        globalConfig = ''
-          admin off
-          servers {
-            protocols h1 h2 h3
-          }
-        '';
-        enableReload = false;
-        virtualHosts."http://localhost:9080" = {
-          listenAddresses = [ "127.0.0.1" ];
-          logFormat = null;
-          extraConfig = ''
-            respond /healthz 200
-            respond 404
-          '';
-        };
+      server.monitoring = {
+        units = requiredUnits;
+        mounts = [ "/srv/geisha" ];
+        http.caddy = "http://localhost:9080/healthz";
+        tcp.tailnet-ssh = "${hosts.geisha.tailnet}:22";
+        backup = true;
       };
       services.journald.settings.Journal.SystemMaxUse = "512M";
       zramSwap.enable = true;

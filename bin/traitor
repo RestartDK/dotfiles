@@ -15,8 +15,8 @@ Commands:
   install srv-geisha --preflight  Check the original disks and proof from rescue
   install srv-geisha --preflight-detached  Confirm system-only disk isolation before preparation
   install srv-geisha --confirm-install  Install locally on an empty, prepared system root
-  deploy-geisha srv-geisha --confirm-deploy  Deploy only to the unlocked VPS
-  verify srv-geisha <policy|closures>  Check the VPS offline from the fleet
+  deploy-vps <node> --confirm-deploy  Deploy one explicitly unlocked VPS
+  verify <vps-node> <policy|closures>  Check a VPS without contacting it
   sync [--expect REV]    Rebase the checkout onto its upstream
   verify srv-hatchi <services-vm|closures|policy>  Verify without live access
   update [inputs...]     Update all pins or selected flake inputs
@@ -154,8 +154,8 @@ run_rebuild() {
   local flake_dir host
   flake_dir="$(resolve_flake_dir)"
   host="$(current_host_attr)"
-  if [[ $host == srv-geisha || $host == geisha || ${HOSTNAME%%.*} == srv-geisha ]]; then
-    echo "traitor: Geisha requires its dedicated deployment command" >&2
+  if is_vps "$flake_dir" "$host" || is_vps "$flake_dir" "${HOSTNAME%%.*}"; then
+    echo "traitor: use deploy-vps for VPS hosts" >&2
     return 2
   fi
 
@@ -204,23 +204,28 @@ run_update() {
   fi
 }
 
-geisha_checkout() {
-  local flake_dir
-  flake_dir="$(resolve_flake_dir)"
-  preflight "$flake_dir"
+is_vps() {
+  local name=${2%%.*}
+  [[ $name =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || return 1
+  name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
+  [[ -f $1/modules/hosts/srv-${name#srv-}/vps.nix ]]
+}
+
+vps_checkout() {
+  preflight "$1"
   local dirty
   dirty=$(git status --porcelain --untracked-files=all)
   if [[ -n $dirty || $(git branch --show-current) != main ||
   $(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}') != origin/main ||
   $(git rev-parse HEAD) != "$(git rev-parse --verify origin/main)" ]]; then
-    echo "traitor: Geisha requires a clean main checkout matching origin/main" >&2
+    echo "traitor: VPS changes require a clean main checkout matching origin/main" >&2
     return 1
   fi
 }
 
-verify_geisha() {
-  local flake_dir="$1" kind="$2" system=x86_64-linux
-  local checks="$flake_dir#checks.$system.srv-geisha"
+verify_vps() {
+  local flake_dir="$1" node="$2" kind="$3" system=x86_64-linux
+  local checks="$flake_dir#checks.$system.$node"
   case "$kind" in
   policy)
     nix build --no-link --no-update-lock-file \
@@ -228,14 +233,13 @@ verify_geisha() {
     ;;
   closures)
     nix build --no-link --no-update-lock-file \
-      "$flake_dir#nixosConfigurations.srv-geisha.config.system.build.toplevel" \
-      "$checks-deploy-schema" "$checks-deploy-activate"
-    # The deploy-only entrypoint must select exactly the profile just built.
-    local expected actual
-    expected=$(nix eval --raw --no-update-lock-file "$flake_dir#geishaDeploy.nodes.srv-geisha.profiles.system.path.drvPath")
-    actual=$(nix eval --raw --quiet --quiet --no-write-lock-file "$flake_dir/modules/hosts/srv-geisha/_deploy#deploy.nodes.srv-geisha.profiles.system.path.drvPath")
+      "$flake_dir#nixosConfigurations.$node.config.system.build.toplevel" \
+      "$flake_dir#packages.$system.$node-preflight" "$checks-deploy-schema" "$checks-deploy-activate"
+    local expected actual profile="nodes.$node.profiles.system.path.drvPath"
+    expected=$(nix eval --raw --no-update-lock-file "$flake_dir#vpsDeploy.$profile")
+    actual=$(nix eval --raw --quiet --quiet --no-write-lock-file "$flake_dir/modules/deploy/_vps#deploy.$profile")
     [[ $actual == "$expected" ]] || {
-      echo "traitor: Geisha deployment profile differs from the verified build" >&2
+      echo "traitor: VPS deployment profile differs from the verified build" >&2
       return 1
     }
     ;;
@@ -243,22 +247,18 @@ verify_geisha() {
   esac
 }
 
-deploy_geisha() (
-  if (($# != 2)) || [[ $1 != srv-geisha || $2 != --confirm-deploy ]]; then
-    echo "traitor: expected deploy-geisha srv-geisha --confirm-deploy" >&2
+deploy_vps() (
+  local flake_dir
+  flake_dir="$(resolve_flake_dir)"
+  if (($# != 2)) || [[ ! $1 =~ ^srv-[a-z0-9-]+$ || $2 != --confirm-deploy ]] || ! is_vps "$flake_dir" "$1"; then
+    echo "traitor: expected deploy-vps <vps-node> --confirm-deploy" >&2
     return 2
   fi
-  geisha_checkout
-  local flake_dir=$PWD deployment=$PWD/modules/hosts/srv-geisha/_deploy
-  verify_geisha "$flake_dir" policy
-  verify_geisha "$flake_dir" closures
-  nix build --no-link --no-update-lock-file "$flake_dir#packages.x86_64-linux.geisha-known-hosts"
-  local opts
-  opts=$(nix eval --raw --no-update-lock-file "$flake_dir#geishaDeploy.sshOpts" --apply 'builtins.concatStringsSep "\n"')
-  local -a ssh_opts=()
-  while IFS= read -r opt; do ssh_opts+=("$opt"); done <<<"$opts"
-  ssh "${ssh_opts[@]}" dkumlin@srv-geisha 'sudo -n bash -s' <"$deployment/guard.sh"
-  nix run "$flake_dir#deploy-rs" --no-update-lock-file -- "$deployment#srv-geisha" --skip-checks -- --quiet --quiet --no-write-lock-file
+  vps_checkout "$flake_dir"
+  verify_vps "$flake_dir" "$1" policy
+  verify_vps "$flake_dir" "$1" closures
+  nix run "$flake_dir#packages.x86_64-linux.$1-preflight" --no-update-lock-file
+  nix run "$flake_dir#deploy-rs" --no-update-lock-file -- "$flake_dir/modules/deploy/_vps#$1" --skip-checks -- --quiet --quiet --no-write-lock-file
 )
 
 run_install() (
@@ -267,11 +267,11 @@ run_install() (
       echo "traitor: expected install srv-geisha --preflight, --preflight-detached or --confirm-install (local rescue only)" >&2
       return 2
     fi
-    geisha_checkout
+    vps_checkout "$(resolve_flake_dir)"
     if [[ $2 != --confirm-install ]]; then
-      exec bash modules/hosts/srv-geisha/_storage/install.sh "$2"
+      exec bash modules/hosts/srv-geisha/_migration/install.sh "$2"
     fi
-    exec bash modules/hosts/srv-geisha/_storage/install.sh
+    exec bash modules/hosts/srv-geisha/_migration/install.sh
   fi
   if (($# != 3)) || [[ $1 != srv-hatchi || $3 != --confirm-destroy ]]; then
     echo "traitor: install requires 'srv-hatchi root@HOST --confirm-destroy'" >&2
@@ -279,7 +279,7 @@ run_install() (
   fi
   local target="$2" flake_dir branch revision upstream remote_url staging_root checkout
   local system_disk data_disk remote_command bootstrap_file
-  if [[ ! $target =~ ^root@[A-Za-z0-9._:-]+$ || $target == root@geisha || $target == root@srv-geisha ]]; then
+  if [[ ! $target =~ ^root@[A-Za-z0-9._:-]+$ ]] || is_vps "$(resolve_flake_dir)" "${target#root@}"; then
     echo "traitor: Hatchi installer target must have the form root@HOST" >&2
     return 2
   fi
@@ -367,12 +367,10 @@ REMOTE_CHECK
 )
 
 run_deploy() {
-  case "${HOSTNAME%%.*}" in
-  geisha | srv-geisha)
-    echo "traitor: Geisha is outside the fleet" >&2
+  if is_vps "$(resolve_flake_dir)" "${HOSTNAME%%.*}"; then
+    echo "traitor: VPS hosts are outside the fleet" >&2
     return 2
-    ;;
-  esac
+  fi
   if (($# < 1)); then
     echo "traitor: deploy requires one exact node and optional --remote-build, --skip-checks and --dry-run" >&2
     return 2
@@ -556,11 +554,11 @@ run_sync() (
 )
 
 run_verify() {
-  if (($# == 2)) && [[ $1 == srv-geisha ]]; then
+  if (($# == 2)) && [[ $1 =~ ^srv-[a-z0-9-]+$ ]] && is_vps "$(resolve_flake_dir)" "$1"; then
     local repo
     repo="$(resolve_flake_dir)"
     preflight "$repo"
-    verify_geisha "$repo" "$2"
+    verify_vps "$repo" "$1" "$2"
     return
   fi
   if (($# != 2)) || [[ $1 != srv-hatchi ]]; then
@@ -617,8 +615,8 @@ check)
 deploy)
   run_deploy "$@"
   ;;
-deploy-geisha)
-  deploy_geisha "$@"
+deploy-vps)
+  deploy_vps "$@"
   ;;
 install)
   run_install "$@"

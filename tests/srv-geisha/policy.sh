@@ -4,6 +4,8 @@ set -euo pipefail
 export FLAKE_DIR="$TMPDIR/fixture"
 git init --quiet -b feature "$FLAKE_DIR"
 touch "$FLAKE_DIR/flake.nix"
+mkdir -p "$FLAKE_DIR/modules/hosts/srv-geisha"
+cp "$VPS_MODULE" "$FLAKE_DIR/modules/hosts/srv-geisha/vps.nix"
 
 reject() {
   local expected=$1 status=0
@@ -23,24 +25,42 @@ for target in srv-geisha geisha; do
   FLAKE_HOST=$target reject 2 re
   FLAKE_HOST=$target reject 2 test
 done
-for target in srv-nana srv-hatchi geisha '*' ''; do
-  reject 2 deploy-geisha "$target" --confirm-deploy
+reject 2 install srv-hatchi root@GEISHA --confirm-destroy
+reject 2 install srv-hatchi root@srv-geisha.example.invalid --confirm-destroy
+for target in srv-nana srv-hatchi geisha srv-geisha.example.invalid '*' ''; do
+  reject 2 deploy-vps "$target" --confirm-deploy
 done
-reject 2 deploy-geisha srv-geisha
-reject 2 deploy-geisha srv-geisha --confirm-deploy --hostname=srv-nana
+reject 2 deploy-vps srv-unknown --confirm-deploy
+reject 2 deploy-vps srv-geisha
+reject 2 deploy-vps srv-geisha --confirm-deploy --hostname=srv-nana
 reject 2 install srv-geisha
 reject 2 install srv-geisha root@example.invalid --confirm-destroy
 reject 2 install srv-geisha --confirm-install extra
 reject 2 verify srv-geisha --skip-checks
-# Even with the exact confirmation a feature branch cannot install or deploy.
-reject 1 deploy-geisha srv-geisha --confirm-deploy
+reject 1 deploy-vps srv-geisha --confirm-deploy
 reject 1 install srv-geisha --confirm-install
 reject 1 install srv-geisha --preflight
 reject 1 install srv-geisha --preflight-detached
 reject 2 install srv-geisha --preflight-detached --confirm-install
 
+cat >rules-test.yml <<EOF
+rule_files: $RULE_FILES
+evaluation_interval: 1h
+tests:
+  - interval: 1h
+    input_series:
+      - series: server_backup_verified_seconds
+        values: '1+0x32'
+    alert_rule_test:
+      - {eval_time: 30h, alertname: ServerRestoreOverdue, exp_alerts: []}
+      - {eval_time: 32h, alertname: ServerRestoreOverdue, exp_alerts: [{}]}
+  - interval: 1h
+    alert_rule_test:
+      - {eval_time: 1h, alertname: ServerRestoreOverdue, exp_alerts: [{}]}
+EOF
+promtool test rules rules-test.yml
+
 caddy validate --config "$CADDYFILE" --adapter caddyfile
-# Exercise the loopback route alone. Never launch public vhosts or contact ACME.
 caddy adapt --config "$CADDYFILE" --adapter caddyfile | jq -e '
   .apps.http.servers |= with_entries(select(.value.listen == ["127.0.0.1:9080"])) |
   select(.apps.http.servers | length == 1) |
@@ -51,4 +71,15 @@ server=$!
 trap 'kill "$server"' EXIT
 curl --retry 5 --retry-connrefused --retry-delay 1 --max-time 3 -fs http://localhost:9080/healthz
 [[ $(curl -s -o /dev/null -w '%{http_code}' http://localhost:9080/) == 404 ]]
+
+blackbox_exporter --config.file="$PROBE_CONFIG" --web.listen-address=127.0.0.1:9115 &
+exporter=$!
+trap 'kill "$server" "$exporter"' EXIT
+probe() {
+  curl --retry 5 --retry-connrefused --retry-delay 1 --max-time 8 -fs \
+    "http://127.0.0.1:9115/probe?module=http&target=http://localhost:9080/$1" |
+    grep "^probe_success $2$"
+}
+probe healthz 1
+probe missing 0
 touch "${out:?}"

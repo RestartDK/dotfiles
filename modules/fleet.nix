@@ -12,25 +12,38 @@ let
       pkgs = withSystem "x86_64-linux" ({ pkgs, ... }: pkgs);
       network = config.private;
     }).programs.ssh.settings;
+  members = [
+    "dkumlin-framework"
+    "hatchi"
+    "nana"
+    "titan"
+    "titan-2"
+  ];
+  isolatedHosts = lib.concatLists (
+    lib.mapAttrsToList (name: spec: [
+      name
+      spec.alias
+    ]) config.vps
+  );
   fleetInventory = {
     schemaVersion = 1;
-    hosts = map (name: { inherit name; }) (
-      builtins.attrNames (
-        lib.filterAttrs (
-          name: settings:
-          settings ? User
-          && !builtins.elem name [
-            "geisha"
-            "srv-geisha"
-          ]
-        ) sshSettings
-      )
-    );
+    inherit isolatedHosts;
+    hosts = map (
+      name:
+      assert sshSettings.${name} ? User;
+      assert !builtins.elem name isolatedHosts;
+      {
+        inherit name;
+      }
+    ) members;
   };
 in
 {
   flake = {
     inherit fleetInventory;
+    fleetSystems = builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath) (
+      removeAttrs config.flake.nixosConfigurations (builtins.attrNames config.vps)
+    );
 
     modules.homeManager.fleet =
       { config, ... }:

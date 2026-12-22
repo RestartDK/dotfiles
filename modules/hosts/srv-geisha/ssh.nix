@@ -2,7 +2,6 @@
 let
   inherit (config.private) hosts sshPublicKeys;
   macKey = lib.strings.trim (builtins.readFile sshPublicKeys.geisha);
-  # Hatchi has the same key. Only accept it from Nana's tailnet address.
   homelabKey = lib.strings.trim (builtins.readFile sshPublicKeys.homelab);
   nanaKey = ''from="${hosts.nana.tailnet}/32",restrict,pty ${homelabKey}'';
 in
@@ -48,7 +47,6 @@ in
       '';
     };
 
-  # Fedora needs the same authorized_keys entry before the NixOS migration.
   perSystem =
     { pkgs, ... }:
     {
