@@ -42,6 +42,7 @@ in
 
       my.host = {
         hostName = "dkumlin-framework";
+        fleet.enable = true;
         userName = "dkumlin";
         uid = 1000;
         homeDirectory = "/home/dkumlin";

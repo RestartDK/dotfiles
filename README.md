@@ -68,6 +68,12 @@ darwin-rebuild switch --flake .#<host>
 
 The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
+## Fleet commands
+
+`fleet run all` includes the current computer and managed hosts that opt in with `my.host.fleet.enable = true`. Set `my.host.fleet.alias` if the SSH alias differs from the hostname. Framework, Hatchi and Nana opt in. Both MacBooks can run commands locally without becoming remote targets. Titan and Titan-2 remain SSH-only. VPS hosts cannot participate.
+
+`fleet list` shows the inventory. Membership does not grant deployment access or change which systems CI evaluates.
+
 ## CI and deployment
 
 Fleet CI evaluates the fleet's Linux and Darwin hosts and builds Hatchi. `modules/deploy/homelab.nix` owns the default deploy-rs targets. Adding an SSH alias does not add a fleet member. `modules/deploy/vps.nix` owns a separate set of targets. The VPS workflow verifies pull requests and manual runs without deployment credentials. Manual workflow runs do not deploy.
