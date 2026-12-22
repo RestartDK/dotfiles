@@ -8,8 +8,8 @@
       required = [
         "restic-repository"
         "restic-password"
-        "restic-access-key"
-        "restic-secret-key"
+        "restic-rest-password"
+        "restic-ca"
         "backup-databases"
       ];
     in

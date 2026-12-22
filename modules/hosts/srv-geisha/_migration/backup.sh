@@ -69,6 +69,7 @@ migration_backup() {
   start_backup geisha srv-geisha
   mount=$(jq -er .data_mount "$inventory")
   prepare "$mount"
+  restore_account geisha-restore
   check_migration
   product_uuid=$(</sys/class/dmi/id/product_uuid)
   product_uuid=${product_uuid,,}

@@ -9,7 +9,6 @@
     let
       cfg = config.server.backup;
       inherit (cfg) name;
-      account = "${name}-restore";
       job = "${name}-backup";
       backup = pkgs.writeShellApplication {
         name = job;
@@ -34,7 +33,7 @@
       options.server.backup = {
         name = lib.mkOption {
           type = lib.types.strMatching "[a-z][a-z0-9-]*";
-          description = "Prefix for backup units, paths, restore account and snapshot tags.";
+          description = "Prefix for backup units, paths and snapshot tags.";
         };
         dataMount = lib.mkOption {
           type = lib.types.str;
@@ -49,17 +48,13 @@
 
       config = {
         systemd.tmpfiles.rules = [ "d /var/lib/server-metrics 0755 root root -" ];
-        users.groups.${account} = { };
-        users.users.${account} = {
-          isSystemUser = true;
-          group = account;
-        };
 
         systemd.services.${job} = {
-          description = "Back up ${name} and verify file and database recovery";
+          description = "Send encrypted ${name} backups to the independent recovery server";
           wants = [ "network-online.target" ];
           after = [
             "network-online.target"
+            "tailscaled.service"
             "postgresql.service"
           ];
           serviceConfig = {

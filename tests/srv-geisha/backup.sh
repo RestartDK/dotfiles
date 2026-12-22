@@ -26,17 +26,11 @@ reject() {
   fi
 }
 
-for endpoint in /volume/backups local:/tmp s3:http://example.org/bucket s3:https://localhost/bucket s3:https://example.org:65536/repo; do
+for endpoint in /volume/backups local:/tmp s3:https://example.org/bucket rest:http://100.64.1.1:8000/geisha/ \
+  rest:https://localhost:8000/geisha/ rest:https://100.63.1.1:8000/geisha/ rest:https://100.128.1.1:8000/geisha/ \
+  rest:https://100.64.1.1:8000/other/ rest:https://100.64.1.1:8000/geisha/../ rest:https://100.64.1.1:8000/geisha/; do
   reject remote_repository "$endpoint"
 done
-for ip in 127.0.0.1 0.0.0.0 10.1.1.1 100.64.1.2 169.254.169.254 172.31.0.1 192.168.0.1 198.18.0.1 203.0.113.1 224.1.2.3 ::1 ::ffff:127.0.0.1 fe80::1 fc00::1 2001:db8::1 2002::1; do
-  reject public_address "$ip"
-done
-public_address 1.1.1.1
-public_address 2606:4700:4700::1111
-public_endpoints $'1.1.1.1 STREAM example.org\n2606:4700:4700::1111 STREAM'
-reject public_endpoints $'1.1.1.1 STREAM example.org\n127.0.0.1 STREAM\n1.1.1.1 DGRAM'
-reject public_endpoints ''
 reject docker_selector '{"socket":"/tmp"}'
 reject docker_selector '{"container":"app","service":"app"}'
 reject docker_selector '{"container":"app","socket":"/tmp"}'
@@ -49,7 +43,8 @@ scratch=$root
 state=$root/state
 metrics=$root/metrics
 secrets=$root/secrets
-work=$state/stage
+mkdir "$state"
+work=$(mktemp -d "$state/backup.XXXXXXXX")
 exports=$work/exports
 inventory=$exports/inventory.json
 passwords=$secrets/backup-databases
@@ -63,16 +58,24 @@ data_uuid=7b100334-7e06-415b-85b5-31a06161453f
 product_uuid=39a134cc-382c-4bd6-aa5f-e36c35b08129
 mkdir -p "$exports" "$secrets" "$metrics" "$publish"
 system_device=$(stat -c %d "$state")
-RESTIC_REPOSITORY_FILE=$secrets/repository
-RESTIC_PASSWORD_FILE=$secrets/password
-printf '%s\n' "$root/repo" >"$RESTIC_REPOSITORY_FILE"
-printf 'isolated-roundtrip\n' >"$RESTIC_PASSWORD_FILE"
-credential_line "$RESTIC_PASSWORD_FILE"
+# Local, isolated repository for exercising real dumps and restore probes.
+repo=$root/repo
+recovery_password=$secrets/recovery
+reader=()
+repository() {
+  restic --no-cache -r "$repo" --password-file "$secrets/password" "$@"
+}
+printf 'isolated-roundtrip\n' >"$secrets/password"
+printf 'independent-drill\n' >"$recovery_password"
+credential_line "$secrets/password"
 for bad in '' '   ' 'first\nsecond' 'first\n\n' 'first\0second'; do
   printf '%b' "$bad" >"$secrets/invalid"
   reject credential_line "$secrets/invalid"
 done
 repository init >/dev/null
+repository key add --new-password-file "$recovery_password" >/dev/null
+# shellcheck source=modules/hosts/srv-hatchi/_restic/verify.sh
+source "$RECOVERY"
 
 for label in rustdesk sparkyfitness umami uploads dokploy binds; do
   mkdir "$root/$label"
@@ -193,11 +196,25 @@ for label in dokploy cache; do
   sandbox redis_server "$work/$label.rdb" check_value
 done
 
+drill() {
+  local work inventory
+  local -a paths
+  work=$(mktemp -d "$root/drill.XXXXXXXX")
+  verify_snapshot "$@"
+}
+drill "$id"
+reject drill "${id//?/0}"
+[[ ! -e $metrics/restore.prom ]]
 rm "$proof"
 rm -rf -- "$work/restore"
-verify_native "$metrics"
+required_groups=$work/no-groups.json
+upload_native "$metrics"
 metric=$metrics/backup.prom
-[[ $(stat -c %a "$metric") == 644 && $(<"$metric") == "server_backup_verified_seconds $(<"$state/backup-success")" ]]
+[[ $(stat -c %a "$metric") == 644 && $(<"$metric") == "server_backup_uploaded_seconds $(<"$state/backup-success")" ]]
+drill
+restored=$(<"$metrics/restore.prom")
+[[ $restored =~ ^geisha_restored_snapshot_seconds\ [0-9]+$ ]]
+reject drill "$snapshot_id"
 repository snapshots --json | jq -e 'any(.[]; .tags == ["geisha-native"])' >/dev/null
 [[ ! -e $proof ]]
 
@@ -210,7 +227,11 @@ for probe_table in missing empty_table; do
   if [[ $probe_table == missing ]]; then
     reject verify_migration
   else
-    reject verify_native "$metrics"
+    jq '.postgres.sparkyfitness.table="public.empty_table"' "$inventory" >"$work/invalid-probe"
+    mv "$work/invalid-probe" "$inventory"
+    upload geisha-native "${paths[@]}" "$exports"
+    reject drill
+    [[ $(<"$metrics/restore.prom") == "$restored" ]]
   fi
   [[ ! -e $proof && $(<"$state/backup-success") == 'last good' && $(<"$metric") == 'last metric' ]]
 done

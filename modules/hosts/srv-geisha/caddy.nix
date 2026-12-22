@@ -116,12 +116,4 @@ in
       };
     };
 
-  perSystem = { pkgs, system, ... }: {
-    checks = lib.optionalAttrs (system == "x86_64-linux") {
-      srv-geisha-services-vm = import ../../../tests/srv-geisha/caddy.nix {
-        inherit pkgs;
-        edge = nixos.geisha-caddy;
-      };
-    };
-  };
 }

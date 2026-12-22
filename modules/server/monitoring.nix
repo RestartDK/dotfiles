@@ -40,7 +40,7 @@
           type = lib.types.attrsOf lib.types.str;
           default = { };
         };
-        backup = lib.mkEnableOption "verified backup age monitoring";
+        backup = lib.mkEnableOption "backup upload age monitoring";
       };
       config = {
         services.prometheus = {
@@ -92,7 +92,7 @@
                       (alert "ServerDiskFilling" ''node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|squashfs"} / node_filesystem_size_bytes < 0.15'')
                     ]
                     ++ lib.optional cfg.backup (
-                      alert "ServerRestoreOverdue" "absent(server_backup_verified_seconds) or time() - server_backup_verified_seconds > 108000"
+                      alert "ServerBackupOverdue" "absent(server_backup_uploaded_seconds) or time() - server_backup_uploaded_seconds > 108000"
                     )
                     ++ map (
                       unit:

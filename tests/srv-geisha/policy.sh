@@ -49,14 +49,14 @@ evaluation_interval: 1h
 tests:
   - interval: 1h
     input_series:
-      - series: server_backup_verified_seconds
+      - series: server_backup_uploaded_seconds
         values: '1+0x32'
     alert_rule_test:
-      - {eval_time: 30h, alertname: ServerRestoreOverdue, exp_alerts: []}
-      - {eval_time: 32h, alertname: ServerRestoreOverdue, exp_alerts: [{}]}
+      - {eval_time: 30h, alertname: ServerBackupOverdue, exp_alerts: []}
+      - {eval_time: 32h, alertname: ServerBackupOverdue, exp_alerts: [{}]}
   - interval: 1h
     alert_rule_test:
-      - {eval_time: 1h, alertname: ServerRestoreOverdue, exp_alerts: [{}]}
+      - {eval_time: 1h, alertname: ServerBackupOverdue, exp_alerts: [{}]}
 EOF
 promtool test rules rules-test.yml
 

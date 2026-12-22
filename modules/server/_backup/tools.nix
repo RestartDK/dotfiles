@@ -2,7 +2,7 @@ pkgs: with pkgs; [
   coreutils
   diffutils
   findutils
-  getent
+  iproute2
   gnugrep
   gnused
   jq

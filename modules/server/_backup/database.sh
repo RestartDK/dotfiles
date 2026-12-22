@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154
 
-export_databases() {
-  local kind name entry password host port database user
-  local -a prefix args
-  echo 'Exporting databases'
+restore_account() {
+  local uid gid
+  uid=$(id -u "$1")
+  gid=$(id -g "$1")
+  ((uid != 0 && gid != 0))
+  restore_user=(setpriv --reuid "$uid" --regid "$gid" --clear-groups --no-new-privs)
+  owner=$uid:$gid
+}
+
+database_inventory() {
+  local kind
   jq -e 'def valid: type == "object" and all(keys[]; test("^[a-z0-9_-]+\\z")) and all(.[];
 			type == "object" and (if has("port") then (.port | type == "number" and . == floor and . > 0 and . < 65536) else true end)
 			and (if has("user") then (.user | type == "string") else true end));
@@ -13,6 +20,15 @@ export_databases() {
     "$inventory" >/dev/null
   for kind in postgres redis; do
     jq -c --arg kind "$kind" '.[$kind] | to_entries[]' "$inventory" >"$work/$kind"
+  done
+}
+
+export_databases() {
+  local kind name entry password host port database user
+  local -a prefix args
+  echo 'Exporting databases'
+  database_inventory
+  for kind in postgres redis; do
     while read -r entry; do
       name=$(jq -r .key <<<"$entry")
       entry=$(jq -c .value <<<"$entry")

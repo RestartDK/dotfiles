@@ -16,6 +16,7 @@ check_inventory() {
 		(.postgres | has("sparkyfitness") and has("umami"))' "$inventory" >/dev/null
   local path
   while IFS= read -r path; do
+    path=${1:-}$path
     if [[ -f $path/id_ed25519 && -s $path/id_ed25519 && ! -L $path/id_ed25519 &&
       -f $path/id_ed25519.pub && -s $path/id_ed25519.pub && ! -L $path/id_ed25519.pub ]]; then
       return 0
