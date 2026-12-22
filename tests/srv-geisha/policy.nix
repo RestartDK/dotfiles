@@ -3,6 +3,7 @@
   pkgs,
   hosts,
   publicKey,
+  autoDeploy,
 }:
 let
   inherit (pkgs) lib;
@@ -59,7 +60,7 @@ assert deploy.magicRollback && deploy.autoRollback;
 assert builtins.elem "-oStrictHostKeyChecking=yes" vps.sshOpts;
 assert builtins.elem "-oGlobalKnownHostsFile=/dev/null" vps.sshOpts;
 assert builtins.elem "-oHostKeyAlias=srv-geisha" vps.sshOpts;
-assert !cfg.system.autoUpgrade.enable && !(cfg.users.users ? deploy);
+assert !autoDeploy && !cfg.system.autoUpgrade.enable && !(cfg.users.users ? deploy);
 assert cfg.networking.hostName == vps.hostname && cfg.networking.interfaces.eth0.useDHCP;
 assert host.pkgs.stdenv.hostPlatform.system == "x86_64-linux";
 assert !cfg.virtualisation.docker.enable && !(cfg ? disko);

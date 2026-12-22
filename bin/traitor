@@ -16,7 +16,7 @@ Commands:
   install srv-geisha --preflight-detached  Confirm system-only disk isolation before preparation
   install srv-geisha --confirm-install  Install locally on an empty, prepared system root
   deploy-vps <node> --confirm-deploy  Deploy one explicitly unlocked VPS
-  verify <vps-node> <policy|closures>  Check a VPS without contacting it
+  verify <vps-node> <policy|storage-vm|closures>  Check a VPS without contacting it
   sync [--expect REV]    Rebase the checkout onto its upstream
   verify srv-hatchi <services-vm|closures|policy>  Verify without live access
   update [inputs...]     Update all pins or selected flake inputs
@@ -230,6 +230,9 @@ verify_vps() {
   policy)
     nix build --no-link --no-update-lock-file \
       "$checks-policy" "$checks-storage" "$checks-backup"
+    ;;
+  storage-vm)
+    nix build --no-link --no-update-lock-file "$checks-storage-vm"
     ;;
   closures)
     nix build --no-link --no-update-lock-file \

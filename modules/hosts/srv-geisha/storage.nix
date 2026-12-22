@@ -1,5 +1,6 @@
+{ config, ... }:
 {
-  flake.modules.nixos.srv-geisha =
+  flake.modules.nixos.geisha-storage =
     {
       config,
       lib,
@@ -98,6 +99,10 @@
     }:
     {
       checks = lib.optionalAttrs (system == "x86_64-linux") {
+        srv-geisha-storage-vm = import ../../../tests/srv-geisha/storage-vm.nix {
+          inherit pkgs;
+          storage = config.flake.modules.nixos.geisha-storage;
+        };
         srv-geisha-storage =
           pkgs.runCommand "srv-geisha-storage"
             {

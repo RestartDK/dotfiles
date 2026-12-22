@@ -37,4 +37,5 @@ jobs:
           extra-conf: |
             access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
       - run: ./bin/traitor verify "$TARGET" policy
+      - run: ./bin/traitor verify "$TARGET" storage-vm
       - run: ./bin/traitor verify "$TARGET" closures

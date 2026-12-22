@@ -90,6 +90,7 @@ in
       types.submodule {
         options = {
           alias = lib.mkOption { type = types.str; };
+          autoDeploy = lib.mkEnableOption "automatic deployment after cutover";
           unlockFile = lib.mkOption { type = types.str; };
           preflight = lib.mkOption {
             type = types.lines;

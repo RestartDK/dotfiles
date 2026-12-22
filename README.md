@@ -84,7 +84,13 @@ If Geisha's SSH host key changes, verify the new key independently before updati
 
 ## Geisha migration and deployment
 
-Geisha is not a fleet target. Pushes limited to the Geisha host, its tests, VPS deployment files or the VPS workflow skip the homelab rollout. Shared changes still follow fleet CI. No push deploys Geisha. From an x86_64-linux checkout run `./bin/traitor verify srv-geisha policy` for the safety and synthetic recovery tests and `./bin/traitor verify srv-geisha closures` for the system and isolated deploy-rs profile. Neither contacts the VPS.
+Geisha is not a fleet target. Pushes limited to the Geisha host, its tests, VPS deployment files or the VPS workflow skip the homelab rollout. Shared changes still follow fleet CI. No push deploys Geisha. Keep `vps.srv-geisha.autoDeploy` off through migration.
+
+Run these checks from an x86_64-linux checkout without contacting the VPS:
+
+- `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts and backup recovery.
+- `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.
+- `./bin/traitor verify srv-geisha closures` builds the system and checks its isolated deploy-rs profile.
 
 ### Recovery gate on Fedora
 
