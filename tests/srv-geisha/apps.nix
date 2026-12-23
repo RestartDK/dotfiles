@@ -36,6 +36,15 @@ let
         holodeck.redis.enable = true;
       }
   );
+  # The two stores may be restored in either order, without starting their writers.
+  partial = withApps {
+    storage.dataWritable = true;
+    flox.redis = {
+      enable = true;
+      appendOnly = true;
+    };
+    holodeck.postgres.enable = true;
+  };
   rollout = {
     storage.dataWritable = true;
     capstone.enable = true;
@@ -145,6 +154,19 @@ let
     && lib.any (lib.hasPrefix "/var/lib/geisha/restored/") svc.unitConfig.AssertFileNotEmpty;
 in
 assert absent host.config (native ++ extra ++ dbUnits ++ upstream);
+assert absent partial (
+  native
+  ++ extra
+  ++ upstream
+  ++ [
+    "geisha-flox-postgres"
+    "redis-holodeck"
+  ]
+);
+assert partial.services.redis.servers.flox.appendOnly;
+assert partial.systemd.services ? geisha-holodeck-postgres;
+assert groupNames partial "postgres" == [ "holodeck" ];
+assert groupNames partial "redis" == [ "flox" ];
 assert absent restored (native ++ extra ++ upstream);
 assert lib.all (name: builtins.hasAttr name restored.systemd.services) dbUnits;
 assert absent initial (extra ++ [ "geisha-playora" ]);

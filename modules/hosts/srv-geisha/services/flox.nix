@@ -9,8 +9,6 @@
     }:
     let
       cfg = config.geisha.flox;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
-      stores = import ../_apps/stores.nix { inherit lib pkgs; };
       packages = inputs.flox.packages.x86_64-linux;
       api = "api.flox.danielkumlin.com";
       apiPort = "13104";
@@ -33,9 +31,15 @@
         simulator.enable = lib.mkEnableOption "Flox telemetry injection";
       };
       config = lib.mkMerge [
-        (lib.mkIf (cfg.enable || cfg.postgres.enable) (stores.postgres "flox" pkgs.postgresql_15 13203))
-        (lib.mkIf (cfg.enable || cfg.redis.enable) (stores.redis "flox" 13206 cfg.redis.appendOnly))
         {
+          geisha.postgres.flox = lib.mkIf (cfg.enable || cfg.postgres.enable) {
+            package = pkgs.postgresql_15;
+            port = 13203;
+          };
+          geisha.redis.flox = lib.mkIf (cfg.enable || cfg.redis.enable) {
+            port = 13206;
+            inherit (cfg.redis) appendOnly;
+          };
           assertions = [
             {
               assertion = (cfg.classifier.enable || cfg.simulator.enable || cfg.worker.enable) -> cfg.enable;
@@ -44,31 +48,25 @@
           ];
         }
         (lib.mkIf cfg.enable {
-          systemd.services.geisha-flox-backend = lib.mkMerge [
-            (rt.service "flox-backend" "${packages.backend}/bin/backend")
-            (rt.envFile "flox-backend")
-            (rt.depends dependencies)
-            {
-              environment = {
-                PORT = apiPort;
-                BACKEND_STARTUP_SEED_MODE = "off";
-                STATE_DB_FALLBACK_TO_MEMORY = "0";
-                ML_URL = ml;
-                BACKEND_PUBLIC_URL = "https://${api}";
-              };
-            }
-          ];
-          systemd.services.geisha-flox-ml = lib.mkMerge [
-            (rt.service "flox-ml" "${packages.ml}/bin/ml")
-            { environment.PORT = mlPort; }
-          ];
-          server.monitoring = {
-            units = [
-              "geisha-flox-backend.service"
-              "geisha-flox-ml.service"
-            ];
-            http.flox-backend = "http://127.0.0.1:${apiPort}/health";
-            http.flox-ml = "http://127.0.0.1:${mlPort}/health";
+          geisha.apps.flox-backend = {
+            package = packages.backend;
+            executable = "backend";
+            envFile = true;
+            dependsOn = dependencies;
+            environment = {
+              PORT = apiPort;
+              BACKEND_STARTUP_SEED_MODE = "off";
+              STATE_DB_FALLBACK_TO_MEMORY = "0";
+              ML_URL = ml;
+              BACKEND_PUBLIC_URL = "https://${api}";
+            };
+            healthUrl = "http://127.0.0.1:${apiPort}/health";
+          };
+          geisha.apps.flox-ml = {
+            package = packages.ml;
+            executable = "ml";
+            environment.PORT = mlPort;
+            healthUrl = "http://127.0.0.1:${mlPort}/health";
           };
           geisha.sites = {
             ${api} = {
@@ -81,36 +79,36 @@
             };
             "flox.danielkumlin.com" = {
               visibility = lib.mkDefault "public";
-              extraConfig = rt.spa packages.webapp;
+              extraConfig = config.geisha.caddy.spa packages.webapp;
             };
           };
         })
         (lib.mkIf cfg.worker.enable {
-          server.monitoring.units = [ "geisha-flox-worker.service" ];
-          systemd.services.geisha-flox-worker = lib.mkMerge [
-            (rt.service "flox-worker" "${packages.worker}/bin/worker")
-            (rt.envFile "flox-worker")
-            (rt.depends dependencies)
-            { environment.ML_URL = ml; }
-          ];
+          geisha.apps.flox-worker = {
+            package = packages.worker;
+            executable = "worker";
+            envFile = true;
+            dependsOn = dependencies;
+            environment.ML_URL = ml;
+          };
         })
         # Neither old replica was running. Do not start a scheduler or inject telemetry as part of the backend cutover.
-        (lib.mkIf cfg.classifier.enable (rt.persistent "flox-classifier"))
         (lib.mkIf cfg.classifier.enable {
-          server.monitoring.units = [ "geisha-flox-classifier.service" ];
-          systemd.services.geisha-flox-classifier = lib.mkMerge [
-            (rt.service "flox-classifier" "${packages.classifier}/bin/classifier")
-            (rt.envFile "flox-classifier")
-            (rt.depends [ "redis-flox.service" ])
-          ];
+          geisha.apps.flox-classifier = {
+            package = packages.classifier;
+            executable = "classifier";
+            envFile = true;
+            persistent = true;
+            dependsOn = [ "redis-flox.service" ];
+          };
         })
         (lib.mkIf cfg.simulator.enable {
-          server.monitoring.units = [ "geisha-flox-simulator.service" ];
-          systemd.services.geisha-flox-simulator = lib.mkMerge [
-            (rt.service "flox-simulator" "${packages.simulator}/bin/simulator")
-            (rt.depends [ "geisha-flox-backend.service" ])
-            { environment.SIM_BACKEND_URL = "http://127.0.0.1:${apiPort}"; }
-          ];
+          geisha.apps.flox-simulator = {
+            package = packages.simulator;
+            executable = "simulator";
+            dependsOn = [ "geisha-flox-backend.service" ];
+            environment.SIM_BACKEND_URL = "http://127.0.0.1:${apiPort}";
+          };
         })
       ];
     };

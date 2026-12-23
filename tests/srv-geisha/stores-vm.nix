@@ -1,9 +1,25 @@
-{ pkgs }:
+{
+  pkgs,
+  host,
+  stores,
+}:
 let
-  stores = import ../../modules/hosts/srv-geisha/_apps/stores.nix {
-    inherit pkgs;
-    inherit (pkgs) lib;
-  };
+  fixtures =
+    (host.extendModules {
+      modules = [
+        {
+          geisha = {
+            capstone.postgres.enable = true;
+            holodeck.postgres.enable = true;
+            holodeck.redis.enable = true;
+            flox.redis = {
+              enable = true;
+              appendOnly = true;
+            };
+          };
+        }
+      ];
+    }).config.geisha;
   # The host storage VM checks physical disk identity. This guest tests the next
   # boundary: consumers must not create data or serve an unverified restore.
   prepare = pkgs.writeShellScript "prepare-stores" ''
@@ -40,21 +56,10 @@ pkgs.testers.runNixOSTest {
   nodes.geisha = {
     # This VM exercises native daemons, not the host's monitoring or inventory
     # modules. The combined host check evaluates those against the same stores.
-    imports =
-      map
-        (
-          store:
-          builtins.removeAttrs store [
-            "geisha"
-            "server"
-          ]
-        )
-        [
-          (stores.postgres "capstone" pkgs.postgresql_18 13201)
-          (stores.postgres "holodeck" pkgs.postgresql_15 13202)
-          (stores.redis "holodeck" 13205 false)
-          (stores.redis "flox" 13206 true)
-        ];
+    imports = [ stores ];
+    geisha = {
+      inherit (fixtures) postgres redis;
+    };
     virtualisation.vlans = [ ];
     networking.useDHCP = false;
     environment.systemPackages = [ pkgs.postgresql_18 ];

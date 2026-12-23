@@ -9,9 +9,6 @@
     }:
     let
       cfg = config.geisha.capstone;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
-      stores = import ../_apps/stores.nix { inherit lib pkgs; };
-      package = inputs.capstone.packages.x86_64-linux.default;
       port = "13101";
     in
     {
@@ -20,17 +17,19 @@
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
       };
       config = lib.mkMerge [
-        (lib.mkIf (cfg.enable || cfg.postgres.enable) (stores.postgres "capstone" pkgs.postgresql_18 13201))
+        {
+          geisha.postgres.capstone = lib.mkIf (cfg.enable || cfg.postgres.enable) {
+            package = pkgs.postgresql_18;
+            port = 13201;
+          };
+        }
         (lib.mkIf cfg.enable {
-          systemd.services.geisha-capstone = lib.mkMerge [
-            (rt.service "capstone" "${package}/bin/capstone")
-            (rt.envFile "capstone")
-            (rt.depends [ "geisha-capstone-postgres.service" ])
-            { environment.PORT = port; }
-          ];
-          server.monitoring = {
-            units = [ "geisha-capstone.service" ];
-            http.capstone = "http://127.0.0.1:${port}/";
+          geisha.apps.capstone = {
+            package = inputs.capstone.packages.x86_64-linux.default;
+            envFile = true;
+            dependsOn = [ "geisha-capstone-postgres.service" ];
+            environment.PORT = port;
+            healthUrl = "http://127.0.0.1:${port}/";
           };
           geisha.sites."capstone.danielkumlin.com" = {
             visibility = lib.mkDefault "public";

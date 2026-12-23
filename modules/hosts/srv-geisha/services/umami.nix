@@ -8,9 +8,7 @@
     }:
     let
       cfg = config.geisha.umami;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
-      stores = import ../_apps/stores.nix { inherit lib pkgs; };
-      data = import ../_apps/data.nix;
+      inherit (config.geisha) secretRoot;
       port = 13114;
     in
     {
@@ -20,7 +18,12 @@
         twoFactor = lib.mkEnableOption "the original Umami two-factor encryption credential";
       };
       config = lib.mkMerge [
-        (lib.mkIf (cfg.enable || cfg.postgres.enable) (stores.postgres "umami" pkgs.postgresql_15 13207))
+        {
+          geisha.postgres.umami = lib.mkIf (cfg.enable || cfg.postgres.enable) {
+            package = pkgs.postgresql_15;
+            port = 13207;
+          };
+        }
         (lib.mkIf cfg.enable {
           services.umami = {
             enable = true;
@@ -28,16 +31,16 @@
             settings = {
               PORT = port;
               HOSTNAME = "127.0.0.1";
-              APP_SECRET_FILE = "${data.runtime}/umami-app-secret";
-              DATABASE_URL_FILE = "${data.runtime}/umami-database-url";
-              TWO_FACTOR_ENCRYPTION_KEY_FILE = lib.mkIf cfg.twoFactor "${data.runtime}/umami-two-factor";
+              APP_SECRET_FILE = "${secretRoot}/umami-app-secret";
+              DATABASE_URL_FILE = "${secretRoot}/umami-database-url";
+              TWO_FACTOR_ENCRYPTION_KEY_FILE = lib.mkIf cfg.twoFactor "${secretRoot}/umami-two-factor";
             };
           };
-          systemd.services.umami = lib.mkMerge [
-            data.secrets
-            (rt.depends [ "geisha-umami-postgres.service" ])
-            { serviceConfig.RestrictAddressFamilies = [ "AF_UNIX" ]; }
-          ];
+          geisha.unitPolicy.umami = {
+            secrets = true;
+            dependsOn = [ "geisha-umami-postgres.service" ];
+          };
+          systemd.services.umami.serviceConfig.RestrictAddressFamilies = [ "AF_UNIX" ];
           geisha.backup.files = [ "umami" ];
           server.monitoring = {
             units = [ "umami.service" ];
