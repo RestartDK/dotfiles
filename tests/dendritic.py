@@ -99,16 +99,17 @@ def violations(path, source):
                 yield node, 'use a module option instead of a local module path'
 
 
-def main(root):
+def main(root, files):
     if not root.is_dir():
         sys.exit(f'Missing module directory: {root}')
     failed = False
-    for file in sorted(root.rglob('*.nix')):
-        for node, message in violations(file.relative_to(root).as_posix(), file.read_bytes()):
+    for file in map(Path, files) if files else sorted(root.rglob('*.nix')):
+        path = file.absolute().relative_to(root.absolute()).as_posix()
+        for node, message in violations(path, file.read_bytes()):
             print(f'{file}:{node.start_point.row + 1}: {message}', file=sys.stderr)
             failed = True
     return int(failed)
 
 
 if __name__ == '__main__':
-    sys.exit(main(Path(sys.argv[1] if len(sys.argv) > 1 else 'modules')))
+    sys.exit(main(Path(sys.argv[1] if len(sys.argv) > 1 else 'modules'), sys.argv[2:]))
