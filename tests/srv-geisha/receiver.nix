@@ -1,10 +1,14 @@
-{ pkgs, receiver }:
+{
+  pkgs,
+  backupTools,
+  receiver,
+}:
 let
   address = "100.64.1.1";
   clientAddress = "100.64.1.2";
   certFile = "/run/receiver/server.crt";
   sender = pkgs.writeShellScript "send-geisha-backup" ''
-    export PATH=${pkgs.lib.makeBinPath (import ../../modules/server/_backup/tools.nix pkgs)}
+    export PATH=${pkgs.lib.makeBinPath backupTools}
     exec ${pkgs.bash}/bin/bash ${./send.sh} ${../../modules/server/_backup} \
       ${../../modules/hosts/srv-geisha/_backup/check.sh} ${address} \
       ${../../modules/hosts/srv-geisha/_migration/backup.sh} ${./migration/backup.sh}
