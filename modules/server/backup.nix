@@ -1,5 +1,29 @@
+{ config, lib, ... }:
+let
+  inherit (config.server) backupTools;
+in
 {
-  flake.modules.nixos.server-backup =
+  options.server.backupTools = lib.mkOption {
+    type = lib.types.functionTo (lib.types.listOf lib.types.package);
+    readOnly = true;
+    description = "Ordered runtime tools for backup and recovery scripts from the caller's package set.";
+  };
+
+  config.server.backupTools = pkgs: [
+    pkgs.coreutils
+    pkgs.diffutils
+    pkgs.findutils
+    pkgs.iproute2
+    pkgs.gnugrep
+    pkgs.gnused
+    pkgs.jq
+    pkgs.postgresql_18
+    pkgs.redis
+    pkgs.restic
+    pkgs.util-linux
+  ];
+
+  config.flake.modules.nixos.server-backup =
     {
       config,
       lib,
@@ -12,7 +36,7 @@
       job = "${name}-backup";
       backup = pkgs.writeShellApplication {
         name = job;
-        runtimeInputs = import ./_backup/tools.nix pkgs;
+        runtimeInputs = backupTools pkgs;
         inheritPath = false;
         text = ''
           ${builtins.readFile ./_backup/backup.sh}

@@ -105,6 +105,7 @@ in
           };
           receiver = import ../../../tests/srv-geisha/receiver.nix {
             inherit pkgs;
+            backupTools = config.server.backupTools pkgs;
             receiver = nixos.geisha-recovery;
           };
         };
