@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   inherit (config.flake.modules.nixos) server-backup;
+  receiver = config.private.hosts.hatchi.tailnet;
   groups =
     kind:
     lib.mkOption {
@@ -25,6 +26,7 @@ in
         server.backup = {
           name = "geisha";
           inventoryCheck = ''
+            readonly expected_receiver=${lib.escapeShellArg receiver}
             readonly required_groups=${requiredGroups pkgs config.geisha.backup}
             ${builtins.readFile ./_backup/check.sh}
           '';
@@ -70,7 +72,7 @@ in
         srv-geisha-backup =
           pkgs.runCommand "srv-geisha-backup"
             {
-              nativeBuildInputs = import ../../server/_backup/tools.nix pkgs;
+              nativeBuildInputs = [ pkgs.jq ];
             }
             ''
               bash ${../../../tests/srv-geisha/backup.sh} ${../../server/_backup} ${./_backup/check.sh} ${./_migration/backup.sh} ${registrations}

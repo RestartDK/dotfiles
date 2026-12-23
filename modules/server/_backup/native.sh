@@ -7,12 +7,14 @@ connection() {
   host=$(jq -er 'if has("socket") then .socket | select(startswith("/")) else "127.0.0.1" end' <<<"$1")
 }
 
-verify_native() {
+upload_native() {
   local metrics=$1
-  verify_backup "$name-native"
+  cp "$required_groups" "$exports/required-groups.json"
+  portable_manifest / "$exports/expected" "${paths[@]}"
+  upload "$name-native" "${paths[@]}" "$exports"
   metric=$(mktemp "$metrics/.backup.XXXXXXXX")
   publish_success
-  printf 'server_backup_verified_seconds %s\n' "$verified" >"$metric"
+  printf 'server_backup_uploaded_seconds %s\n' "$verified" >"$metric"
   chmod 0644 "$metric"
   mv -fT "$metric" "$metrics/backup.prom"
 }
@@ -22,5 +24,5 @@ native_backup() {
   start_backup "$1" "$2"
   prepare "$3"
   export_databases
-  verify_native /var/lib/server-metrics
+  upload_native /var/lib/server-metrics
 }

@@ -1,0 +1,13 @@
+rule_files: @rules@
+evaluation_interval: 1h
+tests:
+  - interval: 1h
+    input_series:
+      - series: @metric@
+        values: '1+0x32'
+    alert_rule_test:
+      - {eval_time: 30h, alertname: @alert@, exp_alerts: []}
+      - {eval_time: 32h, alertname: @alert@, exp_alerts: [{}]}
+  - interval: 1h
+    alert_rule_test:
+      - {eval_time: 1h, alertname: @alert@, exp_alerts: [{}]}
