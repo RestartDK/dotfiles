@@ -87,6 +87,7 @@ in
 {
   perSystem =
     {
+      config,
       lib,
       pkgs,
       system,
@@ -98,6 +99,10 @@ in
       lefthookEval = inputs.lefthook-nix.lib.${system}.run {
         src = self;
         config = {
+          pre-commit.commands.dendritic = {
+            glob = "modules/**/*.nix";
+            run = "${config.packages.dendritic}/bin/dendritic modules";
+          };
           pre-commit.commands.treefmt = {
             run = "${lib.getExe treefmt} --fail-on-change --no-cache {staged_files}";
           };

@@ -72,7 +72,9 @@ Only use raw `nix eval`, `nix build`, or Cobb-specific commands for targeted dia
 
 ## Repo map
 
-The Nix code follows the dendritic pattern (https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module and import-tree imports all of them, so there are no import lists of files to edit.
+The Nix code follows the dendritic pattern (https://github.com/mightyiam/dendritic). Each feature under `modules/` is a top-level flake-parts module discovered by import-tree. Do not import neighboring files by path, hide helpers under `_`, or pass configuration through `specialArgs` or `extraSpecialArgs`. Keep private functions local. Share policy through typed options and merge contributions to the same module. Review feature ownership and duplicate abstractions manually. Keep enable switches only where the operator needs a real independent control, such as a staged migration.
+
+Run `nix run .#dendritic -- modules` after changes. The syntax check supplements flake evaluation. Do not widen the exact exceptions in `tests/dendritic.py` to bypass a failure.
 
 ```text
 flake.nix                         # inputs and one line of outputs
