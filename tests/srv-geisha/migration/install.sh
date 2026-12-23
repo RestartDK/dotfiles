@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154
-# Installer-only checks use the synthetic identity from storage.sh.
 # shellcheck source=modules/hosts/srv-geisha/_migration/install.sh
 source "$2"
 

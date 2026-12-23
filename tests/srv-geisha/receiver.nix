@@ -49,7 +49,6 @@ pkgs.testers.runNixOSTest {
         pkgs.prometheus.cli
       ];
 
-      # Supply the device and ephemeral credentials before socket activation.
       systemd.services.receiver-fixture = {
         wantedBy = [ "sysinit.target" ];
         before = [
@@ -120,7 +119,7 @@ pkgs.testers.runNixOSTest {
         assert hatchi.succeed("stat -c %U:%G:%a /srv/restic").strip() == "restic:restic:750"
         for trust in ["", "--cacert /run/receiver/unrelated.crt"]:
             status, _ = hatchi.execute(f"{curl} {trust} {endpoint}/geisha/config")
-            assert status == 60, status  # curl: peer certificate verification failed
+            assert status == 60, status
         trusted = f"{curl} --cacert ${certFile}"
         assert hatchi.succeed(f"{trusted} {login} {endpoint}/geisha/config").strip() == "200"
         for auth in ["", "-u geisha:incorrect"]:
@@ -132,7 +131,6 @@ pkgs.testers.runNixOSTest {
     with subtest("A client cannot forget its snapshot and can still restore it without a cache"):
         hatchi.succeed("echo fixture > /payload", f"{restic} backup /payload")
         snapshot = json.loads(hatchi.succeed(f"{restic} snapshots --json"))[0]["id"]
-        # Check the result on the server, not just how forget reports a failed removal.
         hatchi.execute(f"{restic} forget {snapshot}")
         denied = hatchi.succeed(f"{trusted} {login} -X DELETE {endpoint}/geisha/snapshots/{snapshot}").strip()
         assert denied == "403", denied
@@ -149,7 +147,7 @@ pkgs.testers.runNixOSTest {
             ns = f"ip netns exec {peer}"
             hatchi.succeed(f"{ns} ping -I {source} -c 1 -W 2 {target}")
             status, _ = hatchi.execute(f"{ns} curl --interface {source} --max-time 2 -sS https://{target}:8000/")
-            assert status in (7, 28), (peer, source, target, status)  # refused or timed out, not a TLS error
+            assert status in (7, 28), (peer, source, target, status)
 
     with subtest("Hatchi restores and prunes independently even with Geisha offline"):
         hatchi.succeed(
@@ -184,7 +182,6 @@ pkgs.testers.runNixOSTest {
             "systemctl stop restic-rest-server.service restic-rest-server.socket",
             "systemctl mask --runtime --now srv.mount",
             "test ! -e /srv/restic",
-            # Even a writable directory underneath the mount must not suffice.
             "install -d -m 0750 -o restic -g restic /srv/restic",
         )
         hatchi.fail("mountpoint -q /srv")

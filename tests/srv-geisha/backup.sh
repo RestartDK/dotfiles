@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034,SC2154
-# Fast input checks. The receiver VM owns the database and Restic round trip.
 set -euo pipefail
 source "$1/backup.sh"
 # shellcheck source=modules/hosts/srv-geisha/_backup/check.sh
@@ -9,7 +8,6 @@ source "$2"
 source "$3"
 
 reject() {
-  # Guard functions rely on errexit, which an `if` around the call disables.
   local status
   set +e
   (
@@ -63,7 +61,7 @@ validate() {
   check_migration
 }
 
-reject validate . # missing public half of the RustDesk identity
+reject validate .
 printf 'fixture' >"$identity.pub"
 validate 'del(.files.extra,.postgres.extra,.redis.extra)'
 check_system_binds <<<"$identity"

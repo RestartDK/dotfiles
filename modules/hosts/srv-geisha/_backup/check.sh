@@ -2,7 +2,6 @@
 # shellcheck disable=SC2154
 
 check_inventory() {
-  # The standalone migration script has no native service registrations.
   if [[ -v required_groups ]]; then
     jq -e --slurpfile required "$required_groups" '
       . as $inventory |

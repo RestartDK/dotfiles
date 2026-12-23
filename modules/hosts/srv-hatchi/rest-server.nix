@@ -60,8 +60,6 @@
           listenAddress = "${cfg.address}:8000";
           htpasswd-file = cfg.htpasswdFile;
           appendOnly = true;
-          # The native privateRepos option also creates a tmpfiles entry under
-          # dataDir, even with an external htpasswd file and no /srv mount.
           extraFlags = [
             "--private-repos"
             "--tls"
@@ -75,7 +73,6 @@
         # Create the repository root only after the mount check, never during activation.
         users.users.restic.createHome = lib.mkForce false;
         systemd.sockets.restic-rest-server = {
-          # tailscale0 can appear after sockets.target, or reappear after a restart.
           wantedBy = lib.mkForce [ "sys-subsystem-net-devices-tailscale0.device" ];
           bindsTo = [ "srv.mount" ];
           unitConfig = srvMount;
@@ -88,7 +85,6 @@
         };
 
         systemd.services.restic-rest-server = {
-          # Only the socket should start the daemon, not multi-user.target.
           wantedBy = lib.mkForce [ ];
           unitConfig = srvMount;
           serviceConfig.ReadOnlyPaths = [

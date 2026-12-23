@@ -12,7 +12,6 @@ let
       pkgs = withSystem "x86_64-linux" ({ pkgs, ... }: pkgs);
       network = config.private;
     }).programs.ssh.settings;
-  # CI still evaluates every non-VPS Linux host, independent of remote command access.
   linuxHosts = removeAttrs config.flake.nixosConfigurations (builtins.attrNames config.vps);
   managed = builtins.attrValues linuxHosts ++ builtins.attrValues config.flake.darwinConfigurations;
   members = lib.concatMap (

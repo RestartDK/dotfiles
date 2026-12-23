@@ -31,7 +31,6 @@ let
       serverAliases = [ "hidden.example.test" ];
     };
   };
-  # Evaluate the production module, not a second implementation of its rules.
   evaluate = modules: (pkgs.nixos { imports = [ edge ] ++ modules; }).config;
   rejected =
     modules:
@@ -45,8 +44,6 @@ let
     )).success;
   registration.geisha.sites = sites;
 in
-# Test ownership and visibility boundaries. NixOS type-checks individual fields;
-# the VM below tests the generated routes rather than their option values.
 assert rejected [ { geisha.sites."missing.test".visibility = "public"; } ];
 assert rejected [ { geisha.sites."*.example.test" = site; } ];
 assert rejected [
@@ -125,7 +122,6 @@ pkgs.testers.runNixOSTest {
         result = geisha.succeed(cmd).strip()
         assert result == str(code), (cmd, code, result)
 
-    # No Tailscale device or daemon exists yet. The public listener must fail closed.
     connect('wan', 'public0', '192.0.2')
     for host in ['public.example.test', 'www.example.test']:
         expect(204, 'wan', host)
@@ -140,7 +136,6 @@ pkgs.testers.runNixOSTest {
     for host in ['internal.example.test', 'hidden.example.test']:
         geisha.fail(request('wan', host))
 
-    # A peer using a tailnet source on the wrong interface must not even reach Caddy.
     geisha.succeed('ip -n wan addr add 100.64.2.2/32 dev client',
                    'ip route add 100.64.2.2/32 dev public0')
     geisha.fail(request('wan', 'private.example.test', '/healthz', flags='--interface 100.64.2.2'))

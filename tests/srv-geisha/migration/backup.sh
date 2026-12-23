@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034,SC2154
-# Exercise the Fedora proof with the receiver VM's real repository and dumps.
 # shellcheck source=modules/hosts/srv-geisha/_migration/backup.sh
 source "$4"
 restore_admin=geisha_restore
@@ -10,7 +9,6 @@ system_device=$(stat -c %d "$state")
 check_migration
 proof=$state/restore-proof
 
-# An uploaded snapshot with an unusable database must not unlock installation.
 jq -c '.value.table="public.empty_table"' "$work/postgres" >"$work/empty"
 mv "$work/empty" "$work/postgres"
 set +e

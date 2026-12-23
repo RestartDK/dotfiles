@@ -57,7 +57,6 @@ export_databases() {
   done
 }
 
-# SQL dumps can execute code. Each restore gets a fresh socket-only cluster under a non-root identity.
 sandbox() (
   local dir pid
   dir=$(mktemp -d "$scratch/db.XXXXXXXX")

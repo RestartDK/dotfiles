@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034,SC2154
 
-# Read the repository locally, without Geisha's HTTP credential or write access.
 read_repository() (
   export RESTIC_PASSWORD
   RESTIC_PASSWORD=$(<"$recovery_password")
@@ -34,8 +33,6 @@ verify_snapshot() {
   read_repository restore "$snapshot" --verify --target "$destination" >/dev/null
   source=$destination$export_path
   [[ $(realpath -e -- "$source") == "$source" ]]
-  # The sender controls restored files. Never follow exported symlinks or execute
-  # its dumps as the repository owner, and never connect to the live databases.
   [[ -z $(find "$source" ! -type f ! -type d -print -quit) ]]
   inventory=$source/inventory.json
   if [[ -z $id ]]; then
@@ -54,8 +51,6 @@ verify_snapshot() {
   database_inventory
   recover "$source"
   if [[ -z $id ]]; then
-    # Report the snapshot timestamp, NOT the drill time. Rechecking an old
-    # snapshot must never hide an offline or failed sender.
     printf 'geisha_restored_snapshot_seconds %s\n' "$stamp" >"$metrics/.restore.tmp"
     chmod 0644 "$metrics/.restore.tmp"
     mv -fT "$metrics/.restore.tmp" "$metrics/restore.prom"

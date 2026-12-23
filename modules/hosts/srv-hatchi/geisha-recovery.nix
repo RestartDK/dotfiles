@@ -2,8 +2,6 @@
 let
   inherit (config.flake.modules) nixos;
   inherit (config.private) hosts;
-  # The private input must deliberately opt in. Absent references neither change
-  # Hatchi's closure nor add a dependency on Geisha's NixOS configuration.
   references = config.private.geishaRecovery or null;
   receiver =
     refs:
@@ -137,8 +135,6 @@ in
           };
           "geisha-migration@" = drill " %i";
           geisha-verify = drill "";
-          # Only Hatchi can prune. Never group by paths: the export directory
-          # changes each run. The two migration tags must survive native pruning.
           geisha-prune = {
             unitConfig = mounted;
             requires = [ "geisha-verify.service" ];

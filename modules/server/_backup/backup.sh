@@ -41,7 +41,6 @@ start_backup() {
   shopt -s inherit_errexit
   umask 077
   ulimit -c 0
-  # Diagnostics from clients and database servers can contain credentials or row data.
   exec </dev/null 2>/dev/null
   [[ $EUID == 0 ]]
   name=$1
@@ -127,15 +126,12 @@ manifest() (
   shift 2
   (($# > 0)) || return 1
   cd "$root"
-  # Compare the actual restored bytes, ownership, permissions and link targets, including empty entries.
   find "${@/#/.}" -printf "%y %m ${manifest_ids:-%U %G} %p\\0" | sort -T "$work" -z >"$output"
   if grep -zq '^[^fdl]' "$output"; then return 1; fi
   sed -zn 's/^f [0-7]* [0-9]* [0-9]* //p' "$output" | xargs -0r sha256sum --zero -- >"$output.files"
   sed -zn 's/^l [0-7]* [0-9]* [0-9]* //p' "$output" | xargs -0r readlink -z -- >"$output.links"
 )
 
-# Independent restores run without privileges: compare modes, content, empty
-# directories and link targets. The root-only cutover drill also compares IDs.
 portable_manifest() {
   local manifest_ids='0 0'
   manifest "$@"

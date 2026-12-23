@@ -60,7 +60,6 @@
             ExecStart = "${guard} prepare ${mode}";
           };
         };
-        # A missing data volume must not block remote recovery.
         systemd.mounts = [
           {
             what = "/run/geisha-data-device";

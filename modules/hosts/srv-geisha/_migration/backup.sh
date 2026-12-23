@@ -25,7 +25,6 @@ connection() {
   [[ $id =~ ^[0-9a-f]{64}$ ]]
   pid=$(docker inspect -f '{{.State.Pid}}' "$id")
   [[ $pid =~ ^[1-9][0-9]*$ ]]
-  # Enter only the database network namespace. Never run dump tools inside a container.
   prefix=(nsenter --target "$pid" --net --)
   host=127.0.0.1
 }

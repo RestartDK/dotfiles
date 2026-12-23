@@ -53,14 +53,11 @@ check_inventory
 # shellcheck source=tests/srv-geisha/migration/backup.sh
 source "$5"
 
-# Monthly retention keeps the last snapshot of the month and, when fewer
-# than 12 months exist, also the oldest. The middle snapshot must disappear.
 for day in 01 02 03; do
   repository backup --host srv-geisha --tag geisha-native --time "2020-01-$day 00:00:00" /fixture >/dev/null
 done
 upload_native /sender-metrics
 
-# Reject corrupt exports, not just unreachable Redis servers.
 printf 'REDIS0012corrupt' >"$work/broken.rdb"
 set +e
 (

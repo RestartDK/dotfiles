@@ -23,8 +23,6 @@ in
         && builtins.all (label: builtins.match "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?" label != null) labels;
       ipv4 = "100.64.0.0/10";
       ipv6 = "fd7a:115c:a1e0::/48";
-      # Caddy normally sorts directives. Keep the peer check ahead of every
-      # application handler while preserving normal ordering inside the handle.
       restricted = handlers: ''
         @outside not remote_ip ${ipv4} ${ipv6}
         route {
@@ -55,7 +53,6 @@ in
           // lib.optionalAttrs site.hasLogFormat { inherit (site) logFormat; };
         }
         // lib.optionalAttrs private {
-          # Override Caddy's automatic cleartext redirect for private names.
           ${cleartext name} = {
             serverAliases = map cleartext site.serverAliases;
             logFormat = null;
@@ -95,7 +92,6 @@ in
       ];
       services.caddy.virtualHosts = routes;
 
-      # Reject forged Tailscale sources even before tailscaled installs its rules.
       networking.nftables = lib.mkIf hasPrivateSites {
         enable = true;
         tables.geisha_ingress = {
