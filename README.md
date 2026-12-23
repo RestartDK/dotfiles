@@ -68,6 +68,12 @@ darwin-rebuild switch --flake .#<host>
 
 The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
+## Fleet commands
+
+`fleet run all` includes the current computer and managed hosts that opt in with `my.host.fleet.enable = true`. Set `my.host.fleet.alias` if the SSH alias differs from the hostname. Framework, Hatchi and Nana opt in. Both MacBooks can run commands locally without becoming remote targets. Titan and Titan-2 remain SSH-only. VPS hosts cannot participate.
+
+`fleet list` shows the inventory. Membership does not grant deployment access or change which systems CI evaluates.
+
 ## CI and deployment
 
 `modules/deploy/homelab.nix` owns the default deploy-rs targets, Hatchi and Nana. `modules/deploy/vps.nix` owns the separate VPS group. Adding an SSH alias does not add a fleet member. Laptops update separately.
@@ -90,21 +96,30 @@ Geisha is not a homelab target. `vps.srv-geisha.autoDeploy` is off and `deployKe
 
 Run `./bin/traitor verify geisha` from an x86_64-linux checkout with KVM for all four checks, or select one. None contacts the VPS:
 
-- `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts and backup recovery.
+- `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts, installer proof validation and backup inventory coverage.
 - `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.
-- `./bin/traitor verify srv-geisha services-vm` tests Caddy over HTTP and HTTPS from isolated public and tailnet interfaces.
+- `./bin/traitor verify srv-geisha services-vm` tests Caddy and the full Restic recovery drill: Fedora proof, native uploads, denied deletes, database restores without the sender, retention and alerts.
 - `./bin/traitor verify srv-geisha closures` builds the system and checks its isolated deploy-rs profile.
+
+### Backups on Hatchi
+
+Geisha sends encrypted Restic snapshots to Hatchi over Tailscale. No public listener, cloud bucket or credentials for another machine are needed. The receiver is **off** until the private input supplies `geishaRecovery`. Enabling it is a separate, reviewed Hatchi change. Do not start migration before then.
+
+1. Check `/srv` capacity for retained backups, a full temporary restore and a disposable database cluster. Restrict the tailnet policy to Geisha reaching Hatchi on TCP 8000. Create a dedicated TLS certificate with Hatchi's Tailscale IPv4 address in its IP SAN and a bcrypt htpasswd record for only `geisha`. Give Hatchi's OpNix account four private field references in `geishaRecovery`: `cert` (PEM chain), `key` (PEM private key), `htpasswd` and `password` (independent repository recovery password). These are references, never literal values. The last file is root-only. Keep the receiver's keys and recovery password off Geisha.
+2. After an approved Hatchi rollout, verify `/srv` is mounted and `restic-rest-server.socket` is listening only on the tailnet device. Start that socket once if the device predates enablement. Initialize the repository locally as `restic` under `/srv/restic/geisha` using the recovery password. Use `restic key add` locally to add a separate repository password for Geisha. Use protected files or prompts, not command-line secrets. Escrow the recovery password independently of both systems. With the sender credentials confirm a test backup and restore, and that deletion is denied.
+3. Geisha uploads nightly at 02:00 UTC with up to 30 minutes of jitter. Hatchi's `geisha-verify.service` restores the latest native snapshot at 06:00 UTC without contacting Geisha. It compares files and loads PostgreSQL and Redis on isolated sockets. `geisha-prune.service` requires a successful drill and applies a 30-day window plus 12 monthly snapshots on Sundays to **native snapshots only**. Never expire migration or evidence snapshots automatically.
+4. Hatchi alerts on missing or stale **snapshot time**, not just the time of the last test. A home outage can interrupt backups. Monitor Hatchi independently, route alerts before cutover, and test again after network or certificate changes. With no third copy, losing Hatchi also loses backup history.
 
 ### Recovery gate on Fedora
 
 Do not prepare the system disk until a final off-host restore drill passes, with a working provider console, an independent rollback image of Fedora and a verified recovery copy of the SSH host key and Tailscale state. Keep the original data volume intact. Rehearse on isolated storage first.
 
-1. Initialize a separate HTTPS S3 restic repository with server-side retention and independent recovery credentials. Escrow its password off-host. Stage root-only files `restic-repository`, `restic-password`, `restic-access-key`, `restic-secret-key` and `backup-databases` in `/run/geisha-onepassword`. Use the `s3:https://` repository syntax. The database file maps `postgres` and `redis` to objects keyed by inventory name with password strings as values. Never put any of these in Git or a Nix expression.
+1. Stage root-only files `restic-repository` (`rest:https://<Hatchi-tailnet-IPv4>:8000/geisha/`), `restic-ca` (trusted PEM certificate for that endpoint), `restic-rest-password` (HTTP credential), `restic-password` (Geisha's repository password) and `backup-databases` in `/run/geisha-onepassword`. The database file maps `postgres` and `redis` to objects keyed by inventory name with password strings as values. Never put these values in Git or Nix.
 2. Keep `/var/lib/geisha` mode 0700 and `backup.json` inside it mode 0600, all root-owned. Record `data_uuid`, `data_mount` and the maps below. The drill rejects uncovered bind sources on the state directory's filesystem, including stopped containers. Independently reconcile **all** persistent mounts, other filesystems, inactive services and additional databases against the inventory.
    - `postgres`: entries `dokploy`, `sparkyfitness`, `umami`. Each needs `user`, `database`, `table` (a populated, schema-qualified probe table), and exactly one of `service` (Swarm) or `container`. Set `port` for a non-default port. Allow role and database dumps.
    - `redis`: at least `dokploy`, with the same container selector, optional `user` and `port`, and replication permission for the RDB export.
    - `files`: nonempty arrays of absolute paths for `rustdesk` (directory containing the identity pair), `sparkyfitness`, `uploads`, `umami`, `dokploy` (including configuration, credentials and state) and `binds` (enumerate system-disk bind files). Include every file needed for recovery, not live database directories in place of logical exports.
-3. Use trusted Fedora tools: Bash, jq, GNU coreutils, findutils, grep, sed, diffutils, `getent` with `-A`, Docker CLI, util-linux, restic 0.18+, PostgreSQL 18 and Redis 8 clients and servers. Provide a nonlogin `geisha-restore` user and space for a full restore plus exports and a disposable database cluster. Stop application writes, leave databases running, and keep writers stopped through final shutdown. From a trusted checkout as root run `bash -p modules/hosts/srv-geisha/_migration/backup.sh`. Require a fresh `restore-proof`, not just an uploaded snapshot. A failed or expired drill blocks installation. Keep the encrypted snapshot and evidence independently of later native backups.
+3. Use trusted Fedora tools: Bash, jq, GNU coreutils, findutils, grep, sed, diffutils, iproute2, Docker CLI, util-linux, restic 0.18+, PostgreSQL 18 and Redis 8 clients and servers. Provide a nonlogin `geisha-restore` user and space for a full restore plus exports and a disposable database cluster. Stop application writes, leave databases running, and keep writers stopped through final shutdown. From a trusted checkout as root run `bash -p modules/hosts/srv-geisha/_migration/backup.sh`. Require a fresh `restore-proof`, not just an uploaded snapshot. On Hatchi require `geisha-migration@<full-snapshot-id>.service` to pass for that exact proof before touching disks. A failed or expired drill blocks installation. Keep the encrypted snapshot and evidence independently of later native backups.
 
 If the system disk lacks space, set `scratch` to `/mnt/geisha-backup` on a separate protected temporary filesystem (root-owned mountpoint, mode 0711). Never use the data volume as scratch. For recovery, select the full `geisha-migration` snapshot ID from the proof, not `latest`. Restore with `restic restore` to an empty isolated target with `--verify`. Files keep their absolute paths below that target. The temporary `exports` directory contains the inventory, role SQL, custom PostgreSQL dumps and Redis RDBs. Recover roles before restoring databases into fresh clusters. Validate the probe tables, Redis contents, RustDesk identity and uploads before redirecting traffic. Keep the original encrypted migration snapshot even after `geisha-native` backups start.
 
@@ -133,7 +148,7 @@ Register probes and units through `server.monitoring.http`, `.tcp` and `.units`.
 
 Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main`, run `./bin/traitor deploy geisha` and type `srv-geisha` at the prompt. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
 
-Caddy handles automatic HTTPS for named app virtual hosts. Its health endpoint, Prometheus and both exporters listen only on loopback. Inspect `/alerts` on local port 9090 over a Mac SSH tunnel. Blackbox probes Caddy and the tailnet SSH port. Node exporter reports unit state, mounts, disk space and the last verified restore. Check `geisha-backup.timer` and `geisha-backup.service`. Require a successful manual native backup and restore drill after importing application data. Daily backups verify restoration; the alert threshold is 30 hours. Configure independent external uptime and alert delivery before relying on local monitoring for outages.
+Caddy handles automatic HTTPS for named app virtual hosts. Its health endpoint, Prometheus and both exporters listen only on loopback. Inspect `/alerts` on local port 9090 over a Mac SSH tunnel. Blackbox probes Caddy and the tailnet SSH port. Geisha reports the last successful upload; Hatchi reports the time of the last snapshot it successfully restored. Both alert after 30 hours. Require a manual `geisha-backup.service` run on Geisha and `geisha-verify.service` on Hatchi after importing application data. Configure independent external uptime and alert delivery before relying on local monitoring for outages.
 
 ### Enabling automatic VPS deployment
 

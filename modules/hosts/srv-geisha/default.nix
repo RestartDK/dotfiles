@@ -98,6 +98,16 @@ in
     { pkgs, ... }:
     {
       checks = lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == system) {
+        srv-geisha-services-vm = pkgs.linkFarm "geisha-service-tests" {
+          caddy = import ../../../tests/srv-geisha/caddy.nix {
+            inherit pkgs;
+            edge = nixos.geisha-caddy;
+          };
+          receiver = import ../../../tests/srv-geisha/receiver.nix {
+            inherit pkgs;
+            receiver = nixos.geisha-recovery;
+          };
+        };
         srv-geisha-policy = import ../../../tests/srv-geisha/policy.nix {
           inherit (config.vps.srv-geisha) autoDeploy deployKey;
           inherit

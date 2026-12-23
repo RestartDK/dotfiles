@@ -14,6 +14,7 @@ in
       imports = [
         inputs.opnix.darwinModules.default
         generic.personal-secrets
+        generic.fleet-options
         darwin.determinate-nix
         darwin.spotlight-hotkeys
         darwin.sudo-touch-id

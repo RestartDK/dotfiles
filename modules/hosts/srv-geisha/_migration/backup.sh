@@ -25,7 +25,6 @@ connection() {
   [[ $id =~ ^[0-9a-f]{64}$ ]]
   pid=$(docker inspect -f '{{.State.Pid}}' "$id")
   [[ $pid =~ ^[1-9][0-9]*$ ]]
-  # Enter only the database network namespace. Never run dump tools inside a container.
   prefix=(nsenter --target "$pid" --net --)
   host=127.0.0.1
 }
@@ -69,6 +68,7 @@ migration_backup() {
   start_backup geisha srv-geisha
   mount=$(jq -er .data_mount "$inventory")
   prepare "$mount"
+  restore_account geisha-restore
   check_migration
   product_uuid=$(</sys/class/dmi/id/product_uuid)
   product_uuid=${product_uuid,,}
