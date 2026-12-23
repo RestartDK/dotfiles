@@ -2,6 +2,7 @@
 let
   inherit (config.flake.modules) nixos;
   inherit (config.private) hosts;
+  inherit (config.server) backupTools;
   references = config.private.geishaRecovery or null;
   receiver =
     refs:
@@ -60,7 +61,7 @@ in
       metrics = "/var/lib/geisha-recovery-metrics";
       verify = pkgs.writeShellApplication {
         name = "geisha-verify";
-        runtimeInputs = import ../../server/_backup/tools.nix pkgs;
+        runtimeInputs = backupTools pkgs;
         inheritPath = false;
         text = ''
           ${builtins.readFile ../../server/_backup/backup.sh}
