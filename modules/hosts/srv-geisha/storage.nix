@@ -60,7 +60,6 @@
             ExecStart = "${guard} prepare ${mode}";
           };
         };
-        # A missing data volume must not block remote recovery.
         systemd.mounts = [
           {
             what = "/run/geisha-data-device";
@@ -113,7 +112,8 @@
               ];
             }
             ''
-              bash ${../../../tests/srv-geisha/storage.sh} ${./_storage} ${./_migration/install.sh}
+              bash ${../../../tests/srv-geisha/storage.sh} ${./_storage} ${./_migration/install.sh} \
+                ${../../../tests/srv-geisha/migration/install.sh}
               touch "$out"
             '';
       };

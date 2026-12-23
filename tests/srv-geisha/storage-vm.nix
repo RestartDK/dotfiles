@@ -65,7 +65,6 @@ pkgs.testers.runNixOSTest {
     import os
     import subprocess
 
-    # Only regular sparse files inside the driver's private state directory.
     root = geisha.state_dir / "system.img"
     data = geisha.state_dir / "data.img"
     mkfs = "${pkgs.e2fsprogs}/bin/mkfs.ext4"

@@ -105,7 +105,6 @@ install_geisha() {
   partition=$(jq -er .root_partition <<<"$spec")
   root_id=$(jq -er '.root["maj:min"]' <<<"$devices")
   root=$(mktemp -d /run/geisha-install-XXXXXXXX)
-  # Never recursively remove a mount point, even when unmount fails.
   trap 'rmdir "$root"' EXIT
   with_root ro
   echo 'Verified empty root. The separate data volume is detached.'

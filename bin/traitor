@@ -135,7 +135,6 @@ preflight() {
 archive_inputs() {
   local flake_dir="$1"
   cd "$flake_dir"
-  # Do this before sudo so private inputs can use the user's SSH/1Password agent.
   nix flake archive --no-update-lock-file >/dev/null
 }
 
@@ -174,7 +173,6 @@ run_rebuild() {
       PATH="$(sudo_path)" /usr/bin/sudo ./result/sw/bin/darwin-rebuild --flake ".#$host" --no-write-lock-file "$action" "$@"
     fi
   else
-    # Nix refuses to read a git checkout owned by another user, and --sudo evaluates as root.
     PATH="$(sudo_path)" nixos-rebuild --flake "path:$flake_dir#$host" --sudo --no-write-lock-file "$action" "$@"
   fi
 }

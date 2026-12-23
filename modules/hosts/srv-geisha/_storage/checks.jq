@@ -34,7 +34,6 @@ def layout($table; $parts; $root; $others):
                 ($boot | length) == 1 and $boot[0].fstype == null and $boot[0].size >= 1048576 and
                 ($esp | length) <= 1 and ($aux | length) == 1 + ($esp | length);
                 "expected one BIOS boot partition, root and at most one ESP")
-      # Fedora's hybrid image keeps the ESP unused, even on the running system.
       | require($esp == [] or ($esp[0].nr == "14" and $boot[0].nr == "15" and
                 $esp[0].fstype == "vfat" and $esp[0].size == 64*1048576 and
                 all($esp[0].mountpoints[]; . == null)); "unexpected or mounted EFI partition")

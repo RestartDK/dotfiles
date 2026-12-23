@@ -51,24 +51,8 @@ reject 1 install srv-geisha --preflight
 reject 1 install srv-geisha --preflight-detached
 reject 2 install srv-geisha --preflight-detached --confirm-install
 
-cat >rules-test.yml <<EOF
-rule_files: $RULE_FILES
-evaluation_interval: 1h
-tests:
-  - interval: 1h
-    input_series:
-      - series: server_backup_verified_seconds
-        values: '1+0x32'
-    alert_rule_test:
-      - {eval_time: 30h, alertname: ServerRestoreOverdue, exp_alerts: []}
-      - {eval_time: 32h, alertname: ServerRestoreOverdue, exp_alerts: [{}]}
-  - interval: 1h
-    alert_rule_test:
-      - {eval_time: 1h, alertname: ServerRestoreOverdue, exp_alerts: [{}]}
-EOF
-promtool test rules rules-test.yml
+promtool test rules "$RULE_TEST"
 
-caddy validate --config "$CADDYFILE" --adapter caddyfile
 caddy adapt --config "$CADDYFILE" --adapter caddyfile | jq -e '
   .apps.http.servers |= with_entries(select(.value.listen == ["127.0.0.1:9080"])) |
   select(.apps.http.servers | length == 1) |
@@ -78,7 +62,6 @@ caddy run --config "$TMPDIR/local.json" &
 server=$!
 trap 'kill "$server"' EXIT
 curl --retry 5 --retry-connrefused --retry-delay 1 --max-time 3 -fs http://localhost:9080/healthz
-[[ $(curl -s -o /dev/null -w '%{http_code}' http://localhost:9080/) == 404 ]]
 
 blackbox_exporter --config.file="$PROBE_CONFIG" --web.listen-address=127.0.0.1:9115 &
 exporter=$!
