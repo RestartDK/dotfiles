@@ -24,6 +24,9 @@ publish=$state/stage
 mkdir -p "$exports" "$publish" /fixture /sender-metrics
 printf 'sample' >/fixture/id_ed25519
 printf 'sample' >/fixture/id_ed25519.pub
+mkdir '/fixture/empty dir'
+ln -s id_ed25519 /fixture/link
+touch /fixture/$'trailing\n '
 printf '%s\n' '{"files":["uploads"],"postgres":["umami"],"redis":["cache"]}' >"$required_groups"
 restore_account geisha-restore
 
@@ -39,18 +42,31 @@ seed_redis() {
 }
 
 seed_postgres() {
-  "${sql[@]}" -c 'CREATE TABLE messages (body text); INSERT INTO messages VALUES (1);' >/dev/null
+  "${sql[@]}" -c 'CREATE ROLE app; CREATE TABLE messages (body text); ALTER TABLE messages OWNER TO app;
+    INSERT INTO messages VALUES (1); CREATE TABLE empty_table (body text);' >/dev/null
   sandbox redis_server '' seed_redis "$PWD"
 }
 
 sandbox postgres_server postgres seed_postgres
 inventory_paths
 check_inventory
+# shellcheck source=tests/srv-geisha/migration/backup.sh
+source "$5"
+
 # Monthly retention keeps the last snapshot of the month and, when fewer
 # than 12 months exist, also the oldest. The middle snapshot must disappear.
 for day in 01 02 03; do
   repository backup --host srv-geisha --tag geisha-native --time "2020-01-$day 00:00:00" /fixture >/dev/null
 done
-repository backup --host srv-geisha --tag geisha-evidence --time '2020-01-01 00:00:00' /fixture >/dev/null
-repository backup --host srv-geisha --tag geisha-migration --time '2020-01-01 00:00:00' /fixture "$exports" >/dev/null
 upload_native /sender-metrics
+
+# Reject corrupt exports, not just unreachable Redis servers.
+printf 'REDIS0012corrupt' >"$work/broken.rdb"
+set +e
+(
+  set -e
+  sandbox redis_server "$work/broken.rdb" probe_redis
+) >/dev/null 2>&1
+status=$?
+set -e
+((status != 0))

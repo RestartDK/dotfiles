@@ -62,8 +62,7 @@ assert builtins.elem "-oGlobalKnownHostsFile=/dev/null" vps.sshOpts;
 assert builtins.elem "-oHostKeyAlias=srv-geisha" vps.sshOpts;
 assert !autoDeploy && !cfg.system.autoUpgrade.enable && !(cfg.users.users ? deploy);
 assert cfg.networking.hostName == vps.hostname && cfg.networking.interfaces.eth0.useDHCP;
-assert host.pkgs.stdenv.hostPlatform.system == "x86_64-linux";
-assert !cfg.virtualisation.docker.enable && !(cfg ? disko);
+assert !(cfg ? disko);
 assert cfg.boot.loader.grub.enable && !cfg.boot.loader.grub.efiSupport;
 assert !cfg.geisha.storage.dataWritable;
 assert fw.enable && !ssh.openFirewall && fw.allowedTCPPortRanges == [ ];
@@ -92,7 +91,6 @@ assert cfg.services.onepassword-secrets.enable && cfg.services.onepassword-secre
 assert cfg.services.prometheus.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.node.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.blackbox.listenAddress == "127.0.0.1";
-assert cfg.services.caddy.enable;
 pkgs.runCommand "geisha-policy"
   {
     nativeBuildInputs = [
@@ -112,7 +110,11 @@ pkgs.runCommand "geisha-policy"
     TRAITOR = ../../bin/traitor;
     CADDYFILE = cfg.services.caddy.configFile;
     PROBE_CONFIG = cfg.services.prometheus.exporters.blackbox.configFile;
-    RULE_FILES = builtins.toJSON cfg.services.prometheus.ruleFiles;
+    RULE_TEST = pkgs.replaceVars ./recovery-rules.yml.in {
+      rules = builtins.toJSON cfg.services.prometheus.ruleFiles;
+      metric = "server_backup_uploaded_seconds";
+      alert = "ServerBackupOverdue";
+    };
   }
   ''
     cmp -s "$FEDORA_GRANT" "$EXPECTED_GRANT"

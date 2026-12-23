@@ -94,9 +94,9 @@ Geisha is not a fleet target. Pushes limited to the Geisha host, its tests, VPS 
 
 Run these checks from an x86_64-linux checkout without contacting the VPS:
 
-- `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts and backup recovery.
+- `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts, installer proof validation and backup inventory coverage.
 - `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.
-- `./bin/traitor verify srv-geisha services-vm` tests Caddy and an isolated Restic receiver, including denied deletes, recovery without the sender and retention.
+- `./bin/traitor verify srv-geisha services-vm` tests Caddy and the full Restic recovery drill: Fedora proof, native uploads, denied deletes, database restores without the sender, retention and alerts.
 - `./bin/traitor verify srv-geisha closures` builds the system and checks its isolated deploy-rs profile.
 
 ### Backups on Hatchi

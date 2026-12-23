@@ -72,8 +72,7 @@ in
         srv-geisha-backup =
           pkgs.runCommand "srv-geisha-backup"
             {
-              nativeBuildInputs = import ../../server/_backup/tools.nix pkgs;
-              RECOVERY = ../srv-hatchi/_restic/verify.sh;
+              nativeBuildInputs = [ pkgs.jq ];
             }
             ''
               bash ${../../../tests/srv-geisha/backup.sh} ${../../server/_backup} ${./_backup/check.sh} ${./_migration/backup.sh} ${registrations}

@@ -5,7 +5,9 @@ let
   certFile = "/run/receiver/server.crt";
   sender = pkgs.writeShellScript "send-geisha-backup" ''
     export PATH=${pkgs.lib.makeBinPath (import ../../modules/server/_backup/tools.nix pkgs)}
-    exec ${pkgs.bash}/bin/bash ${./send.sh} ${../../modules/server/_backup} ${../../modules/hosts/srv-geisha/_backup/check.sh} ${address}
+    exec ${pkgs.bash}/bin/bash ${./send.sh} ${../../modules/server/_backup} \
+      ${../../modules/hosts/srv-geisha/_backup/check.sh} ${address} \
+      ${../../modules/hosts/srv-geisha/_migration/backup.sh} ${./migration/backup.sh}
   '';
 in
 pkgs.testers.runNixOSTest {
@@ -26,7 +28,11 @@ pkgs.testers.runNixOSTest {
       virtualisation.memorySize = 2048;
       systemd.timers.geisha-verify.wantedBy = lib.mkForce [ ];
       systemd.timers.geisha-prune.wantedBy = lib.mkForce [ ];
-      environment.etc."restore-rules.yml".source = builtins.head config.services.prometheus.ruleFiles;
+      environment.etc."recovery-test.yml".source = pkgs.replaceVars ./recovery-rules.yml.in {
+        rules = builtins.toJSON config.services.prometheus.ruleFiles;
+        metric = "geisha_restored_snapshot_seconds";
+        alert = "GeishaRecoveryOverdue";
+      };
       virtualisation = {
         vlans = [ ];
         qemu.networkingOptions = lib.mkForce [ "-nic none" ];
@@ -159,17 +165,18 @@ pkgs.testers.runNixOSTest {
             "rm -rf /run/geisha-onepassword /run/client-password /run/repository-password /fixture",
             "systemctl start geisha-prune.service",
             "grep -q '^geisha_restored_snapshot_seconds ' /var/lib/geisha-recovery-metrics/restore.prom",
-            "promtool test rules ${./recovery-rules.yml}",
+            "promtool test rules /etc/recovery-test.yml",
         )
         local = "restic --no-cache -r /srv/restic/geisha --password-file /run/recovery-password"
         snapshots = json.loads(hatchi.succeed(f"{local} snapshots --json --host srv-geisha"))
         native = [entry["time"][:10] for entry in snapshots if entry["tags"] == ["geisha-native"]]
         assert sorted(native)[:2] == ["2020-01-01", "2020-01-03"] and len(native) == 3, native
         assert any(entry["tags"] == ["geisha-evidence"] for entry in snapshots)
-        migration = next(entry["id"] for entry in snapshots if entry["tags"] == ["geisha-migration"])
+        migration = hatchi.succeed("cat /run/verified-migration-id").strip()
+        assert any(entry["id"] == migration and entry["tags"] == ["geisha-migration"] for entry in snapshots)
         hatchi.succeed(f"systemctl start geisha-migration@{migration}.service")
         hatchi.succeed(f"{local} check --read-data")
-        hatchi.fail("systemctl start geisha-migration@invalid.service")
+        hatchi.fail(f"systemctl start geisha-migration@{snapshot}.service")
         hatchi.succeed("test -z \"$(ls -A /srv/geisha-drills)\"")
 
     with subtest("An unavailable /srv mount cannot redirect backups to the root filesystem"):
