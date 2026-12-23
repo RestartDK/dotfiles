@@ -8,7 +8,6 @@
     }:
     let
       cfg = config.geisha.excalidraw;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
       # The last layer in this exact upstream manifest contains the entire webroot.
       # Extract assets only. No nginx, image load or container at runtime.
       archive = pkgs.dockerTools.pullImage {
@@ -29,12 +28,11 @@
     {
       options.geisha.excalidraw = {
         enable = lib.mkEnableOption "excalidraw on Geisha";
-
       };
       config = lib.mkIf cfg.enable {
         geisha.sites."excalidraw.danielkumlin.com" = {
           visibility = lib.mkDefault "public";
-          extraConfig = rt.spa site;
+          extraConfig = config.geisha.caddy.spa site;
         };
       };
     };

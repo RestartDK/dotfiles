@@ -1,16 +1,9 @@
 { inputs, ... }:
 {
   flake.modules.nixos.srv-geisha =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.geisha.complai;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
-      package = inputs.complai.packages.x86_64-linux.default;
       port = "13110";
     in
     {
@@ -22,32 +15,26 @@
           description = "Loopback operator-only forward-auth endpoint implementing /verify. Required before enabling this service.";
         };
       };
-      config = lib.mkIf cfg.enable (
-        lib.mkMerge [
-          (rt.persistent "complai")
+      config = lib.mkIf cfg.enable {
+        assertions = [
           {
-            assertions = [
-              {
-                assertion = cfg.authPort != null;
-                message = "Compl.ai requires operator authentication.";
-              }
-            ];
-            systemd.services.geisha-complai = lib.mkMerge [
-              (rt.service "complai" (rt.restricted package "compl.ai"))
-              rt.sandbox
-              (rt.envFile "complai")
-              { environment.PORT = port; }
-            ];
-            server.monitoring = {
-              units = [ "geisha-complai.service" ];
-              http.complai = "http://127.0.0.1:${port}/api/health";
-            };
-            geisha.sites."complai.danielkumlin.com" = lib.mkIf (cfg.authPort != null) {
-              visibility = lib.mkDefault "public";
-              extraConfig = rt.forwardAuth cfg.authPort + "reverse_proxy 127.0.0.1:${port}";
-            };
+            assertion = cfg.authPort != null;
+            message = "Compl.ai requires operator authentication.";
           }
-        ]
-      );
+        ];
+        geisha.apps.complai = {
+          package = inputs.complai.packages.x86_64-linux.default;
+          executable = "compl.ai";
+          persistent = true;
+          wasi = true;
+          envFile = true;
+          environment.PORT = port;
+          healthUrl = "http://127.0.0.1:${port}/api/health";
+        };
+        geisha.sites."complai.danielkumlin.com" = lib.mkIf (cfg.authPort != null) {
+          visibility = lib.mkDefault "public";
+          extraConfig = config.geisha.caddy.forwardAuth cfg.authPort + "reverse_proxy 127.0.0.1:${port}";
+        };
+      };
     };
 }

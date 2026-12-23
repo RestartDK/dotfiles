@@ -11,13 +11,9 @@
       cfg = config.geisha.sparkyfitness;
       app = config.services.sparkyfitness;
       packages = inputs.sparkyfitness.packages.x86_64-linux;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
-      stores = import ../_apps/stores.nix { inherit lib pkgs; };
-      data = import ../_apps/data.nix;
-      files = "${data.root}/sparkyfitness";
+      files = "${config.geisha.dataRoot}/sparkyfitness";
       host = "sparkyfitness.danielkumlin.com";
-      postgres = pkgs.postgresql_18;
-      port = 13208;
+      postgres = config.geisha.postgres.sparkyfitness;
     in
     {
       imports = [ inputs.sparkyfitness.nixosModules.default ];
@@ -26,7 +22,12 @@
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
       };
       config = lib.mkMerge [
-        (lib.mkIf (cfg.enable || cfg.postgres.enable) (stores.postgres "sparkyfitness" postgres port))
+        {
+          geisha.postgres.sparkyfitness = lib.mkIf (cfg.enable || cfg.postgres.enable) {
+            package = pkgs.postgresql_18;
+            port = 13208;
+          };
+        }
         (lib.mkIf cfg.enable {
           services.sparkyfitness = {
             enable = true;
@@ -35,7 +36,7 @@
             # Match pg_dump to the restored cluster. Upstream exposes only a port,
             # not a bind address; keep the API behind Caddy even on the tailnet.
             backendPackage =
-              (packages.sparkyfitness-server.override { postgresql = postgres; }).overrideAttrs
+              (packages.sparkyfitness-server.override { postgresql = postgres.package; }).overrideAttrs
                 (old: {
                   postPatch = (old.postPatch or "") + ''
                     substituteInPlace SparkyFitnessServer/SparkyFitnessServer.ts \
@@ -44,35 +45,35 @@
                 });
             frontendUrl = "https://${host}";
             port = 13115;
-            environmentFile = "${data.runtime}/sparkyfitness-server.env";
+            environmentFile = "${config.geisha.secretRoot}/sparkyfitness-server.env";
             database = {
               createLocally = false;
               host = "/run/geisha-sparkyfitness-postgres";
-              inherit port;
+              inherit (postgres) port;
             };
             # Upstream creates its state directory at boot. Never let tmpfiles
             # create empty recovery paths on the root disk before the mount.
             stateDir = "/run/sparkyfitness";
           };
-          systemd.services.sparkyfitness = lib.mkMerge [
-            (data.restored "sparkyfitness-server")
-            data.secrets
-            (rt.depends [ "geisha-sparkyfitness-postgres.service" ])
-            {
-              unitConfig.AssertPathIsDirectory = [
-                "${files}/uploads"
-                "${files}/backups"
+          geisha.unitPolicy.sparkyfitness = {
+            restored = "sparkyfitness-server";
+            secrets = true;
+            dependsOn = [ "geisha-sparkyfitness-postgres.service" ];
+          };
+          systemd.services.sparkyfitness = {
+            unitConfig.AssertPathIsDirectory = [
+              "${files}/uploads"
+              "${files}/backups"
+            ];
+            serviceConfig = {
+              RuntimeDirectory = "sparkyfitness";
+              BindPaths = [
+                "${files}/uploads:${app.stateDir}/uploads"
+                "${files}/backups:${app.stateDir}/backup"
               ];
-              serviceConfig = {
-                RuntimeDirectory = "sparkyfitness";
-                BindPaths = [
-                  "${files}/uploads:${app.stateDir}/uploads"
-                  "${files}/backups:${app.stateDir}/backup"
-                ];
-                UMask = "0077";
-              };
-            }
-          ];
+              UMask = "0077";
+            };
+          };
           geisha.backup.files = [
             "sparkyfitness"
             "uploads"
@@ -101,7 +102,7 @@
               }
               handle {
                 header Cache-Control "no-cache, no-store, must-revalidate"
-                ${rt.spa app.frontendPackage}
+                ${config.geisha.caddy.spa app.frontendPackage}
               }
             '';
           };

@@ -1,14 +1,8 @@
 {
   flake.modules.nixos.srv-geisha =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.geisha.playora;
-      rt = import ../_apps/runtime.nix { inherit lib pkgs; };
       port = "13111";
     in
     {
@@ -27,16 +21,11 @@
             message = "Playora requires a reviewed Nitro release. The upstream flake only exports a development shell.";
           }
         ];
-        systemd.services.geisha-playora = lib.mkIf (cfg.package != null) (
-          lib.mkMerge [
-            (rt.service "playora" "${cfg.package}/bin/playora")
-            (rt.envFile "playora")
-            { environment.PORT = port; }
-          ]
-        );
-        server.monitoring = lib.mkIf (cfg.package != null) {
-          units = [ "geisha-playora.service" ];
-          http.playora = "http://127.0.0.1:${port}/api/health";
+        geisha.apps.playora = lib.mkIf (cfg.package != null) {
+          inherit (cfg) package;
+          envFile = true;
+          environment.PORT = port;
+          healthUrl = "http://127.0.0.1:${port}/api/health";
         };
         geisha.sites."playora.danielkumlin.com" = lib.mkIf (cfg.package != null) {
           visibility = lib.mkDefault "public";

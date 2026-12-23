@@ -3,29 +3,26 @@
     { config, lib, ... }:
     let
       cfg = config.geisha.rustdesk;
-      data = import ../_apps/data.nix;
-      identity = lib.mkMerge [
-        (data.restored "rustdesk")
-        {
-          unitConfig.AssertFileNotEmpty = [
-            "${data.root}/rustdesk/id_ed25519"
-            "${data.root}/rustdesk/id_ed25519.pub"
-          ];
-          serviceConfig = {
-            DynamicUser = lib.mkForce false;
-            StateDirectory = lib.mkForce [ ];
-            RuntimeDirectory = "rustdesk";
-            WorkingDirectory = lib.mkForce "/run/rustdesk/identity";
-            BindPaths = [ "${data.root}/rustdesk:/run/rustdesk/identity" ];
-            ProtectSystem = "strict";
-          };
-          preStart = ''
-            for file in id_ed25519 id_ed25519.pub; do
-              test -f "$file" && test -s "$file" && test ! -L "$file" || exit 1
-            done
-          '';
-        }
-      ];
+      dir = "${config.geisha.dataRoot}/rustdesk";
+      identity = {
+        unitConfig.AssertFileNotEmpty = [
+          "${dir}/id_ed25519"
+          "${dir}/id_ed25519.pub"
+        ];
+        serviceConfig = {
+          DynamicUser = lib.mkForce false;
+          StateDirectory = lib.mkForce [ ];
+          RuntimeDirectory = "rustdesk";
+          WorkingDirectory = lib.mkForce "/run/rustdesk/identity";
+          BindPaths = [ "${dir}:/run/rustdesk/identity" ];
+          ProtectSystem = "strict";
+        };
+        preStart = ''
+          for file in id_ed25519 id_ed25519.pub; do
+            test -f "$file" && test -s "$file" && test ! -L "$file" || exit 1
+          done
+        '';
+      };
     in
     {
       options.geisha.rustdesk = {
@@ -50,6 +47,8 @@
           tcp.rustdesk-signal = "127.0.0.1:21116";
           tcp.rustdesk-relay = "127.0.0.1:21117";
         };
+        geisha.unitPolicy.rustdesk-signal.restored = "rustdesk";
+        geisha.unitPolicy.rustdesk-relay.restored = "rustdesk";
         systemd.services.rustdesk-signal = identity;
         systemd.services.rustdesk-relay = identity;
       };
