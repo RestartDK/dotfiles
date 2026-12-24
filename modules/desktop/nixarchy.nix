@@ -57,7 +57,30 @@ in
         programs.nixarchy = {
           enable = true;
           defaultPlugins.herdr = false;
-          plugins."dkumlin.named-workspaces".src = ../../config/omarchy/plugins/named-workspaces;
+          defaultPluginSet.named-workspaces = {
+            id = "dkumlin.named-workspaces";
+            src = ../../config/omarchy/plugins/named-workspaces;
+            placement = "left";
+          };
+        };
+        xdg.configFile."omarchy/hooks/post-boot.d/named-workspaces" = {
+          executable = true;
+          text = ''
+            #!/usr/bin/env bash
+            set -euo pipefail
+            id=dkumlin.named-workspaces
+            state="''${XDG_STATE_HOME:-$HOME/.local/state}/nixarchy"
+            marker="$state/named-workspaces-positioned"
+            [[ -f "$state/enabled-once/$id" && ! -e "$marker" ]] || exit 0
+
+            move=$(omarchy-shell shell listShellConfig | jq -r --arg id "$id" '
+              .bar.layout.left | map(.id) | index(["omarchy.workspaces", $id]) != null
+            ')
+            if [[ "$move" == true ]]; then
+              omarchy bar move "$id" --before omarchy.workspaces
+            fi
+            touch "$marker"
+          '';
         };
         my.theme.fromDesktop = true;
         xdg.configFile."hypr/bindings.lua" = {
