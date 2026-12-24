@@ -163,6 +163,11 @@ run_rebuild() {
       nix build ".#darwinConfigurations.$host.system"
       PATH="$(sudo_path)" /usr/bin/sudo ./result/sw/bin/darwin-rebuild --flake ".#$host" --no-write-lock-file "$action" "$@"
     fi
+  elif [[ $action == switch && -n ${NIXARCHY_FLAKE:-} && $flake_dir -ef $NIXARCHY_FLAKE ]]; then
+    # The detached menu uses polkit. Keep nh's generation diff in the terminal too.
+    local nh_args=()
+    [[ -t 1 ]] || nh_args+=(--no-rom)
+    nh os switch "${nh_args[@]}" --no-write-lock-file --hostname "$host" "$flake_dir" "$@"
   else
     # Nix refuses to read a git checkout owned by another user, and --sudo evaluates as root.
     PATH="$(sudo_path)" nixos-rebuild --flake "path:$flake_dir#$host" --sudo --no-write-lock-file "$action" "$@"

@@ -7,6 +7,7 @@
 }:
 let
   inherit (config.flake.modules) nixos homeManager generic;
+  selection = ../../../hosts/srv-nana/nixarchy-apps.nix;
   network = config.private;
 in
 {
@@ -33,7 +34,8 @@ in
         nixos.tailscale
         nixos.docker
         nixos.nvidia
-      ];
+      ]
+      ++ lib.optional (builtins.pathExists selection) selection;
 
       my.secrets.userName = "dkumlin";
       home-manager.users.dkumlin = homeManager.srv-nana;
