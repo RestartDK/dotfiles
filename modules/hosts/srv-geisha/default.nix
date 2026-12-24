@@ -99,6 +99,7 @@ in
     {
       checks = lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == system) {
         srv-geisha-services-vm = pkgs.linkFarm "geisha-service-tests" {
+          wasi = self.checks.${system}.srv-geisha-wasi-vm;
           caddy = import ../../../tests/srv-geisha/caddy.nix {
             inherit pkgs;
             edge = nixos.geisha-caddy;

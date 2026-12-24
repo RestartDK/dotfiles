@@ -25,6 +25,7 @@
       }
       // lib.optionalAttrs (system == "x86_64-linux") {
         helium = pkgs.callPackage ../packages/helium/package.nix { };
+        python-wasi = pkgs.callPackage ../packages/python-wasi/package.nix { };
         hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
       };
 
