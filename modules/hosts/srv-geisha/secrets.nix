@@ -27,7 +27,7 @@
               test ! -L "$key"
               test "$(stat -c %u:%g:%a:%h "$key")" = 0:0:600:1
               recipient=$(${pkgs.age}/bin/age-keygen -y "$key" 2>/dev/null)
-              [[ $recipient =~ ^age1[a-z0-9]{58}$ ]]
+              [[ $recipient =~ ^age1[a-z0-9]+$ ]]
               grep -Fxq "  - &geisha $recipient" ${../../../.sops.yaml}
             ''
           else

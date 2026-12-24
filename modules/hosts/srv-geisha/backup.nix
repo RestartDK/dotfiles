@@ -66,15 +66,12 @@ in
             ${builtins.readFile geishaInventoryCheck}
           '';
         };
+        geisha.unitPolicy.geisha-backup.secrets = true;
         systemd.services.geisha-backup = {
-          requires = [
-            "geisha-data.service"
-            "sops-install-secrets.service"
-          ];
+          requires = [ "geisha-data.service" ];
           after = [
             "srv-geisha.mount"
             "geisha-data.service"
-            "sops-install-secrets.service"
           ];
           bindsTo = [
             "srv-geisha.mount"

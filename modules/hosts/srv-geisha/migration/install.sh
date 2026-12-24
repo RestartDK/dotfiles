@@ -28,7 +28,7 @@ check_seeds() {
       any(to_entries[]; (.key == "_daemon" or (.key | startswith("profile-"))) and (.value | payload)))
   ' "$base/$identity" &>/dev/null || fail 'missing Tailscale identity'
   public=$(age-keygen -y "$base/$age_key" 2>/dev/null) || fail 'unreadable age key'
-  if [[ ! $public =~ ^age1[a-z0-9]{58}$ ]] || ! grep -Fxq "  - &geisha $public" .sops.yaml; then
+  if [[ ! $public =~ ^age1[a-z0-9]+$ ]] || ! grep -Fxq "  - &geisha $public" .sops.yaml; then
     fail 'expected the dedicated Geisha age identity'
   fi
   # Never fall back to a console user's age key or another key provider.

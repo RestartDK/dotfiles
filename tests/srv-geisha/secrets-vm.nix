@@ -51,11 +51,21 @@ pkgs.testers.runNixOSTest {
         key = "value";
         restartUnits = [ "geisha-probe.service" ];
       };
-      secrets."probe/other".key = "other";
+      secrets."probe/other" = {
+        key = "other";
+        restartUnits = [ "geisha-other.service" ];
+      };
     };
     systemd.services.sops-install-secrets.preStart = ''
       if [ ! -e /run/probe.yaml ]; then ${encrypt} first; fi
     '';
+    geisha.apps.other = {
+      package = pkgs.writeShellScriptBin "other" ''
+        test -s "$CREDENTIALS_DIRECTORY/other" || exit 1
+        exec sleep infinity
+      '';
+      credentials.other = config.sops.secrets."probe/other".path;
+    };
     geisha.apps.probe = {
       package = probe;
       secretEnvironment.PROBE_INPUT = config.sops.secrets."probe/value".path;
@@ -67,8 +77,12 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("geisha-probe.service")
     machine.wait_for_file("/run/geisha-probe/first")
     machine.succeed("test $(stat -c %u:%a /run/secrets/probe/value) = 0:400")
+    machine.wait_for_unit("geisha-other.service")
+    invocation = "systemctl show -p InvocationID --value geisha-other"
+    before = machine.succeed(invocation)
     machine.succeed("${encrypt} second && systemctl restart sops-install-secrets")
-    machine.wait_for_file("/run/geisha-probe/second")
+    machine.wait_until_succeeds("test -e /run/geisha-probe/second", timeout=20)
+    assert before.strip() and machine.succeed(invocation) == before
     machine.succeed("systemctl stop geisha-probe sops-install-secrets; rm /var/lib/sops-nix/key.txt")
     machine.fail("systemctl start geisha-probe")
     machine.fail("systemctl is-active --quiet geisha-probe")

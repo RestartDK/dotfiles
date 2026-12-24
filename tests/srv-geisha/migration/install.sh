@@ -35,7 +35,7 @@ age-keygen -o "$base/$age_key" 2>/dev/null
 recipient=$(age-keygen -y "$base/$age_key")
 printf 'keys:\n  - &geisha %s\n' "$recipient" >.sops.yaml
 encrypt_backup() {
-  sops encrypt --config /dev/null --age "$1" --input-type json --output-type yaml /dev/stdin >"$encrypted"
+  sops encrypt --age "$1" --input-type json --output-type yaml /dev/stdin >"$encrypted"
 }
 fixture='{"restic-repository":"repo","restic-ca":"cert","restic-password":"pw","restic-rest-password":"http","backup-databases":"{\"postgres\":{},\"redis\":{}}"}'
 encrypt_backup "$recipient" <<<"$fixture"

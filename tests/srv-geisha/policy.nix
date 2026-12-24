@@ -103,7 +103,7 @@ assert cfg.sops.age.keyFile == "/var/lib/sops-nix/key.txt";
 assert cfg.sops.age.sshKeyPaths == [ ] && cfg.sops.gnupg.sshKeyPaths == [ ];
 assert cfg.sops.useSystemdActivation && cfg.sops.validateSopsFiles;
 assert !(cfg.systemd.services ? opnix-secrets);
-assert lib.elem "sops-install-secrets.service" cfg.systemd.services.geisha-backup.requires;
+assert lib.elem "sops-install-secrets.service" cfg.systemd.services.geisha-backup.after;
 assert cfg.services.prometheus.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.node.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.blackbox.listenAddress == "127.0.0.1";

@@ -1,6 +1,11 @@
 {
   flake.modules.nixos.geisha-unit-policy =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (lib) mkOption types;
       policy = types.submodule {
@@ -33,7 +38,15 @@
         {
           after = dependencies ++ secrets;
           bindsTo = dependencies;
-          requires = secrets;
+          # Requires= would restart every consumer whenever any secret rotates.
+          # Order startup, reject stale files on failure, and let restartUnits
+          # select only the consumers of changed values.
+          wants = secrets;
+          serviceConfig.ExecStartPre = lib.mkIf cfg.secrets (
+            lib.mkBefore [
+              "${pkgs.systemd}/bin/systemctl is-active --quiet sops-install-secrets.service"
+            ]
+          );
           # Assertions (not Conditions): a failed restore must also stop dependent writers.
           unitConfig = lib.mkIf restored {
             AssertFileNotEmpty = [ "/var/lib/geisha/restored/${cfg.restored}" ];

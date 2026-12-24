@@ -202,7 +202,7 @@ assert lib.all (
   lib.all (
     unitName:
     lib.elem "sops-install-secrets.service"
-      full.systemd.services.${lib.removeSuffix ".service" unitName}.requires
+      full.systemd.services.${lib.removeSuffix ".service" unitName}.after
   ) secret.restartUnits
 ) (builtins.attrValues full.sops.secrets);
 assert partial.services.redis.servers.flox.appendOnly;
