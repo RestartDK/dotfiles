@@ -21,9 +21,14 @@
             message = "Playora requires a reviewed Nitro release. The upstream flake only exports a development shell.";
           }
         ];
+        sops.secrets."playora/openai-api-key" = lib.mkIf (cfg.package != null) {
+          sopsFile = ./playora.yaml;
+          key = "openai-api-key";
+          restartUnits = [ "geisha-playora.service" ];
+        };
         geisha.apps.playora = lib.mkIf (cfg.package != null) {
           inherit (cfg) package;
-          envFile = true;
+          secretEnvironment.OPENAI_API_KEY = config.sops.secrets."playora/openai-api-key".path;
           environment.PORT = port;
           healthUrl = "http://127.0.0.1:${port}/api/health";
         };

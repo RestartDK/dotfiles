@@ -3429,6 +3429,7 @@
         "rex": "rex",
         "rex-rune": "rex-rune",
         "signscribe": "signscribe",
+        "sops-nix": "sops-nix_2",
         "sparkyfitness": "sparkyfitness",
         "stylix": "stylix",
         "treefmt-nix": "treefmt-nix_13",
@@ -3473,6 +3474,27 @@
         "owner": "Mic92",
         "repo": "sops-nix",
         "rev": "c60841d57ffe90c58b845298e873b63cca15afdd",
+        "type": "github"
+      }
+    },
+    "sops-nix_2": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796704025,
+        "narHash": "sha256-aE8NIdGrZ/b9c6htSyYU7kl9tEXyLayCduCYMewX1Yw=",
+        "owner": "Mic92",
+        "repo": "sops-nix",
+        "rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "sops-nix",
+        "rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7",
         "type": "github"
       }
     },

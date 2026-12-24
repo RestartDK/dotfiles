@@ -163,6 +163,48 @@ assert absent partial (
     "redis-holodeck"
   ]
 );
+assert !(host.config.sops.secrets ? "flox/redis-acl");
+assert
+  builtins.attrNames (removeAttrs partial.sops.secrets (builtins.attrNames host.config.sops.secrets))
+  == [
+    "flox/redis-acl"
+  ];
+assert
+  partial.systemd.services.redis-flox.serviceConfig.LoadCredential == [
+    "users.acl:/run/secrets/flox/redis-acl"
+  ];
+assert !(initial.sops.secrets ? "umami/two-factor-encryption-key");
+assert lib.elem "twoFactorEncryptionKey:/run/secrets/umami/two-factor-encryption-key"
+  full.systemd.services.umami.serviceConfig.LoadCredential;
+assert
+  full.sops.secrets."flox/database-url".restartUnits == [
+    "geisha-flox-backend.service"
+    "geisha-flox-worker.service"
+  ];
+assert
+  sorted full.systemd.services.geisha-flox-worker.serviceConfig.LoadCredential == [
+    "env-DATABASE_URL:/run/secrets/flox/database-url"
+    "env-REDIS_URL:/run/secrets/flox/redis-url"
+  ];
+assert lib.all
+  (
+    name:
+    lib.elem "gpc_creds.json:/run/secrets/${name}/gpc-creds-json"
+      full.systemd.services."geisha-${name}".serviceConfig.LoadCredential
+  )
+  [
+    "offline-leetcode"
+    "signscribe"
+  ];
+assert full.services.sparkyfitness.environmentFile == "/run/secrets/sparkyfitness/environment-file";
+assert lib.all (
+  secret:
+  lib.all (
+    unitName:
+    lib.elem "sops-install-secrets.service"
+      full.systemd.services.${lib.removeSuffix ".service" unitName}.requires
+  ) secret.restartUnits
+) (builtins.attrValues full.sops.secrets);
 assert partial.services.redis.servers.flox.appendOnly;
 assert partial.systemd.services ? geisha-holodeck-postgres;
 assert groupNames partial "postgres" == [ "holodeck" ];

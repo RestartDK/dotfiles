@@ -26,6 +26,11 @@ in
       checks = lib.optionalAttrs (system == "x86_64-linux") {
         srv-geisha-wasi = wasi.apps;
         srv-geisha-wasi-vm = wasi.vm;
+        srv-geisha-secrets-vm = import ../../../../tests/srv-geisha/secrets-vm.nix {
+          inherit pkgs;
+          runtime = config.flake.modules.nixos.geisha-runtime;
+          sops = inputs.sops-nix.nixosModules.sops;
+        };
         srv-geisha-stores-vm = import ../../../../tests/srv-geisha/stores-vm.nix {
           inherit pkgs host;
           stores = config.flake.modules.nixos.geisha-stores;

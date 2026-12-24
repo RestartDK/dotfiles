@@ -29,6 +29,11 @@
           };
         }
         (lib.mkIf cfg.enable {
+          sops.secrets."sparkyfitness/environment-file" = {
+            sopsFile = ./sparkyfitness.yaml;
+            key = "environment-file";
+            restartUnits = [ "sparkyfitness.service" ];
+          };
           services.sparkyfitness = {
             enable = true;
             nginx.enable = false;
@@ -45,7 +50,7 @@
                 });
             frontendUrl = "https://${host}";
             port = 13115;
-            environmentFile = "${config.geisha.secretRoot}/sparkyfitness-server.env";
+            environmentFile = config.sops.secrets."sparkyfitness/environment-file".path;
             database = {
               createLocally = false;
               host = "/run/geisha-sparkyfitness-postgres";

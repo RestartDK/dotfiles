@@ -5,6 +5,20 @@ let
 in
 {
   flake.modules.nixos.srv-geisha =
+    { config, lib, ... }:
+    let
+      inherit (config.geisha) apps;
+    in
+    {
+      imports = [ nixos.geisha-runtime ];
+      geisha.backup.files = builtins.attrNames (lib.filterAttrs (_: cfg: cfg.persistent) apps);
+      server.monitoring = {
+        units = lib.mapAttrsToList (name: _: "geisha-${name}.service") apps;
+        http = lib.mapAttrs (_: cfg: cfg.healthUrl) (lib.filterAttrs (_: cfg: cfg.healthUrl != null) apps);
+      };
+    };
+
+  flake.modules.nixos.geisha-runtime =
     {
       config,
       lib,
@@ -16,7 +30,6 @@ in
       inherit (config.geisha)
         apps
         dataRoot
-        secretRoot
         wasiClients
         ;
       app = types.submodule (
@@ -32,11 +45,15 @@ in
               type = types.attrsOf types.str;
               default = { };
             };
-            envFile = lib.mkEnableOption "loading the application's OpNix environment file";
-            credentials = mkOption {
-              type = types.attrsOf types.nonEmptyStr;
+            secretEnvironment = mkOption {
+              type = types.attrsOf (types.strMatching "/run/secrets/.+");
               default = { };
-              description = "OpNix file names keyed by the credential name within the service.";
+              description = "SOPS paths keyed by the environment variables required by the process.";
+            };
+            credentials = mkOption {
+              type = types.attrsOf (types.strMatching "/run/secrets/.+");
+              default = { };
+              description = "SOPS paths keyed by the filename in the service credential directory.";
             };
             dependsOn = mkOption {
               type = types.listOf types.str;
@@ -58,7 +75,29 @@ in
         let
           id = "geisha-${name}";
           command = "${cfg.package}/bin/${cfg.executable}";
-          # Set the interpreter after reading EnvironmentFile so it cannot be overridden there.
+          # Read literal values, including newlines, without shell evaluation or secret argv.
+          wrapper = pkgs.writeShellScript "${id}-environment" ''
+            set -eu
+            ${lib.concatMapStringsSep "\n" (
+              key:
+              assert builtins.match "[A-Z_][A-Z0-9_]*" key != null;
+              assert
+                !(cfg.environment ? ${key})
+                && !(builtins.elem key [
+                  "HOME"
+                  "NODE_ENV"
+                  "WASI_PYTHON"
+                  "CREDENTIALS_DIRECTORY"
+                ]);
+              ''
+                file="$CREDENTIALS_DIRECTORY/env-${key}"
+                test -s "$file" && test -r "$file" || exit 1
+                if IFS= read -r -d "" ${key} < "$file"; then exit 1; fi
+                export ${key}
+              ''
+            ) (builtins.attrNames cfg.secretEnvironment)}
+            exec "$@"
+          '';
           restricted =
             assert lib.assertMsg (cfg.package.requiresWasiPython or false
             ) "Generated Python requires a WASI-only application package";
@@ -75,14 +114,15 @@ in
           };
           unitConfig.AssertPathIsDirectory = lib.mkIf cfg.persistent "${dataRoot}/${name}";
           serviceConfig = {
-            ExecStart = if cfg.wasi then restricted else command;
+            ExecStart =
+              lib.optionalString (cfg.secretEnvironment != { }) "${wrapper} "
+              + (if cfg.wasi then restricted else command);
             User = id;
             DynamicUser = if cfg.persistent then false else lib.mkDefault true;
             BindPaths = lib.mkIf cfg.persistent [ "${dataRoot}/${name}:/run/${id}" ];
-            EnvironmentFile = lib.mkIf cfg.envFile "${secretRoot}/${name}.env";
-            LoadCredential = lib.mkIf (cfg.credentials != { }) (
-              lib.mapAttrsToList (key: file: "${key}:${secretRoot}/${file}") cfg.credentials
-            );
+            LoadCredential =
+              lib.mapAttrsToList (key: file: "${key}:${file}") cfg.credentials
+              ++ lib.mapAttrsToList (key: file: "env-${key}:${file}") cfg.secretEnvironment;
             WorkingDirectory = "/run/${id}";
             RuntimeDirectory = id;
             RuntimeDirectoryMode = "0700";
@@ -121,7 +161,10 @@ in
         };
     in
     {
-      imports = [ nixos.geisha-wasi ];
+      imports = [
+        nixos.geisha-unit-policy
+        nixos.geisha-wasi
+      ];
       options.geisha.apps = mkOption {
         type = types.attrsOf app;
         default = { };
@@ -137,7 +180,7 @@ in
         ) (lib.filterAttrs (_: cfg: cfg.wasi) apps);
         geisha.unitPolicy = byUnit (name: cfg: {
           dependsOn = cfg.dependsOn ++ lib.optional cfg.wasi "geisha-${name}-wasi.socket";
-          secrets = cfg.envFile || cfg.credentials != { };
+          secrets = cfg.secretEnvironment != { } || cfg.credentials != { };
           restored = lib.mkIf cfg.persistent name;
         }) apps;
         # A stable UID owns restored files. Only its working directory is writable.
@@ -146,11 +189,6 @@ in
           isSystemUser = true;
           group = "geisha-${name}";
         }) persistent;
-        geisha.backup.files = builtins.attrNames persistent;
-        server.monitoring = {
-          units = lib.mapAttrsToList (name: _: "geisha-${name}.service") apps;
-          http = lib.mapAttrs (_: cfg: cfg.healthUrl) (lib.filterAttrs (_: cfg: cfg.healthUrl != null) apps);
-        };
       };
     };
 }

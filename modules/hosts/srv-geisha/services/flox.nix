@@ -14,6 +14,14 @@
       apiPort = "13104";
       mlPort = "13105";
       ml = "http://127.0.0.1:${mlPort}";
+      backendKeys = {
+        OPENAI_API_KEY = "openai-api-key";
+        ESCALATION_PHONE_NUMBER = "escalation-phone-number";
+        ELEVENLABS_API_KEY = "elevenlabs-api-key";
+        ELEVENLABS_AGENT_ID = "elevenlabs-agent-id";
+        ELEVENLABS_PHONE_NUMBER_ID = "elevenlabs-phone-number-id";
+        ELEVENLABS_WEBHOOK_SECRET = "elevenlabs-webhook-secret";
+      };
       dependencies = [
         "geisha-flox-postgres.service"
         "redis-flox.service"
@@ -36,9 +44,19 @@
             package = pkgs.postgresql_15;
             port = 13203;
           };
-          geisha.redis.flox = lib.mkIf (cfg.enable || cfg.redis.enable) {
-            port = 13206;
-            inherit (cfg.redis) appendOnly;
+          sops.secrets."flox/database-url" = lib.mkIf (cfg.enable || cfg.worker.enable) {
+            sopsFile = ./flox.yaml;
+            key = "database-url";
+            restartUnits =
+              lib.optional cfg.enable "geisha-flox-backend.service"
+              ++ lib.optional cfg.worker.enable "geisha-flox-worker.service";
+          };
+          sops.secrets."flox/redis-url" = lib.mkIf (cfg.worker.enable || cfg.classifier.enable) {
+            sopsFile = ./flox.yaml;
+            key = "redis-url";
+            restartUnits =
+              lib.optional cfg.worker.enable "geisha-flox-worker.service"
+              ++ lib.optional cfg.classifier.enable "geisha-flox-classifier.service";
           };
           assertions = [
             {
@@ -47,11 +65,33 @@
             }
           ];
         }
+        (lib.mkIf (cfg.enable || cfg.redis.enable) {
+          sops.secrets."flox/redis-acl" = {
+            sopsFile = ./flox.yaml;
+            key = "redis-acl";
+            restartUnits = [ "redis-flox.service" ];
+          };
+          geisha.redis.flox = {
+            port = 13206;
+            inherit (cfg.redis) appendOnly;
+            aclFile = config.sops.secrets."flox/redis-acl".path;
+          };
+        })
         (lib.mkIf cfg.enable {
+          sops.secrets = lib.mapAttrs' (
+            _: key:
+            lib.nameValuePair "flox/${key}" {
+              inherit key;
+              sopsFile = ./flox.yaml;
+              restartUnits = [ "geisha-flox-backend.service" ];
+            }
+          ) backendKeys;
           geisha.apps.flox-backend = {
             package = packages.backend;
             executable = "backend";
-            envFile = true;
+            secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."flox/${key}".path) backendKeys // {
+              DATABASE_URL = config.sops.secrets."flox/database-url".path;
+            };
             dependsOn = dependencies;
             environment = {
               PORT = apiPort;
@@ -87,9 +127,15 @@
           geisha.apps.flox-worker = {
             package = packages.worker;
             executable = "worker";
-            envFile = true;
+            secretEnvironment = {
+              DATABASE_URL = config.sops.secrets."flox/database-url".path;
+              REDIS_URL = config.sops.secrets."flox/redis-url".path;
+            };
             dependsOn = dependencies;
-            environment.ML_URL = ml;
+            environment = {
+              ML_URL = ml;
+              STATE_DB_FALLBACK_TO_MEMORY = "0";
+            };
           };
         })
         # Neither old replica was running. Do not start a scheduler or inject telemetry as part of the backend cutover.
@@ -97,7 +143,7 @@
           geisha.apps.flox-classifier = {
             package = packages.classifier;
             executable = "classifier";
-            envFile = true;
+            secretEnvironment.REDIS_URL = config.sops.secrets."flox/redis-url".path;
             persistent = true;
             dependsOn = [ "redis-flox.service" ];
           };

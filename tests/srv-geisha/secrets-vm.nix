@@ -1,0 +1,76 @@
+{
+  pkgs,
+  runtime,
+  sops,
+}:
+let
+  # Only the VM sees the disposable identity and plaintext. The two forms of
+  # delivery must agree byte-for-byte, including punctuation and final LF.
+  encrypt = pkgs.writeShellScript "encrypt-probe" ''
+    set -euo pipefail
+    umask 077
+    key=/var/lib/sops-nix/key.txt
+    mkdir -p /var/lib/sops-nix
+    if [[ ! -e $key ]]; then ${pkgs.age}/bin/age-keygen -o "$key" 2>/dev/null; fi
+    public=$(${pkgs.age}/bin/age-keygen -y "$key")
+    ${pkgs.jq}/bin/jq -n --arg phase "$1" '{value: ($phase + "\n$HOME $(exit 2) # \"\\\n"), other: "private"}' |
+      ${pkgs.sops}/bin/sops encrypt --age "$public" --input-type json --output-type yaml /dev/stdin >/run/probe.yaml
+  '';
+  probe = pkgs.writeShellScriptBin "probe" ''
+    set -eu
+    test ! -r /run/secrets/probe/value
+    test ! -r /run/secrets/probe/other
+    test ! -e "$CREDENTIALS_DIRECTORY/other"
+    printf '%s' "$PROBE_INPUT" | ${pkgs.diffutils}/bin/cmp - "$CREDENTIALS_DIRECTORY/input.txt"
+    case $PROBE_INPUT in
+      first*) touch first;;
+      second*) touch second;;
+      *) exit 1;;
+    esac
+    exec sleep infinity
+  '';
+in
+pkgs.testers.runNixOSTest {
+  name = "srv-geisha-secrets";
+  nodes.machine = { config, ... }: {
+    imports = [
+      runtime
+      sops
+    ];
+    virtualisation.vlans = [ ];
+    networking.useDHCP = false;
+    sops = {
+      age.keyFile = "/var/lib/sops-nix/key.txt";
+      age.sshKeyPaths = [ ];
+      gnupg.sshKeyPaths = [ ];
+      useSystemdActivation = true;
+      # This guest creates its own mutable ciphertext after boot.
+      validateSopsFiles = false;
+      defaultSopsFile = "/run/probe.yaml";
+      secrets."probe/value" = {
+        key = "value";
+        restartUnits = [ "geisha-probe.service" ];
+      };
+      secrets."probe/other".key = "other";
+    };
+    systemd.services.sops-install-secrets.preStart = ''
+      if [ ! -e /run/probe.yaml ]; then ${encrypt} first; fi
+    '';
+    geisha.apps.probe = {
+      package = probe;
+      secretEnvironment.PROBE_INPUT = config.sops.secrets."probe/value".path;
+      credentials."input.txt" = config.sops.secrets."probe/value".path;
+    };
+  };
+  testScript = ''
+    machine.start()
+    machine.wait_for_unit("geisha-probe.service")
+    machine.wait_for_file("/run/geisha-probe/first")
+    machine.succeed("test $(stat -c %u:%a /run/secrets/probe/value) = 0:400")
+    machine.succeed("${encrypt} second && systemctl restart sops-install-secrets")
+    machine.wait_for_file("/run/geisha-probe/second")
+    machine.succeed("systemctl stop geisha-probe sops-install-secrets; rm /var/lib/sops-nix/key.txt")
+    machine.fail("systemctl start geisha-probe")
+    machine.fail("systemctl is-active --quiet geisha-probe")
+  '';
+}

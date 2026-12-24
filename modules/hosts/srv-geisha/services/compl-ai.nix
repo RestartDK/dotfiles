@@ -5,6 +5,10 @@
     let
       cfg = config.geisha.complai;
       port = "13110";
+      secretKeys = {
+        ANTHROPIC_API_KEY = "anthropic-api-key";
+        DAYTONA_API_KEY = "daytona-api-key";
+      };
     in
     {
       options.geisha.complai = {
@@ -22,12 +26,20 @@
             message = "Compl.ai requires operator authentication.";
           }
         ];
+        sops.secrets = lib.mapAttrs' (
+          _: key:
+          lib.nameValuePair "complai/${key}" {
+            inherit key;
+            sopsFile = ./compl-ai.yaml;
+            restartUnits = [ "geisha-complai.service" ];
+          }
+        ) secretKeys;
         geisha.apps.complai = {
           package = inputs.complai.packages.x86_64-linux.default;
           executable = "compl.ai";
           persistent = true;
           wasi = true;
-          envFile = true;
+          secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."complai/${key}".path) secretKeys;
           environment.PORT = port;
           healthUrl = "http://127.0.0.1:${port}/api/health";
         };

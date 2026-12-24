@@ -44,15 +44,33 @@ Keep both applications off until a trusted operator-only forward-auth service is
 
 ## Secret delivery
 
-Use the host's private OpNix references to provision `/run/geisha-onepassword` at boot before the consuming units. Use separate root-owned mode 0400 `<selection>.env` files for services below unless a named credential is specified. Use plain, single-line assignments compatible with the consumer. Do not source shell fragments. Never build with these files or put values into Nix, arguments, logs or this repository. Exclude old listener, seed, fallback, container path and DNS settings. Keep encrypted, independently recoverable versions of each secret set and its matching backup. Preserve signing and encryption secrets across restores. Restart the affected unit after reprovisioning.
+Keep services off until you have the approved Geisha and recovery recipients in the repository's `.sops.yaml` and the matching production credentials. From the repository root, use `sops edit modules/hosts/srv-geisha/services/capstone.yaml` for Capstone, or substitute the file below. Each file sits beside its `.nix` module. Enter **top-level string keys** in the SOPS editor. Use the raw value, not a shell assignment or an app-prefixed key. Track only the encrypted file in Git before enabling the consumer. Never put plaintext in Nix, arguments, logs or the repository.
 
-- `capstone`: database URL, support provider and export authorization.
-- `holodeck-backend`: database and Redis URLs, stable app secret, OpenAI, Google OAuth and ElevenLabs credentials. The web proxy uses the local target.
-- `flox-backend`, `flox-worker`, `flox-classifier`: per-process database/broker URLs as required; retain provider, telephony and webhook credentials only for their consumers. Ensure the worker uses the same database as the backend. Do not reuse the Docker model path.
-- `dandori-server`: database URL, Better Auth secret, Google OAuth and generative AI credentials.
-- `signscribe`: Google API credential. Recover the two independent Dokploy file mounts formerly at `/app/server/gpc_creds.json` as `signscribe.json` and `offline-leetcode.json` respectively. Compare each to its own encrypted source by digest privately, validate JSON and confirm only the matching unit receives `gpc_creds.json` via `LoadCredential`. Remove obsolete absolute path overrides. Never serve them from a static root.
-- `complai`: Anthropic and Daytona credentials. `playora`: voice/model provider configuration. `oncall-server`: ElevenLabs, Google generative AI, Linear OAuth and session signing credentials. Bugpoint uses request-scoped credentials, not a host API secret.
-- PostgreSQL uses restored roles and SCRAM, not bootstrap env files. Use the private backup inventory and matching `backup-databases` credentials for dumps. Give Umami `umami-database-url` for its loopback cluster and the original `umami-app-secret`. If the source uses a dedicated two-factor secret, restore `umami-two-factor` and set `geisha.umami.twoFactor`. `sparkyfitness-server.env` needs original database and restricted app roles, encryption and auth secrets, administrator, signup, proxy trust, timezone and log policy. Omit DB host and port: the backend uses its own cluster's socket. Verify encrypted integrations still decrypt.
+For native apps, each key maps to the uppercase environment name with hyphens replaced by underscores: `database-url` supplies `DATABASE_URL`, for example. Systemd loads credentials only into the units listed below. The runtime exports the selected variables when it starts the app. File credentials stay files. On rotation, sops-nix requests a restart of the selected consumers. Drain calls and jobs first, preserve signing and encryption keys across restores, then repeat the acceptance checks above.
+
+| File under `modules/hosts/srv-geisha/services/` | Consumer | YAML keys |
+| --- | --- | --- |
+| `capstone.yaml` | `capstone` | `database-url`, `export-secret`, `google-generative-ai-api-key` |
+| `compl-ai.yaml` | `complai` | `anthropic-api-key`, `daytona-api-key` |
+| `dandori.yaml` | `dandori-server` | `database-url`, `better-auth-secret`, `google-client-id`, `google-client-secret`, `google-generative-ai-api-key` |
+| `flox.yaml` | `redis-flox` (also store-only) | `redis-acl` as the complete `users.acl` file |
+| `flox.yaml` | `flox-backend` | `database-url`, `openai-api-key`, `escalation-phone-number`, `elevenlabs-api-key`, `elevenlabs-agent-id`, `elevenlabs-phone-number-id`, `elevenlabs-webhook-secret` |
+| `flox.yaml` | `flox-worker` | `database-url` shared with the backend, `redis-url` |
+| `flox.yaml` | `flox-classifier` | `redis-url` shared with the worker |
+| `holodeck.yaml` | `redis-holodeck` (also store-only) | `redis-acl` as the complete `users.acl` file |
+| `holodeck.yaml` | `holodeck-backend` | `database-url`, `redis-url`, `app-secret-key`, `google-client-id`, `google-client-secret`, `openai-api-key`, `elevenlabs-api-key` |
+| `offline-leetcode.yaml` | `offline-leetcode` | `gpc-creds-json` as `gpc_creds.json` |
+| `oncall.yaml` | `oncall-server` | `elevenlabs-api-key`, `elevenlabs-agent-id`, `google-generative-ai-api-key`, `linear-oauth-client-id`, `linear-oauth-client-secret`, `session-secret` |
+| `playora.yaml` | `playora` | `openai-api-key` |
+| `signscribe.yaml` | `signscribe` | `google-api-key`, `gpc-creds-json` as `gpc_creds.json` |
+| `sparkyfitness.yaml` | `sparkyfitness` | `environment-file` as a systemd `EnvironmentFile` |
+| `umami.yaml` | `umami` | `app-secret` → `APP_SECRET_FILE`, `database-url` → `DATABASE_URL_FILE`, `two-factor-encryption-key` → `TWO_FACTOR_ENCRYPTION_KEY_FILE` only with `geisha.umami.twoFactor` |
+
+- Point database and Redis URLs at the matching loopback ports below, not Docker names. PostgreSQL alone needs no app secrets: restore roles and SCRAM first. Redis alone needs only its ACL. Bugpoint uses request-scoped credentials. Keep listener, model, origin, seed and fallback settings in Nix.
+- Recover each application's original `/app/server/gpc_creds.json` mount independently. Store each complete JSON document as a string, not nested YAML. Validate the JSON and compare each digest privately with its own backup. Confirm only the matching unit receives the file through `LoadCredential`. Never place credentials under a web root.
+- Restore Umami's original app secret. If it used a separate two-factor encryption key, restore it and enable `geisha.umami.twoFactor` together.
+- SparkyFitness alone requires a complete environment file. Use one literal block scalar with systemd-compatible assignments for `SPARKY_FITNESS_DB_NAME`, `SPARKY_FITNESS_DB_USER`, `SPARKY_FITNESS_DB_PASSWORD`, `SPARKY_FITNESS_APP_DB_USER`, `SPARKY_FITNESS_APP_DB_PASSWORD`, `SPARKY_FITNESS_API_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET` and `SPARKY_FITNESS_ADMIN_EMAIL`. Preserve the original roles and verify encrypted integrations still decrypt. Do not copy the container environment or override DB host, port, listener or directories. Review signup, proxy trust, timezone and log policy in `services.sparkyfitness.extraEnvironment` and `services.sparkyfitness.logLevel`.
+- Keep backup credentials separate in `modules/hosts/srv-geisha/backup.yaml`: `restic-repository`, `restic-password`, `restic-rest-password`, `restic-ca` and `backup-databases`. Match the latter to the private inventory and restored database roles. Keep an independently recoverable encrypted copy of each credential set with its matching backup.
 
 ## Recovery sets
 
@@ -83,7 +101,7 @@ Under `files`, use `rustdesk` for the whole identity directory, `sparkyfitness` 
 
 `holodeck-redis` (13205) and `flox-redis` (13206) each have a native data directory of the same name owned by `redis-holodeck` and `redis-flox` respectively. Preserve all logical DBs, TTLs and ACLs. Stop producers and drain or account for queued, scheduled and unacknowledged tasks first. Record `INFO keyspace`, queue depths and TTL samples privately. Complete `BGSAVE`, verify `LASTSAVE` advanced and persistence status succeeded. Archive the final `dump.rdb` plus the stopped volume including any multipart AOF directory and manifest. Verify with `redis-check-rdb` and `redis-check-aof` without repair. Never mix generations or replay a stale AOF over a newer snapshot.
 
-Rehearse each upgrade separately on a copy. Keep the original Redis 7 volume for rollback; do not load a rewritten Redis 8 snapshot into 7. Supply `<store>.acl` via OpNix with authenticated access and no anonymous default user. Preserve backup replication permissions. For a multipart AOF restore set `geisha.<app>.redis.appendOnly` and verify the complete manifest before starting. For RDB-only restore keep the archived AOF outside the live directory. Require unauthenticated rejection, authenticated `PING`, per-DB counts adjusted for expirations, TTL samples and clean restart. Check Holodeck cache/session continuity separately from Flox broker/result state and scheduler. Do not purge queues to make checks pass.
+Rehearse each upgrade separately on a copy. Keep the original Redis 7 volume for rollback; do not load a rewritten Redis 8 snapshot into 7. Supply `redis-acl` in the matching application's SOPS file with authenticated access and no anonymous default user. Preserve backup replication permissions. For a multipart AOF restore set `geisha.<app>.redis.appendOnly` and verify the complete manifest before starting. For RDB-only restore keep the archived AOF outside the live directory. Require unauthenticated rejection, authenticated `PING`, per-DB counts adjusted for expirations, TTL samples and clean restart. Check Holodeck cache/session continuity separately from Flox broker/result state and scheduler. Do not purge queues to make checks pass.
 
 ### Files and upstream stacks
 

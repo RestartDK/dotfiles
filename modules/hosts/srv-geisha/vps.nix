@@ -18,7 +18,6 @@ in
       "sshd.service"
       "tailscaled.service"
       "geisha-data.service"
-      "opnix-secrets.service"
     ];
   };
 

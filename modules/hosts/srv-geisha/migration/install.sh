@@ -3,10 +3,9 @@ set -euo pipefail
 
 host_key=etc/ssh/ssh_host_ed25519_key
 identity=var/lib/tailscale/tailscaled.state
-token=var/lib/opnix/token
-refs=var/lib/geisha/opnix.json
+age_key=var/lib/sops-nix/key.txt
 backup=var/lib/geisha/backup.json
-seeds=("$host_key" "$identity" "$token" "$refs" "$backup" var/lib/geisha/storage.json)
+seeds=("$host_key" "$identity" "$age_key" "$backup" var/lib/geisha/storage.json)
 
 check_proof() {
   jq -Rse --argjson spec "$1" --argjson now "$2" '
@@ -28,9 +27,17 @@ check_seeds() {
     length == 1 and (.[0] | (._machinekey | payload) and
       any(to_entries[]; (.key == "_daemon" or (.key | startswith("profile-"))) and (.value | payload)))
   ' "$base/$identity" &>/dev/null || fail 'missing Tailscale identity'
-  jq -Rse 'test("\\A[^\\s\\x00]+\\n?\\z")' "$base/$token" &>/dev/null || fail 'invalid opnix token file'
-  jq -es 'length == 1 and (.[0] | . and . != 0 and . != "" and . != {} and . != [])' \
-    "$base/$refs" &>/dev/null || fail 'empty opnix references'
+  public=$(age-keygen -y "$base/$age_key" 2>/dev/null) || fail 'unreadable age key'
+  if [[ ! $public =~ ^age1[a-z0-9]{58}$ ]] || ! grep -Fxq "  - &geisha $public" .sops.yaml; then
+    fail 'expected the dedicated Geisha age identity'
+  fi
+  # Never fall back to a console user's age key or another key provider.
+  env -i HOME=/nonexistent SOPS_AGE_KEY_FILE="$base/$age_key" "$(command -v sops)" \
+    decrypt --output-type json modules/hosts/srv-geisha/backup.yaml 2>/dev/null |
+    jq -e 'all(.["restic-repository","restic-ca","restic-password","restic-rest-password","backup-databases"];
+      type == "string" and test("\\S")) and
+      (.["backup-databases"] | fromjson | (.postgres | type == "object") and (.redis | type == "object"))' \
+      &>/dev/null || fail 'cannot decrypt or validate Geisha backup credentials'
   jq -es --argjson spec "$spec" 'length == 1 and .[0].data_uuid == $spec.data_uuid' \
     "$base/$backup" &>/dev/null || fail 'backup configured for another device'
 }
@@ -56,7 +63,7 @@ seed() (
   set -C
   local dest=$1 base=$2 name fd
   mkdir -m 755 "$dest"/{etc,etc/ssh,var,var/lib}
-  mkdir -m 700 "$dest"/var/lib/{geisha,tailscale,opnix}
+  mkdir -m 700 "$dest"/var/lib/{geisha,tailscale,sops-nix}
   for name in "${seeds[@]}"; do
     [[ ! -e $dest/$name && ! -L $dest/$name ]] || fail 'unexpected seed destination'
     exec {fd}>"$dest/$name"
@@ -126,7 +133,7 @@ cached_system() {
       builtins.concatStringsSep "\n" [
         cfg.system.build.toplevel.outPath
         (pkgs.lib.makeBinPath [ pkgs.bashNonInteractive pkgs.coreutils pkgs.findutils
-          pkgs.jq pkgs.openssh pkgs.systemd pkgs.util-linux cfg.system.build.nixos-install ])
+          pkgs.age pkgs.sops pkgs.gnugrep pkgs.jq pkgs.openssh pkgs.systemd pkgs.util-linux cfg.system.build.nixos-install ])
         cfg.environment.etc."geisha/ssh-host.pub".text
       ]')
   { read -r system && read -r tools && read -r pin; } <<<"$metadata" || exit 1

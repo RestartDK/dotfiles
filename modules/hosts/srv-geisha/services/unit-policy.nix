@@ -10,7 +10,7 @@
             default = null;
             description = "Restore marker required before starting this service.";
           };
-          secrets = lib.mkEnableOption "waiting for the OpNix credentials";
+          secrets = lib.mkEnableOption "waiting for SOPS credentials";
           dependsOn = mkOption {
             type = types.listOf types.str;
             default = [ ];
@@ -28,7 +28,7 @@
               "srv-geisha.mount"
               "geisha-data.service"
             ];
-          secrets = lib.optional cfg.secrets "opnix-secrets.service";
+          secrets = lib.optional cfg.secrets "sops-install-secrets.service";
         in
         {
           after = dependencies ++ secrets;
@@ -53,11 +53,6 @@
           type = types.str;
           readOnly = true;
           default = "/srv/geisha/apps";
-        };
-        secretRoot = mkOption {
-          type = types.str;
-          readOnly = true;
-          default = "/run/geisha-onepassword";
         };
       };
       config.systemd.services = lib.mapAttrs service config.geisha.unitPolicy;
