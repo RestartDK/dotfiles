@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, self, ... }:
 let
   inherit (config.flake.modules) generic;
 in
@@ -13,11 +13,7 @@ in
 
     let
       cfg = config.my.autoUpgrade;
-      script = import ./_script.nix {
-        inherit cfg pkgs;
-        rebuild = lib.getExe config.system.build.nixos-rebuild;
-      };
-      pad = n: lib.fixedWidthString 2 "0" (toString n);
+      startUpgrade = "${config.systemd.package}/bin/systemctl --no-block start nixos-upgrade.service";
     in
     {
       imports = [ generic.auto-upgrade-options ];
@@ -27,34 +23,51 @@ in
           autoUpgradeGithubToken.group = "root";
         };
 
-        systemd.services.auto-upgrade = {
-          description = "Rebuild this machine from ${cfg.flake}";
-          wants = [ "network-online.target" ];
-          after = [
-            "network-online.target"
-          ]
-          ++ lib.optional (cfg.accessTokenReference != null) "opnix-secrets.service";
-          restartIfChanged = false;
-          unitConfig.X-StopOnRemoval = false;
-          path = [
-            config.nix.package
-            pkgs.git
+        system.configurationRevision = self.rev or null;
+        system.autoUpgrade = {
+          enable = true;
+          flake = "${cfg.flake}#${cfg.host}";
+          upgrade = false;
+          persistent = false;
+        };
+
+        systemd.services.nixos-upgrade = {
+          startAt = lib.mkForce [ ];
+          after = lib.optional (cfg.accessTokenReference != null) "opnix-secrets.service";
+          serviceConfig.Nice = 10;
+          script = lib.mkMerge [
+            (lib.mkBefore ''
+              ${import ./_script.nix { inherit cfg pkgs; }}
+              previous=$(readlink /run/current-system)
+            '')
+            (lib.mkAfter ''
+              if [[ $(readlink /run/current-system) != "$previous" ]]; then
+                systemd-run --user --machine=${config.my.host.userName}@.host --collect \
+                  ${pkgs.libnotify}/bin/notify-send "NixOS updated" "Activated the stable desktop configuration" \
+                  || echo "Could not notify the desktop" >&2
+              fi
+            '')
           ];
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = script;
+        };
+
+        systemd.timers.nixos-upgrade = {
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "1min";
+            OnUnitInactiveSec = "2h";
           };
         };
 
-        systemd.timers.auto-upgrade = {
-          wantedBy = [ "timers.target" ];
-          timerConfig = {
-            OnCalendar = "*-*-* ${pad cfg.hour}:${pad cfg.minute}:00";
-            # A laptop asleep at that time runs the missed upgrade on wake.
-            Persistent = true;
-            RandomizedDelaySec = "15min";
-          };
-        };
+        powerManagement.resumeCommands = startUpgrade;
+        networking.networkmanager.dispatcherScripts = [
+          {
+            source = pkgs.writeShellScript "upgrade-on-reconnect" ''
+              if [[ "$2" == up || ( "$2" == connectivity-change && "$CONNECTIVITY_STATE" == FULL ) ]]; then
+                ${startUpgrade}
+              fi
+            '';
+          }
+        ];
       };
     };
 

@@ -45,6 +45,7 @@ jobs:
         run: |
           nix build --no-link --print-build-logs \
             .#checks.x86_64-linux.quality \
+            .#checks.x86_64-linux.dendritic \
             .#checks.x86_64-linux.pi-vim \
             .#checks.x86_64-linux.skills \
             .#checks.x86_64-linux.personal-secrets \
@@ -55,12 +56,12 @@ jobs:
             .#checks.x86_64-linux.traitor-menu \
             .#checks.x86_64-linux.fleet \
             .#checks.x86_64-linux.fleet-inventory \
+            .#checks.x86_64-linux.deployment-plan \
+            .#checks.x86_64-linux.srv-geisha-wasi \
             .#checks.x86_64-linux.home-sources-outside-flake-tree
 
-      - name: Evaluate Linux hosts
-        run: |
-          nix eval --json .#nixosConfigurations \
-            --apply 'builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath)' > /dev/null
+      - name: Evaluate fleet Linux hosts
+        run: nix eval --json .#fleetSystems > /dev/null
 
       - name: Evaluate Darwin hosts
         run: |
@@ -112,10 +113,6 @@ jobs:
             echo "Hatchi cache is not in use. The tailnet join reported '$TAILNET_OUTCOME'." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          # Reach hatchi at its own tailnet address and bind the cache host
-          # name there: the certificate is issued for the house name, so SNI
-          # must stay intact. MagicDNS resolves the peer name; the status
-          # lookup covers resolvers that ignore tailnet DNS.
           suffix=$(sudo tailscale status --json | jq -r '."MagicDNSSuffix"')
           address=$(getent hosts "srv-hatchi.$suffix" 2>/dev/null | awk '{print $1}' | head -n1)
           if [ -z "$address" ]; then

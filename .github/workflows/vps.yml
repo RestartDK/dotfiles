@@ -1,0 +1,30 @@
+name: VPS verification
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        host: [srv-geisha]
+    env:
+      TARGET: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@v3.21.9
+        with:
+          extra-conf: |
+            access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
+      - run: ./bin/traitor verify "$TARGET"

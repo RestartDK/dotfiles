@@ -284,4 +284,12 @@ assert_status 0 "live flake inventory"
 assert_eq '["controller","remote-from-flake"]' "$(jq -c '[.hosts[].host]' <<<"$last_output")" "live flake members"
 assert_eq "eval --json --no-write-lock-file $flake_path#fleetInventory" "$(cat "$FLEET_TEST_NIX_LOG")" "live flake evaluation"
 
+export FLEET_TEST_NIX_INVENTORY='{"schemaVersion":1,"hosts":[{"name":"beta"}],"isolatedHosts":["vps","srv-vps"]}'
+for isolated in vps srv-vps; do
+  : >"$ssh_log"
+  FLEET_TEST_HOSTNAME=$isolated invoke run --execute all -- true
+  assert_status 2 "no fleet command from $isolated"
+  assert_eq "" "$(cat "$ssh_log")" "no connections from $isolated"
+done
+
 printf 'fleet tests passed\n'

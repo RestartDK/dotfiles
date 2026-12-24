@@ -10,10 +10,16 @@ Commands:
   test                   Rebuild current host with action=test
   rollback               Roll back current host generation
   check                  Run flake checks
-  deploy <node> [--remote-build] [--skip-checks] [--dry-run]  Deploy exactly srv-nana or srv-hatchi
+  deploy <node> [--dry-run]  Deploy one host (hatchi, nana, geisha or its srv- name)
+                         Homelab also accepts --remote-build and --skip-checks
+                         VPS requires interactive confirmation; its dry-run stays local
   install srv-hatchi root@HOST --confirm-destroy  Install Hatchi with nixos-anywhere
+  install srv-geisha --preflight  Check the original disks and proof from rescue
+  install srv-geisha --preflight-detached  Confirm system-only disk isolation before preparation
+  install srv-geisha --confirm-install  Install locally on an empty, prepared system root
+  verify <vps-node> [policy|storage-vm|services-vm|closures]  Run all or one VPS check locally
   sync [--expect REV]    Rebase the checkout onto its upstream
-  verify srv-hatchi <services-vm|closures|policy>  Verify without live access
+  verify hatchi <services-vm|closures|policy>  Verify without live access
   update [inputs...]     Update all pins or selected flake inputs
   upgrade                Update everything, then rebuild
   show                   Show flake outputs
@@ -129,7 +135,6 @@ preflight() {
 archive_inputs() {
   local flake_dir="$1"
   cd "$flake_dir"
-  # Do this before sudo so private inputs can use the user's SSH/1Password agent.
   nix flake archive --no-update-lock-file >/dev/null
 }
 
@@ -149,6 +154,10 @@ run_rebuild() {
   local flake_dir host
   flake_dir="$(resolve_flake_dir)"
   host="$(current_host_attr)"
+  if is_vps "$flake_dir" "$host" || is_vps "$flake_dir" "${HOSTNAME%%.*}"; then
+    echo "traitor: use traitor deploy <node> for VPS hosts" >&2
+    return 2
+  fi
 
   preflight "$flake_dir"
   archive_inputs "$flake_dir"
@@ -169,7 +178,6 @@ run_rebuild() {
     [[ -t 1 ]] || nh_args+=(--no-rom)
     nh os switch "${nh_args[@]}" --no-write-lock-file --hostname "$host" "$flake_dir" "$@"
   else
-    # Nix refuses to read a git checkout owned by another user, and --sudo evaluates as root.
     PATH="$(sudo_path)" nixos-rebuild --flake "path:$flake_dir#$host" --sudo --no-write-lock-file "$action" "$@"
   fi
 }
@@ -333,14 +341,118 @@ run_update() {
   fi
 }
 
+is_vps() {
+  local name=${2%%.*}
+  [[ $name =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || return 1
+  name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
+  [[ -f $1/modules/hosts/srv-${name#srv-}/vps.nix ]]
+}
+
+vps_checkout() {
+  preflight "$1"
+  local dirty
+  dirty=$(git status --porcelain --untracked-files=all)
+  if [[ -n $dirty || $(git branch --show-current) != main ||
+  $(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}') != origin/main ||
+  $(git rev-parse HEAD) != "$(git rev-parse --verify origin/main)" ]]; then
+    echo "traitor: VPS changes require a clean main checkout matching origin/main" >&2
+    return 1
+  fi
+}
+
+verify_vps() {
+  local flake_dir="$1" node="$2" kind="$3" system=x86_64-linux
+  local checks="$flake_dir#checks.$system.$node"
+  case "$kind" in
+  policy)
+    nix build --no-link --no-update-lock-file \
+      "$checks-policy" "$checks-storage" "$checks-backup"
+    ;;
+  storage-vm | services-vm)
+    nix build --no-link --no-update-lock-file "$checks-$kind"
+    ;;
+  closures)
+    nix build --no-link --no-update-lock-file \
+      "$flake_dir#nixosConfigurations.$node.config.system.build.toplevel" \
+      "$flake_dir#packages.$system.$node-preflight" "$checks-deploy-schema" "$checks-deploy-activate"
+    local expected actual profile="nodes.$node.profiles.system.path.drvPath"
+    expected=$(nix eval --raw --no-update-lock-file "$flake_dir#vpsDeploy.$profile")
+    actual=$(nix eval --raw --quiet --quiet --no-write-lock-file "$flake_dir/modules/deploy/_vps#deploy.$profile")
+    [[ $actual == "$expected" ]] || {
+      echo "traitor: VPS deployment profile differs from the verified build" >&2
+      return 1
+    }
+    ;;
+  *) return 2 ;;
+  esac
+}
+
+deploy_vps() (
+  local flake_dir=$1 node=$2 confirmation
+  shift 2
+  local -a identity=() preflight_args=()
+  if (($# > 1)); then return 2; fi
+  case ${1-} in
+  "")
+    if (($#)); then return 2; fi
+    vps_checkout "$flake_dir"
+    if [[ ! -t 0 ]] || ! read -r -p "Type $node to deploy: " confirmation || [[ $confirmation != "$node" ]]; then
+      echo "traitor: interactive confirmation required for $node" >&2
+      return 2
+    fi
+    ;;
+  --dry-run) preflight "$flake_dir" ;;
+  --automatic)
+    preflight "$flake_dir"
+    [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_EVENT_NAME:-} == workflow_run &&
+      ${GITHUB_REPOSITORY:-} == RestartDK/dotfiles && -f ${GITHUB_EVENT_PATH:-} ]] || return 2
+    local revision dirty user
+    revision=$(git rev-parse HEAD)
+    dirty=$(git status --porcelain --untracked-files=all)
+    [[ -z $dirty ]]
+    jq -e --arg rev "$revision" '
+      .workflow_run | .event == "push" and .name == "VPS verification" and
+      .conclusion == "success" and .head_branch == "main" and .head_sha == $rev and
+      .head_repository.full_name == "RestartDK/dotfiles"
+    ' "$GITHUB_EVENT_PATH" >/dev/null
+    [[ $(nix eval --json --no-update-lock-file "$flake_dir#deploymentTargets.vps.$node.autoDeploy") == true ]]
+    user=$(nix eval --raw --no-update-lock-file "$flake_dir#nixosConfigurations.$node.config.my.deploy.userName")
+    identity=(--ssh-user "$user")
+    preflight_args=(--automatic)
+    ;;
+  *) return 2 ;;
+  esac
+  verify_vps "$flake_dir" "$node" policy
+  verify_vps "$flake_dir" "$node" closures
+  if [[ ${1-} == --dry-run ]]; then
+    echo "Local checks passed for $node. No SSH or activation. Candidate:"
+    nix eval --raw --no-update-lock-file "$flake_dir#nixosConfigurations.$node.config.system.build.toplevel.outPath"
+    echo
+    return
+  fi
+  nix run "$flake_dir#packages.x86_64-linux.$node-preflight" --no-update-lock-file -- "${preflight_args[@]}"
+  nix run "$flake_dir#deploy-rs" --no-update-lock-file -- "$flake_dir/modules/deploy/_vps#$node" "${identity[@]}" --skip-checks -- --quiet --quiet --no-write-lock-file
+)
+
 run_install() (
+  if [[ ${1:-} == srv-geisha ]]; then
+    if (($# != 2)) || [[ $2 != --confirm-install && $2 != --preflight && $2 != --preflight-detached ]]; then
+      echo "traitor: expected install srv-geisha --preflight, --preflight-detached or --confirm-install (local rescue only)" >&2
+      return 2
+    fi
+    vps_checkout "$(resolve_flake_dir)"
+    if [[ $2 != --confirm-install ]]; then
+      exec bash modules/hosts/srv-geisha/migration/install.sh "$2"
+    fi
+    exec bash modules/hosts/srv-geisha/migration/install.sh
+  fi
   if (($# != 3)) || [[ $1 != srv-hatchi || $3 != --confirm-destroy ]]; then
     echo "traitor: install requires 'srv-hatchi root@HOST --confirm-destroy'" >&2
     return 2
   fi
   local target="$2" flake_dir branch revision upstream remote_url staging_root checkout
   local system_disk data_disk remote_command bootstrap_file
-  if [[ ! $target =~ ^root@[A-Za-z0-9._:-]+$ ]]; then
+  if [[ ! $target =~ ^root@[A-Za-z0-9._:-]+$ ]] || is_vps "$(resolve_flake_dir)" "${target#root@}"; then
     echo "traitor: Hatchi installer target must have the form root@HOST" >&2
     return 2
   fi
@@ -428,20 +540,26 @@ REMOTE_CHECK
 )
 
 run_deploy() {
-  if (($# < 1)); then
-    echo "traitor: deploy requires one exact node and optional --remote-build, --skip-checks and --dry-run" >&2
+  local flake_dir node flag
+  flake_dir="$(resolve_flake_dir)"
+  if [[ ! ${1:-} =~ ^[a-z][a-z0-9-]*$ ]] || is_vps "$flake_dir" "${HOSTNAME%%.*}"; then
+    echo "traitor: deploy requires one exact node from outside the VPS group" >&2
     return 2
   fi
-  case "$1" in
+  node="srv-${1#srv-}"
+  shift
+  if is_vps "$flake_dir" "$node"; then
+    deploy_vps "$flake_dir" "$node" "$@"
+    return
+  fi
+  case "$node" in
   srv-nana | srv-hatchi) ;;
   *)
     echo "traitor: unsupported deployment node" >&2
     return 2
     ;;
   esac
-  local node="$1" flake_dir flag
   local flags=()
-  shift
   for flag in "$@"; do
     case "$flag" in
     --dry-run) flag=--dry-activate ;;
@@ -458,7 +576,6 @@ run_deploy() {
     fi
     flags+=("$flag")
   done
-  flake_dir="$(resolve_flake_dir)"
   preflight "$flake_dir"
   nix run "$flake_dir#deploy-rs" -- "$flake_dir#$node" "${flags[@]}"
 }
@@ -611,8 +728,26 @@ run_sync() (
 )
 
 run_verify() {
-  if (($# != 2)) || [[ $1 != srv-hatchi ]]; then
-    echo "traitor: verify requires srv-hatchi and one verification kind" >&2
+  local flake_dir node kind
+  if (($# < 1 || $# > 2)) || [[ ! $1 =~ ^[a-z][a-z0-9-]*$ ]]; then
+    echo "traitor: verify requires one node and an optional verification kind" >&2
+    return 2
+  fi
+  flake_dir="$(resolve_flake_dir)"
+  node="srv-${1#srv-}"
+  if is_vps "$flake_dir" "$node"; then
+    preflight "$flake_dir"
+    if (($# == 2)); then
+      verify_vps "$flake_dir" "$node" "$2"
+    else
+      for kind in policy storage-vm services-vm closures; do
+        verify_vps "$flake_dir" "$node" "$kind"
+      done
+    fi
+    return
+  fi
+  if (($# != 2)) || [[ $node != srv-hatchi ]]; then
+    echo "traitor: verify requires a VPS or hatchi and one verification kind" >&2
     return 2
   fi
   case "$2" in
@@ -622,8 +757,6 @@ run_verify() {
     return 2
     ;;
   esac
-  local flake_dir
-  flake_dir="$(resolve_flake_dir)"
   preflight "$flake_dir"
   case "$2" in
   services-vm)

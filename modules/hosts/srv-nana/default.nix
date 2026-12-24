@@ -42,6 +42,10 @@ in
 
       my.host = {
         hostName = "srv-nana";
+        fleet = {
+          enable = true;
+          alias = "nana";
+        };
         userName = "dkumlin";
         uid = 1000;
         homeDirectory = "/home/dkumlin";

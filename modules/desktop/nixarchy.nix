@@ -7,12 +7,14 @@ in
     {
       config,
       lib,
+      nixarchyPkgs,
       pkgs,
       ...
     }:
 
     let
       user = config.my.host.userName;
+      navigation = pkgs.callPackage ../../packages/omarchy-navigation { };
       darkman = config.home-manager.users.${user}.services.darkman;
       bindings = pkgs.concatText "hypr-bindings.lua" (
         [
@@ -43,6 +45,14 @@ in
         inherit user;
         displayManagerBackend = "greetd";
         apps._1password.enable = true;
+        # Only the main shell owns menu input, not its covers or other Qt apps.
+        package = nixarchyPkgs.omarchy.overrideAttrs (old: {
+          postInstall = old.postInstall + ''
+            substituteInPlace "$out/share/omarchy/bin/omarchy-launch-shell" \
+              --replace-fail 'systemd-cat -t omarchy-shell -- quickshell' \
+              'systemd-cat -t omarchy-shell -- env QT_PLUGIN_PATH="${navigation}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_QPA_GENERIC_PLUGINS="omarchy-navigation''${QT_QPA_GENERIC_PLUGINS:+,$QT_QPA_GENERIC_PLUGINS}" quickshell'
+          '';
+        });
       };
 
       # Omarchy ships stills separately. Mirror its package layout for omarchy-theme-set.
@@ -68,6 +78,10 @@ in
             src = ../../config/omarchy/plugins/named-workspaces;
             placement = "left";
           };
+        };
+        xdg.configFile."omarchy/icons/papercraft" = {
+          source = ../../config/omarchy/icons/papercraft;
+          recursive = true;
         };
         xdg.configFile."omarchy/hooks/post-boot.d/named-workspaces" = {
           executable = true;

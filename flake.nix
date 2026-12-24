@@ -56,6 +56,19 @@
     # nixpkgs it pins, so a bump here cannot change its bun.
     mangy.url = "git+https://github.com/RestartDK/mangy?ref=main";
 
+    # Release each Geisha application independently, with its own locked toolchain.
+    bugpoint.url = "github:RestartDK/bugpoint";
+    capstone.url = "github:RestartDK/capstone";
+    complai.url = "github:RestartDK/compl.ai";
+    dandori.url = "github:RestartDK/dandori";
+    flox.url = "github:RestartDK/flox";
+    holodeck.url = "github:RestartDK/holodeck";
+    offline-leetcode.url = "github:RestartDK/offline-leetcode";
+    oncall.url = "github:RestartDK/oncall";
+    signscribe.url = "github:RestartDK/signscribe";
+    sparkyfitness.url = "github:CodeWithCJ/SparkyFitness/v1.11.0";
+    website.url = "github:RestartDK/dk-website";
+
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 

@@ -123,6 +123,8 @@ for node in srv-nana srv-hatchi; do
   invoke 0 deploy "$node"
   printf '%s\n' run "$ROOT#deploy-rs" -- "$ROOT#$node" >"$TMPDIR/expected"
   diff -u "$TMPDIR/expected" "$NIX_CALLS"
+  invoke 0 deploy "${node#srv-}"
+  diff -u "$TMPDIR/expected" "$NIX_CALLS"
   invoke 0 deploy "$node" --dry-run
   printf '%s\n' run "$ROOT#deploy-rs" -- "$ROOT#$node" --dry-activate >"$TMPDIR/expected"
   diff -u "$TMPDIR/expected" "$NIX_CALLS"
@@ -146,9 +148,23 @@ if grep 'nix run' "$ROOT/bin/traitor" | grep -Ev 'nix run (\.#|"[$]flake_dir#)' 
   echo "traitor must run external tools through root flake outputs" >&2
   exit 1
 fi
-invoke 0 verify srv-hatchi services-vm
+invoke 0 deploy geisha --dry-run
+grep -Fx "$ROOT#nixosConfigurations.srv-geisha.config.system.build.toplevel" "$NIX_CALLS"
+if grep -Fx run "$NIX_CALLS" || test -s "$SSH_CALLS"; then
+  echo "VPS dry-run must not run deployment tools or contact hosts" >&2
+  exit 1
+fi
+invoke 0 verify geisha
+grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-backup" "$NIX_CALLS"
+grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-storage-vm" "$NIX_CALLS"
+grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-services-vm" "$NIX_CALLS"
+grep -Fx "$ROOT#checks.x86_64-linux.srv-geisha-deploy-activate" "$NIX_CALLS"
+test ! -s "$SSH_CALLS"
 printf '%s\n' build --no-link --print-build-logs "$ROOT#checks.x86_64-linux.srv-hatchi-services" >"$TMPDIR/expected"
-diff -u "$TMPDIR/expected" "$NIX_CALLS"
+for node in hatchi srv-hatchi; do
+  invoke 0 verify "$node" services-vm
+  diff -u "$TMPDIR/expected" "$NIX_CALLS"
+done
 invoke 0 verify srv-hatchi closures
 printf '%s\n' build --no-link --print-build-logs "$ROOT#nixosConfigurations.srv-hatchi.config.system.build.toplevel" >"$TMPDIR/expected"
 diff -u "$TMPDIR/expected" "$NIX_CALLS"

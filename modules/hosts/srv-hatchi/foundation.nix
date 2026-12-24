@@ -31,6 +31,10 @@ in
       ];
       my.host = {
         hostName = "srv-hatchi";
+        fleet = {
+          enable = true;
+          alias = "hatchi";
+        };
         uid = 1000;
         extraGroups = [ "wheel" ];
       };

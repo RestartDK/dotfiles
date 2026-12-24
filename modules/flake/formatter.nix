@@ -93,13 +93,25 @@ in
 {
   perSystem =
     {
+      config,
       lib,
       pkgs,
       system,
       ...
     }:
     let
-      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs treefmtModule;
+      treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs {
+        imports = [ treefmtModule ];
+        settings.formatter.dendritic = {
+          command = "${config.packages.dendritic}/bin/dendritic";
+          options = [ "modules" ];
+          includes = [
+            "modules/*.nix"
+            "modules/**/*.nix"
+          ];
+          priority = 4;
+        };
+      };
       treefmt = treefmtEval.config.build.wrapper;
       lefthookEval = inputs.lefthook-nix.lib.${system}.run {
         src = self;

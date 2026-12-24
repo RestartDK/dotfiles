@@ -6,46 +6,92 @@ on:
     types: [completed]
     branches: [main]
 
+concurrency:
+  group: rollout-homelab-${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
+  deployments: read
 
 jobs:
-  deploy:
+  promote:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fast-forward stable to the tested commit
+        env:
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git merge-base --is-ancestor "$REVISION" origin/main
+          if git show-ref --verify --quiet refs/remotes/origin/stable &&
+             git merge-base --is-ancestor "$REVISION" origin/stable; then
+            echo "Stable already contains this commit"
+            exit 0
+          fi
+          git push origin "$REVISION:refs/heads/stable"
+
+  plan:
+    uses: ./.github/workflows/deployment-plan.yml
+    with:
+      group: homelab
+    secrets:
+      DOTFILES_PRIVATE_TOKEN: ${{ secrets.DOTFILES_PRIVATE_TOKEN }}
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.hosts != '' && needs.plan.outputs.hosts != '[]'
     runs-on: [self-hosted, lan-deploy]
     timeout-minutes: 240
     environment: deploy
     permissions:
       contents: read
-      id-token: write
+      deployments: write
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        host: [srv-hatchi, srv-nana]
-    concurrency:
-      group: "deploy-${{ matrix.host }}"
-      cancel-in-progress: false
+        host: ${{ fromJSON(needs.plan.outputs.hosts) }}
     env:
       TARGET: "${{ matrix.host }}"
+      GROUP: homelab
+      REVISION: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd
+      - name: Use the pinned GitHub CLI
+        run: |
+          cli=$(nix build --inputs-from . --no-update-lock-file --no-link --print-out-paths nixpkgs#gh)
+          echo "$cli/bin" >> "$GITHUB_PATH"
+      - name: Recheck revision and last healthy deployment
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/rollout.sh check
+      - if: steps.gate.outputs.output != ''
+        uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          log-public-key: false
       - name: Install the committed SSH host keys
+        if: steps.gate.outputs.output != ''
         run: |
           mkdir -p "$HOME/.ssh"
           cat "config/ssh/known_hosts/$TARGET" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
       - name: Wake Nana if SSH is offline
-        if: matrix.host == 'srv-nana'
+        if: steps.gate.outputs.output != '' && matrix.host == 'srv-nana'
         timeout-minutes: 5
         run: |
           ssh_ready() {
@@ -65,9 +111,10 @@ jobs:
           done
           echo "Nana did not accept SSH within three minutes of the wake request." >&2
           exit 1
-      - run: ./bin/traitor deploy "$TARGET" --remote-build --skip-checks
+      - if: steps.gate.outputs.output != ''
+        run: ./bin/traitor deploy "$TARGET" --remote-build --skip-checks
       - name: Require the edge to answer
-        if: always() && matrix.host == 'srv-hatchi'
+        if: always() && steps.gate.outputs.output != '' && matrix.host == 'srv-hatchi'
         run: |
           for attempt in {1..6}; do
             if ssh "deploy@$TARGET" 'systemctl is-active --quiet caddy && systemctl is-active --quiet adguardhome && ss -ltn | grep -q ":443"'; then
@@ -82,3 +129,13 @@ jobs:
           ssh "deploy@$TARGET" 'systemctl is-active caddy adguardhome' || true
           ssh "deploy@$TARGET" 'systemctl --failed --no-legend' || true
           exit 1
+      - name: Confirm the active generation and record the healthy output
+        if: success() && steps.gate.outputs.output != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYSTEM_OUTPUT: ${{ steps.gate.outputs.output }}
+        run: |
+          active=$(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "deploy@$TARGET" \
+            'systemctl is-active --quiet multi-user.target && readlink -f /run/current-system')
+          test "$active" = "$SYSTEM_OUTPUT"
+          bash .github/scripts/rollout.sh record

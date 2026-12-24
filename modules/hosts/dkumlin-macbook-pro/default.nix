@@ -1,7 +1,6 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) darwin homeManager generic;
-  network = config.private;
 in
 {
   flake.modules.darwin.dkumlin-macbook-pro =
@@ -14,6 +13,7 @@ in
       imports = [
         inputs.opnix.darwinModules.default
         generic.personal-secrets
+        generic.fleet-options
         darwin.determinate-nix
         darwin.spotlight-hotkeys
         darwin.sudo-touch-id
@@ -31,10 +31,7 @@ in
 
       nixpkgs.config.allowUnfree = true;
 
-      my.autoUpgrade = {
-        enable = true;
-        accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
-      };
+      my.autoUpgrade.enable = true;
 
       networking = {
         hostName = "dkumlin-macbook-pro";
