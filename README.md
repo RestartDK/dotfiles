@@ -59,16 +59,6 @@ Directories that hold config are linked recursively, so the target is a real dir
 ./bin/traitor rollback
 ```
 
-On Nana and Framework, `traitor re` switches to the selections in Git's working
-tree. To bring queued menu changes into that tree, use **Apply changes** or
-`nixarchy apply`. It stages the generated files under `hosts/<hostname>/` and
-calls `traitor re`. Review `git diff --cached` before committing. A failed
-build leaves the selections staged. Nothing commits or pushes them for you.
-
-If the checkout and the menu have both changed, reconcile them before applying.
-A rebuild refreshes an unmodified menu from the host's selections. Put custom
-Nix code in the host module, not in an automatically staged menu file.
-
 Raw rebuilds work when the wrapper is not available:
 
 ```bash
