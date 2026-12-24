@@ -94,7 +94,9 @@ pkgs.testers.runNixOSTest {
 
     hatchi.start()
     hatchi.wait_for_unit("multi-user.target")
-    hatchi.wait_for_unit("restic-rest-server.socket")
+    # The device event can arrive after multi-user.target, before systemd has
+    # queued a socket job. Require automatic activation, never start it here.
+    hatchi.wait_until_succeeds("systemctl is-active --quiet restic-rest-server.socket", timeout=30)
     hatchi.succeed(
         "mountpoint -q /srv",
         "ip netns add client",
