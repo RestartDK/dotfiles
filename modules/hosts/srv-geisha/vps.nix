@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config.vps.srv-geisha) requiredUnits;
+in
 {
   vps.srv-geisha = {
     alias = "geisha";
@@ -17,4 +21,15 @@
       "opnix-secrets.service"
     ];
   };
+
+  flake.modules.nixos.srv-geisha =
+    { config, ... }:
+    {
+      assertions = map (unit: {
+        assertion =
+          (config.systemd.units.${unit}.enable or false)
+          && !(builtins.elem unit config.systemd.suppressedSystemUnits);
+        message = "Geisha requires an enabled systemd unit for deployment: ${unit}";
+      }) requiredUnits;
+    };
 }

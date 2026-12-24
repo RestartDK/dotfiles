@@ -107,6 +107,7 @@ in
           receiver = import ../../../tests/srv-geisha/receiver.nix {
             inherit pkgs;
             backupTools = config.server.backupTools pkgs;
+            inherit (config.server) geishaInventoryCheck;
             receiver = nixos.geisha-recovery;
           };
         };

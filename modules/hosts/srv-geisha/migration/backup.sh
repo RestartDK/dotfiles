@@ -84,9 +84,9 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   [[ $EUID == 0 && $# == 0 ]]
   exec env -i PATH="$PATH" LC_ALL=C HOME=/nonexistent /bin/bash -p -seuo pipefail -- "$0" <<'BASH'
 dir=$(dirname -- "$(realpath -e -- "$1")")
-source "$dir/../../../server/_backup/backup.sh"
-source "$dir/../../../server/_backup/database.sh"
-source "$dir/../_backup/check.sh"
+source "$dir/../../../server/backup/backup.sh"
+source "$dir/../../../server/backup/database.sh"
+source "$dir/../backup/check.sh"
 source "$1"
 migration_backup
 BASH

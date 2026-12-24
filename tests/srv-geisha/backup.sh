@@ -2,9 +2,9 @@
 # shellcheck disable=SC2034,SC2154
 set -euo pipefail
 source "$1/backup.sh"
-# shellcheck source=modules/hosts/srv-geisha/_backup/check.sh
+# shellcheck source=modules/hosts/srv-geisha/backup/check.sh
 source "$2"
-# shellcheck source=modules/hosts/srv-geisha/_migration/backup.sh
+# shellcheck source=modules/hosts/srv-geisha/migration/backup.sh
 source "$3"
 
 reject() {
