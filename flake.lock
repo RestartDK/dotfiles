@@ -149,11 +149,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797933712,
-        "narHash": "sha256-OoOELb9xAgd1j6+DJPP/nAMoc/b54zdb4MlRghr2Fz0=",
+        "lastModified": 1798117757,
+        "narHash": "sha256-7mjJ29lN06q8PbxDuv9PGYGA8JtTBElkDXFE/5w6+/I=",
         "owner": "RestartDK",
         "repo": "bugpoint",
-        "rev": "10e6ce86b42c36880af4b663cec6224c99773503",
+        "rev": "c1671841d94f36de48f63bb41ee4fbbefeb5ebbe",
         "type": "github"
       },
       "original": {

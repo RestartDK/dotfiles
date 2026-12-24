@@ -55,6 +55,7 @@ jobs:
             .#checks.x86_64-linux.fleet \
             .#checks.x86_64-linux.fleet-inventory \
             .#checks.x86_64-linux.deployment-plan \
+            .#checks.x86_64-linux.srv-geisha-wasi \
             .#checks.x86_64-linux.home-sources-outside-flake-tree
 
       - name: Evaluate fleet Linux hosts
