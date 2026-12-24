@@ -76,7 +76,9 @@ sudo nixos-rebuild switch --flake .#<host>
 darwin-rebuild switch --flake .#<host>
 ```
 
-The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Every Nix file under `modules/` is a flake-parts module named for the feature it implements, and import-tree imports them all. `modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
+The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendritic). Each feature under `modules/` is a top-level flake-parts module discovered by import-tree. Share configuration through options, not relative imports or special arguments. A host may use its own assets or shared files, but must get another host's assets through an option. `nix run .#dendritic -- modules` runs the same syntax rules as the pre-commit hook. CI also checks import-tree discovery and the evaluated module registry. See `modules/flake/dendritic.nix` for exact exceptions. Review feature ownership and the need for enable switches separately.
+
+`modules/hosts/` composes each machine and `nix flake show` lists them. A machine that only consumes config needs no checkout. `traitor sync` rebases a checkout on the machines that author it, and is run by hand.
 
 ## Fleet commands
 
