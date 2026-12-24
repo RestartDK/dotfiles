@@ -12,7 +12,7 @@
           pkgs.ruby
         ];
         text = ''
-          exec ruby ${../../bin/geisha-secrets} "$@"
+          exec ruby -EUTF-8 ${../../bin/geisha-secrets} "$@"
         '';
       };
     in

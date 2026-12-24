@@ -24,8 +24,9 @@ git init -q
 host=modules/hosts/srv-geisha
 file=$host/services/compl-ai.yaml
 mkdir -p "$host/services"
+printf '# Geisha → services\n' >"$host/services/example.nix"
 geisha-secrets check
-a=$(recipient)
+a=$(age-keygen -pq=false 2>/dev/null | age-keygen -y)
 b=$(recipient)
 c=$(recipient)
 d=$(recipient)
