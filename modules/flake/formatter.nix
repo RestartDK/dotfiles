@@ -63,6 +63,12 @@ let
         taplo.enable = true;
       };
 
+      # Nixarchy matches menu markers and compares these files byte for byte.
+      settings.global.excludes = [
+        "hosts/*/nixarchy-apps.nix"
+        "hosts/*/nixarchy/*.nix"
+      ];
+
       settings.formatter = {
         deadnix.priority = 1;
         statix = {

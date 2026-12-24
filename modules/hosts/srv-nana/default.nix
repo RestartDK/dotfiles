@@ -25,6 +25,7 @@ in
         nixos.base
         nixos.network
         nixos.linux-desktop
+        ../../../hosts/srv-nana/nixarchy-apps.nix
         nixos.private
         nixos.deploy
         nixos.secrets-token-check

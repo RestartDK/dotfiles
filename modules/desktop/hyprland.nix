@@ -157,7 +157,6 @@ in
         homeManager.hyprlauncher
         homeManager.waybar
         homeManager.wlogout
-        homeManager.settings-hub
         homeManager.gtk-theme
         homeManager.udiskie
         homeManager.default-apps
@@ -280,7 +279,6 @@ in
             (bind "SUPER + C" (mkLuaInline "hl.dsp.window.close()") null)
             (bind "SUPER + E" (exec "thunar") null)
             (bind "SUPER + R" (exec "hyprlauncher") null)
-            (bind "SUPER + S" (exec "~/.config/hypr/scripts/settings-hub") null)
             (bind "SUPER + P" (exec "hyprpicker -a") null)
             (bind "CTRL + SHIFT + 4" (exec "~/.config/hypr/scripts/screenshot-area") null)
             (bind "SUPER + SHIFT + N" (exec "~/.config/hypr/scripts/toggle-hyprsunset") null)

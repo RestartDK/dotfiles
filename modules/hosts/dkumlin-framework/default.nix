@@ -22,6 +22,7 @@ in
         nixos.base
         nixos.network
         nixos.linux-desktop
+        ../../../hosts/dkumlin-framework/nixarchy-apps.nix
         nixos.home-row-mods
         nixos.private
         nixos.secrets-token-check
