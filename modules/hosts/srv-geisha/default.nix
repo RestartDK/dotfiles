@@ -8,6 +8,7 @@
 }:
 let
   inherit (config.flake.modules) nixos;
+  inherit (config.server) backupTools;
   inherit (config.private) hosts sshPublicKeys;
   publicKey = name: lib.strings.trim (builtins.readFile sshPublicKeys.${name});
   system = "x86_64-linux";
@@ -95,17 +96,18 @@ in
     };
 
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       checks = lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == system) {
         srv-geisha-services-vm = pkgs.linkFarm "geisha-service-tests" {
+          wasi = config.checks.srv-geisha-wasi-vm;
           caddy = import ../../../tests/srv-geisha/caddy.nix {
             inherit pkgs;
             edge = nixos.geisha-caddy;
           };
           receiver = import ../../../tests/srv-geisha/receiver.nix {
             inherit pkgs;
-            backupTools = config.server.backupTools pkgs;
+            backupTools = backupTools pkgs;
             receiver = nixos.geisha-recovery;
           };
         };

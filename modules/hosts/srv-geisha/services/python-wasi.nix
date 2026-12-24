@@ -1,66 +1,95 @@
 {
-  flake.modules.nixos.srv-geisha =
-    { lib, pkgs, ... }:
+  flake.modules.nixos.geisha-wasi =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
-      # Only this pinned module is compiled. User input is data for the interpreter,
-      # never a Wasmtime option, a host executable, or a precompiled module.
-      archive = pkgs.fetchurl {
-        url = "https://github.com/brettcannon/cpython-wasi-build/releases/download/v3.15.3/python-3.15.3-wasi_sdk-33.zip";
-        hash = "sha256-XBZCM1Do6j/JHRl7oXo7/3nj/xfkN4yOR/j2m+J3rgk=";
-      };
-      limits = "fuel=10000000000,epoch-interruption=y,max-memory-size=67108864,threads=n";
-      guest =
-        pkgs.runCommand "cpython-wasi-3.15.3"
-          {
-            nativeBuildInputs = [
-              pkgs.unzip
-              pkgs.wasmtime
-            ];
-          }
-          ''
-            unzip -q ${archive}
-            mkdir -p "$out"
-            mv lib LICENSE "$out/"
-            wasmtime compile --target x86_64-unknown-linux-gnu -W ${limits} -C cache=n \
-              -o "$out/python.cwasm" python.wasm
-          '';
-      runner = pkgs.writeShellApplication {
-        name = "python-wasi";
-        text = ''
-          # No inherited environment, network, working directory or service state.
-          # The sole preopen is the immutable guest standard library.
-          ${pkgs.coreutils}/bin/env -i ${pkgs.wasmtime}/bin/wasmtime run \
-            --allow-precompiled -C cache=n -W ${limits},timeout=6s \
-            -S inherit-env=n,inherit-network=n,tcp=n,udp=n,allow-ip-name-lookup=n \
-            --dir ${guest}/lib::/usr/local/lib --env PYTHONHOME=/usr/local \
-            ${guest}/python.cwasm -B -S -P "$@" \
-            2> >(${pkgs.coreutils}/bin/head -c 65536 >&2) | ${pkgs.coreutils}/bin/head -c 1048576
-        '';
-      };
+      workers = config.geisha.wasiWorkers;
+      socket = user: "/run/${user}-wasi.sock";
+      byWorker =
+        suffix: f:
+        lib.mapAttrs' (user: runner: lib.nameValuePair "${user}-wasi${suffix}" (f user runner)) workers;
     in
     {
-      options.geisha.pythonWasi = lib.mkOption {
-        type = lib.types.package;
-        readOnly = true;
-        description = "Checked, resource-limited Python interpreter for Geisha app workers.";
-        default = pkgs.runCommand "checked-python-wasi" { } ''
-          export HOST_ONLY=not-for-guests
-          echo private > host-file
-          result=$(${runner}/bin/python-wasi - <<'PY'
-          import json, os, sys
-          assert sys.platform == 'wasi'
-          assert 'HOST_ONLY' not in os.environ
-          for path in ('host-file', '/etc/passwd', '/run/docker.sock', '/proc/self/environ'):
-              assert not os.path.exists(path)
-          print(json.dumps(6 * 7))
-          PY
-          )
-          test "$result" = 42
-          if ${runner}/bin/python-wasi -c 'while True: pass' 2>reason; then exit 1; fi
-          grep -Eq 'fuel|interrupt|timeout' reason
-          mkdir -p "$out/bin"
-          ln -s ${runner}/bin/python-wasi "$out/bin/python-wasi"
-        '';
+      options.geisha = {
+        wasiWorkers = lib.mkOption {
+          type = lib.types.attrsOf lib.types.package;
+          default = { };
+          description = "Fixed guest interpreter per application user.";
+        };
+        wasiClients = lib.mkOption {
+          type = lib.types.attrsOf lib.types.path;
+          readOnly = true;
+          description = "Socket clients preserving the interpreter's arguments, streams and exit status.";
+        };
+      };
+
+      config = {
+        # s6 passes the three standard descriptors, not the application environment.
+        # The server always prepends its own executable; clients cannot select it.
+        geisha.wasiClients = lib.mapAttrs (
+          user: _:
+          pkgs.writeShellScript "${user}-wasi" ''
+            export PATH=${pkgs.s6}/bin
+            exec ${pkgs.s6}/bin/s6-sudo -e -t 3000 -T 9000 ${socket user} "$@"
+          ''
+        ) workers;
+
+        systemd.sockets = byWorker "" (
+          user: _: {
+            socketConfig = {
+              ListenStream = socket user;
+              SocketUser = user;
+              SocketMode = "0600";
+              Accept = true;
+              MaxConnections = 2;
+              RemoveOnStop = true;
+            };
+          }
+        );
+        systemd.services = byWorker "@" (
+          _: runner: {
+            serviceConfig = {
+              ExecStart = "${pkgs.s6}/bin/s6-sudod -t 2000 ${lib.getExe runner}";
+              StandardInput = "socket";
+              StandardOutput = "socket";
+              StandardError = "journal";
+              DynamicUser = true;
+              NoNewPrivileges = true;
+              CapabilityBoundingSet = "";
+              PrivateNetwork = true;
+              RestrictAddressFamilies = [ "AF_UNIX" ];
+              # libc probes local name-service sockets at startup. Deny without SIGSYS.
+              SystemCallFilter = [ "~connect:EPERM" ];
+              PrivatePIDs = true;
+              ProtectProc = "invisible";
+              PrivateDevices = true;
+              PrivateTmp = true;
+              ProtectSystem = "strict";
+              ProtectHome = true;
+              InaccessiblePaths = [
+                "/run"
+                "/srv"
+                "/var/lib"
+              ];
+              ProtectKernelTunables = true;
+              ProtectKernelModules = true;
+              ProtectControlGroups = true;
+              RestrictNamespaces = true;
+              RestrictSUIDSGID = true;
+              UMask = "0077";
+              LimitCORE = 0;
+              TasksMax = 32;
+              MemoryMax = "256M";
+              CPUQuota = "100%";
+              RuntimeMaxSec = 8;
+              TimeoutStopSec = 1;
+            };
+          }
+        );
       };
     };
 }

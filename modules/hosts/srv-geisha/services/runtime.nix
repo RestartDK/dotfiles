@@ -1,3 +1,8 @@
+{ config, self, ... }:
+let
+  inherit (config.flake.modules) nixos;
+  pythonWasi = self.packages.x86_64-linux.python-wasi;
+in
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -12,7 +17,7 @@
         apps
         dataRoot
         secretRoot
-        pythonWasi
+        wasiClients
         ;
       app = types.submodule (
         { name, ... }:
@@ -57,7 +62,7 @@
           restricted =
             assert lib.assertMsg (cfg.package.requiresWasiPython or false
             ) "Generated Python requires a WASI-only application package";
-            "${pkgs.coreutils}/bin/env WASI_PYTHON=${pythonWasi}/bin/python-wasi ${command}";
+            "${pkgs.coreutils}/bin/env WASI_PYTHON=${wasiClients.${id}} ${command}";
         in
         {
           description = "Geisha ${name}";
@@ -116,6 +121,7 @@
         };
     in
     {
+      imports = [ nixos.geisha-wasi ];
       options.geisha.apps = mkOption {
         type = types.attrsOf app;
         default = { };
@@ -123,8 +129,14 @@
       };
       config = {
         systemd.services = byUnit service apps;
+        geisha.wasiWorkers = byUnit (
+          _: cfg:
+          pythonWasi.override {
+            guestModules = cfg.package.wasiModules or null;
+          }
+        ) (lib.filterAttrs (_: cfg: cfg.wasi) apps);
         geisha.unitPolicy = byUnit (name: cfg: {
-          inherit (cfg) dependsOn;
+          dependsOn = cfg.dependsOn ++ lib.optional cfg.wasi "geisha-${name}-wasi.socket";
           secrets = cfg.envFile || cfg.credentials != { };
           restored = lib.mkIf cfg.persistent name;
         }) apps;
