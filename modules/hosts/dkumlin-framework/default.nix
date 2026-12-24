@@ -87,6 +87,10 @@ in
     home.username = "dkumlin";
     home.homeDirectory = "/home/dkumlin";
     home.stateVersion = "26.05";
+
+    xdg.configFile."hypr/host_input.lua".text = ''
+      hl.config({ input = { touchpad = { tap_to_click = false } } })
+    '';
   };
 
   flake.nixosConfigurations.dkumlin-framework = inputs.nixpkgs-unstable.lib.nixosSystem {
