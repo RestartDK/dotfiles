@@ -25,7 +25,13 @@ BarWidget {
     return null
   }
 
-  readonly property real trailingGap: root.vertical ? 0 : Style.spaceReal(1.5)
+  function modeGlyph(mode) {
+    if (mode === "scrolling") return "󰝥"
+    if (mode === "floating") return "󰔶"
+    return "󱓻"
+  }
+
+  readonly property real trailingGap: root.vertical || grid.implicitWidth === 0 ? 0 : Style.spaceReal(1.5)
 
   implicitWidth: grid.implicitWidth + trailingGap
   implicitHeight: grid.implicitHeight
@@ -45,14 +51,11 @@ BarWidget {
         required property string modelData
 
         readonly property var workspace: root.workspaceNamed(modelData)
-        readonly property bool occupied: workspace !== null && workspace.toplevels.values.length > 0
-        readonly property bool shown: root.monitor !== null && root.monitor.activeWorkspace !== null && root.monitor.activeWorkspace.name === modelData
+        readonly property bool shown: workspace !== null && root.monitor !== null && root.monitor.activeWorkspace === workspace
 
         bar: root.bar
-        text: modelData
-        active: shown
-        activeColor: Color.accent
-        opacity: occupied || shown ? 1 : 0.5
+        hasVisualContent: workspace !== null && workspace.toplevels.values.length > 0
+        text: shown ? root.modeGlyph(workspace.lastIpcObject.tiledLayout) : modelData
         horizontalMargin: 6
         verticalPadding: 6
         fixedWidth: root.vertical ? root.barSize : Style.space(20)
