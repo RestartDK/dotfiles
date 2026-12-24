@@ -15,6 +15,31 @@ permissions:
   deployments: read
 
 jobs:
+  promote:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fast-forward stable to the tested commit
+        env:
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git merge-base --is-ancestor "$REVISION" origin/main
+          if git show-ref --verify --quiet refs/remotes/origin/stable &&
+             git merge-base --is-ancestor "$REVISION" origin/stable; then
+            echo "Stable already contains this commit"
+            exit 0
+          fi
+          git push origin "$REVISION:refs/heads/stable"
+
   plan:
     uses: ./.github/workflows/deployment-plan.yml
     with:

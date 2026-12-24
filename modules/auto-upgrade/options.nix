@@ -1,22 +1,22 @@
-{ ... }:
+{ config, ... }:
+let
+  inherit (config.private) personalSecretReferences;
+in
 {
   flake.modules.generic.auto-upgrade-options =
     { config, lib, ... }:
 
-    # Shared by the NixOS and nix-darwin implementations next to this file: a
-    # daily rebuild of this machine from the flake on GitHub, for machines that
-    # deploy.yml cannot push to because they sleep or leave the network.
     let
       cfg = config.my.autoUpgrade;
     in
     {
       options.my.autoUpgrade = {
-        enable = lib.mkEnableOption "a daily rebuild of this machine from the flake on GitHub";
+        enable = lib.mkEnableOption "automatic upgrades from the flake on GitHub";
 
         flake = lib.mkOption {
           type = lib.types.str;
-          default = "github:RestartDK/dotfiles";
-          description = "Flake to rebuild from. Its default branch carries the input bumps merged from update-flake-lock.yml.";
+          default = "github:RestartDK/dotfiles/stable";
+          description = "Remote flake for unattended desktop upgrades.";
         };
 
         host = lib.mkOption {
@@ -29,18 +29,18 @@
         hour = lib.mkOption {
           type = lib.types.ints.between 0 23;
           default = 4;
-          description = "Hour of the daily run. A machine asleep at that time runs it on wake.";
+          description = "Hour of the daily macOS upgrade.";
         };
 
         minute = lib.mkOption {
           type = lib.types.ints.between 0 59;
           default = 30;
-          description = "Minute of the daily run.";
+          description = "Minute of the daily macOS upgrade.";
         };
 
         accessTokenReference = lib.mkOption {
           type = lib.types.nullOr (lib.types.strMatching "op://.+/.+/.+");
-          default = null;
+          default = personalSecretReferences.autoUpgradeGithubToken or null;
           description = ''
             1Password reference to a read-only GitHub token for the private flake
             inputs. Root cannot use Daniel's SSH or 1Password agent, so without it

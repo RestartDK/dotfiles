@@ -13,10 +13,12 @@ in
 
     let
       cfg = config.my.autoUpgrade;
-      script = import ./_script.nix {
-        inherit cfg pkgs;
-        rebuild = "/run/current-system/sw/bin/darwin-rebuild";
-      };
+      script = pkgs.writeShellScript "auto-upgrade" ''
+        set -euo pipefail
+        ${import ./_script.nix { inherit cfg pkgs; }}
+        exec /run/current-system/sw/bin/darwin-rebuild switch \
+          --flake ${lib.escapeShellArg "${cfg.flake}#${cfg.host}"} --refresh
+      '';
       logFile = "/var/log/auto-upgrade.log";
     in
     {
@@ -27,8 +29,6 @@ in
           autoUpgradeGithubToken.group = "wheel";
         };
 
-        # nix-darwin has no system.autoUpgrade, so this is the same run as a root
-        # launchd daemon. launchd runs a calendar job missed during sleep on wake.
         launchd.daemons.auto-upgrade.serviceConfig = {
           ProgramArguments = [ "${script}" ];
           StartCalendarInterval = [
@@ -40,7 +40,6 @@ in
           EnvironmentVariables.PATH = lib.concatStringsSep ":" [
             "/run/current-system/sw/bin"
             "/nix/var/nix/profiles/default/bin"
-            # git+https inputs, such as mangy, need git.
             "${pkgs.git}/bin"
             "/usr/bin"
             "/bin"
