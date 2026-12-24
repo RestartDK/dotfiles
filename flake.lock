@@ -2921,6 +2921,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_19": {
+      "locked": {
+        "lastModified": 1797783218,
+        "narHash": "sha256-H5FnbjfEJTvkQucHt5CnEaFY4FJnNf8LvGdkVTjKRNI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9412c2842aee838d1bcee360844529da829c1c21",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1797089183,
@@ -3415,7 +3431,8 @@
         "signscribe": "signscribe",
         "sparkyfitness": "sparkyfitness",
         "stylix": "stylix",
-        "treefmt-nix": "treefmt-nix_13"
+        "treefmt-nix": "treefmt-nix_13",
+        "website": "website"
       }
     },
     "signscribe": {
@@ -4224,6 +4241,24 @@
       "original": {
         "owner": "pyproject-nix",
         "repo": "uv2nix",
+        "type": "github"
+      }
+    },
+    "website": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_19"
+      },
+      "locked": {
+        "lastModified": 1797931189,
+        "narHash": "sha256-zC2ge9OQDIFt/J1Hb1D8Qi8k9KAQegRlBR0C5DiYhPc=",
+        "owner": "RestartDK",
+        "repo": "dk-website",
+        "rev": "5c4867c0e570ce2ca0a8d16c4bd13ebb973f426d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "RestartDK",
+        "repo": "dk-website",
         "type": "github"
       }
     },
