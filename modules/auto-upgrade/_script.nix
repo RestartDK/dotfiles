@@ -1,16 +1,17 @@
-{
-  cfg,
-  pkgs,
-  rebuild,
-}:
-
-# The run both platforms share. NIX_CONFIG carries the token for this run only,
-# so it never lands in nix.conf or in the process list.
-pkgs.writeShellScript "auto-upgrade" ''
-  set -euo pipefail
-  if [ -r ${cfg.tokenPath} ]; then
-    NIX_CONFIG="access-tokens = github.com=$(${pkgs.coreutils}/bin/cat ${cfg.tokenPath})"
-    export NIX_CONFIG
+{ cfg, pkgs }:
+let
+  tokenFile = pkgs.lib.escapeShellArg cfg.tokenPath;
+  credential = pkgs.writeShellScript "upgrade-github-credential" ''
+    if [[ "$1" == get ]]; then
+      printf 'username=x-access-token\npassword=%s\n' "$(<${tokenFile})"
+    fi
+  '';
+in
+''
+  if [[ -s ${tokenFile} ]]; then
+    export NIX_CONFIG="access-tokens = github.com=$(<${tokenFile})"
+    export GIT_CONFIG_COUNT=1
+    export GIT_CONFIG_KEY_0=credential.https://github.com.helper
+    export GIT_CONFIG_VALUE_0=${credential}
   fi
-  exec ${rebuild} switch --flake ${pkgs.lib.escapeShellArg "${cfg.flake}#${cfg.host}"} --refresh
 ''

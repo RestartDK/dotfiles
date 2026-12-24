@@ -8,12 +8,14 @@ let
   mac = self.darwinConfigurations.dkumlin-macbook-pro.config;
   nana = self.nixosConfigurations.srv-nana.config;
   twinMac = self.darwinConfigurations.dkumlin-twin-macbook-pro.config;
+  upgradeToken = privateValues.personalSecretReferences.autoUpgradeGithubToken or null;
+  upgradeKeys = pkgs.lib.optional (upgradeToken != null) "autoUpgradeGithubToken";
   personalHosts = [
     {
       config = mac;
       userName = "danielkumlin";
       group = "staff";
-      secrets = [
+      secrets = upgradeKeys ++ [
         "opencodeApiKey"
         "openrouterApiKey"
       ];
@@ -119,6 +121,21 @@ assert builtins.all (
   && !(home.home.sessionVariables ? OPENROUTER_API_KEY)
   && !(home.home.sessionVariables ? OPENCODE_API_KEY)
 ) personalHosts;
+assert builtins.all
+  (
+    host:
+    let
+      key = host.services.onepassword-secrets.secrets.autoUpgradeGithubToken or null;
+    in
+    if upgradeToken == null then
+      key == null
+    else
+      key.reference == upgradeToken && key.owner == "root" && key.mode == "0400"
+  )
+  [
+    mac
+    self.nixosConfigurations.dkumlin-framework.config
+  ];
 assert mac.launchd.daemons.opnix-secrets.serviceConfig.RunAtLoad;
 assert twinMac.launchd.daemons.opnix-secrets.serviceConfig.RunAtLoad;
 assert nana.systemd.services.opnix-secrets.serviceConfig.User == "root";

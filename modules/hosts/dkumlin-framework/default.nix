@@ -74,10 +74,7 @@ in
       services.openssh.settings.PermitRootLogin = lib.mkForce "no";
       my.host.rootAuthorizedKeys = [ ];
 
-      my.autoUpgrade = {
-        enable = true;
-        accessTokenReference = network.personalSecretReferences.autoUpgradeGithubToken or null;
-      };
+      my.autoUpgrade.enable = true;
 
       security.tpm2.enable = true;
       boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];

@@ -92,6 +92,15 @@ Both groups verify pull requests and pushes to `main`. Only a successful same-re
 
 The workflow summary shows why each host was selected or skipped. The baseline records what CI last verified, not the live state after a manual rollback or a runtime secret rotation. Use `traitor deploy hatchi`, `traitor deploy nana` or `traitor deploy geisha` to target one host explicitly. The full `srv-` names work too. Homelab `--dry-run` uses deploy-rs remote dry activation. VPS `--dry-run` builds and verifies the candidate locally without SSH or activation.
 
+### Laptop upgrades
+
+After CI passes on a push to `main`, an independent job fast-forwards `stable` to the tested commit. Personal laptops pull `github:RestartDK/dotfiles/stable` without changing the branch, files or staging area in your checkout. Automatic upgrades can replace a locally applied generation.
+
+- Framework runs `nixos-upgrade.service` on boot, resume, network reconnect and every two hours while awake. It switches without rebooting. Run `sudo systemctl start --no-block nixos-upgrade.service` to check now, or `journalctl -u nixos-upgrade.service` to see results.
+- The personal MacBook runs `darwin-rebuild switch` daily at 04:30 or on wake after a missed run. See `/var/log/auto-upgrade.log`. The work MacBook stays manual.
+
+For first setup, give each laptop's 1Password service account access to a read-only GitHub token for `dotfiles-private` and `mangy`. Set `personalSecretReferences.autoUpgradeGithubToken` in `dotfiles-private` to the 1Password reference and update the private input. Once CI publishes `stable`, run `traitor re` from an up-to-date `main` checkout on each personal laptop.
+
 ## Geisha SSH access
 
 Run `ssh geisha` or `ssh srv-geisha` on Nana or a Mac to log in as `dkumlin` over Tailscale. The Macs use the Geisha key in 1Password. Only Nana's tailnet address can use the shared homelab key on Geisha.
@@ -185,9 +194,9 @@ Hatchi reads its 1Password service account token from `/var/lib/opnix/token`. Ke
 
 Hatchi refreshes credentials hourly. Run `sudo systemctl start opnix-secrets-poll.service` on Hatchi to refresh sooner without interrupting jobs. The runner uses the new PAT at its next registration.
 
-On each Mac and Nana, use a separate read-only 1Password service account with access to the required vault. Never provision these tokens on Cobb machines. Pipe the service-account token, not an API key, into `sudo opnix token set` after `sudo -v`. This writes `/etc/opnix-token`.
+On each Mac, Nana and Framework, use a separate read-only 1Password service account with access to the required vault. Never provision these tokens on Cobb machines. Pipe the service-account token, not an API key, into `sudo opnix token set` after `sudo -v`. This writes `/etc/opnix-token`.
 
-After rotating credentials, run `sudo launchctl kickstart -k system/org.nixos.opnix-secrets` on macOS or `sudo systemctl restart opnix-secrets.service` on Nana. Check `~/.opnix-openrouter-api-key` is nonempty and mode `0400` without printing it. Mint Nana's Mangy key in Mangy before updating its 1Password field. Removing a profile does not revoke tokens or erase cached keys.
+After rotating credentials, run `sudo launchctl kickstart -k system/org.nixos.opnix-secrets` on macOS or `sudo systemctl restart opnix-secrets.service` on Nana and Framework. Check `~/.opnix-openrouter-api-key` is nonempty and mode `0400` without printing it. Mint Nana's Mangy key in Mangy before updating its 1Password field. Removing a profile does not revoke tokens or erase cached keys.
 
 ## Rules
 
