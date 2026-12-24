@@ -101,6 +101,13 @@ let
             };
         };
     };
+    asset = {
+      message = "share cross-host assets through a module option";
+      rule = {
+        kind = "path_expression";
+        regex = ''(^|/)\.\./'';
+      };
+    };
     path = {
       message = "use a module option instead of a local module path";
       rule = {
@@ -203,6 +210,13 @@ in
                       'home-manager.nix:extraSpecialArgs.network = private;'|\
                       'hosts/srv-hatchi/foundation.nix:extraSpecialArgs = { inherit network; };') continue ;;
                     esac ;;
+                  asset)
+                    [[ $file == hosts/*/* && $text != /* ]] || continue
+                    target=$(realpath -ms --relative-to=/modules "/modules/''${file%/*}/$text")
+                    [[ $target == hosts/* ]] || continue
+                    host=''${file#hosts/}
+                    target=''${target#hosts/}
+                    if [[ ''${target%%/*} == "''${host%%/*}" ]]; then continue; fi ;;
                   path)
                     target=$(realpath -ms --relative-to=/modules "/modules/$(dirname "$file")/$text")
                     if [[ $target == .. || $target == ../* || $text == /* ]] || exception "$target"; then continue; fi ;;

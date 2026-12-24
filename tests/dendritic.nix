@@ -1,6 +1,6 @@
 { pkgs, lint }:
 pkgs.runCommand "dendritic" { nativeBuildInputs = [ lint ]; } ''
-  mkdir -p modules/{hosts/_shared,theme/_palettes,hosts/srv-hatchi}
+  mkdir -p modules/{hosts/_shared,theme/_palettes,hosts/srv-hatchi/nested}
   reject() {
     local file=modules/$1
     printf '%s\n' "$2" > "$file"
@@ -25,6 +25,22 @@ pkgs.runCommand "dendritic" { nativeBuildInputs = [ lint ]; } ''
   done
   reject other.nix '{ extraSpecialArgs.network = private; }' 'specialArgs'
   reject theme/_palettes/tokyo-day.nix '{ x = ./bad.nix; }' 'module option'
+  reject hosts/srv-hatchi/recovery.nix \
+    '{ x = builtins.readFile ../srv-geisha/backup/check.sh; }' 'cross-host assets'
+  reject hosts/srv-hatchi/nested/test.nix \
+    '{ x = ../../../hosts/srv-hatchi-2/assets; }' 'cross-host assets'
+  reject hosts/srv-hatchi/nested/test.nix \
+    '{ x = "''${../../srv-geisha/check.jq}"; }' 'cross-host assets'
+  cat > modules/hosts/srv-hatchi/nested/test.nix <<'NIX'
+  { config, ... }: {
+    shared = ../../../server/backup/backup.sh;
+    own = ../geisha-recovery/verify.sh;
+    same = ../../srv-hatchi/other;
+    external = ../../../../tests/srv-geisha/receiver.nix;
+    library = config.server.geishaInventoryCheck;
+    example = "builtins.readFile ../../srv-geisha/check.sh";
+  }
+  NIX
   for source in 'pkgs: [ pkgs.jq ]' '{ lib }: name: {}' 'let x = 1; in x' \
     '{ pkgs, ... }: { services.openssh.enable = true; }' 'let x = {}; in [ x ]'; do
     reject feature.nix "$source" 'top-level module'
