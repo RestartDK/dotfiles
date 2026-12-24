@@ -4,6 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Successful push runs trigger the LAN rollout. VPS-only revisions must
+    # not create such a run. Keep PR verification independent of this filter.
+    paths-ignore:
+      - modules/hosts/srv-geisha/**
+      - tests/srv-geisha/**
+      - modules/deploy/vps.nix
+      - modules/deploy/_vps/**
+      - .github/workflows/vps.yml
   workflow_dispatch:
 
 permissions:
@@ -57,10 +65,8 @@ jobs:
             .#checks.x86_64-linux.fleet-inventory \
             .#checks.x86_64-linux.home-sources-outside-flake-tree
 
-      - name: Evaluate Linux hosts
-        run: |
-          nix eval --json .#nixosConfigurations \
-            --apply 'builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath)' > /dev/null
+      - name: Evaluate fleet Linux hosts
+        run: nix eval --json .#fleetSystems > /dev/null
 
       - name: Evaluate Darwin hosts
         run: |
@@ -112,10 +118,6 @@ jobs:
             echo "Hatchi cache is not in use. The tailnet join reported '$TAILNET_OUTCOME'." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          # Reach hatchi at its own tailnet address and bind the cache host
-          # name there: the certificate is issued for the house name, so SNI
-          # must stay intact. MagicDNS resolves the peer name; the status
-          # lookup covers resolvers that ignore tailnet DNS.
           suffix=$(sudo tailscale status --json | jq -r '."MagicDNSSuffix"')
           address=$(getent hosts "srv-hatchi.$suffix" 2>/dev/null | awk '{print $1}' | head -n1)
           if [ -z "$address" ]; then
