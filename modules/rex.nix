@@ -1,7 +1,13 @@
+{ inputs, ... }:
 {
-  flake.modules.homeManager.rex = {
-    programs.rex.config = ../config/rex/init.lua;
-  };
+  flake.modules.homeManager.rex =
+    { pkgs, ... }:
+    {
+      programs.rex.config = ../config/rex/init.lua;
+
+      # TODO: Replace Rex Rune and drop its flake input when Rex ships an official Linux client.
+      home.packages = [ inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+    };
 
   flake.modules.nixos.rex =
     {
