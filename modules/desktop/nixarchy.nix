@@ -17,7 +17,6 @@ in
         "${config.programs.nixarchy.tree}/config/hypr/bindings.lua"
         ../../config/hypr/bindings.lua
       ];
-      appSelection = ../../nixarchy-apps.nix;
       backgrounds = inputs.omarchy-backgrounds;
       themeDirs = lib.filterAttrs (name: type: type == "directory" && !(lib.hasPrefix "." name)) (
         builtins.readDir backgrounds
@@ -27,8 +26,7 @@ in
       imports = [
         nixos.host-options
         inputs.nixarchy.nixosModules.nixarchy
-      ]
-      ++ lib.optional (builtins.pathExists appSelection) appSelection;
+      ];
 
       my.desktop = "nixarchy";
 

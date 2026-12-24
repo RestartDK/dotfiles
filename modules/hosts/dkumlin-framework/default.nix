@@ -1,6 +1,7 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos homeManager generic;
+  selection = ../../../hosts/dkumlin-framework/nixarchy-apps.nix;
   network = config.private;
 in
 {
@@ -30,7 +31,8 @@ in
         nixos.tailscale
         nixos.docker
         nixos.auto-upgrade
-      ];
+      ]
+      ++ lib.optional (builtins.pathExists selection) selection;
 
       # Only the built-in PS/2 keyboard. An empty list captures external keyboards too.
       services.kanata.keyboards.default.devices = [

@@ -63,6 +63,12 @@ let
         taplo.enable = true;
       };
 
+      # Preserve Nixarchy's generated markers and byte-for-byte menu comparisons.
+      settings.global.excludes = [
+        "hosts/*/nixarchy-apps.nix"
+        "hosts/*/nixarchy/*.nix"
+      ];
+
       settings.formatter = {
         deadnix.priority = 1;
         statix = {

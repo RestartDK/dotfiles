@@ -1,4 +1,79 @@
+{ self, ... }:
 {
+  # Keep the upstream apply command, including detached runs, prompts and logs.
+  # Only this command gets the extra checks and the traitor switch backend.
+  flake.modules.nixos.nixarchy =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      traitor = self.packages.${pkgs.stdenv.hostPlatform.system}.traitor;
+      switch = pkgs.writeShellApplication {
+        name = "nh";
+        runtimeInputs = [ pkgs.nh ];
+        text = ''
+          [[ $1 == os && $2 == switch ]] || exec ${lib.getExe pkgs.nh} "$@"
+          exec ${traitor}/bin/traitor menu-switch "''${!#}"
+        '';
+      };
+      guard =
+        inputs:
+        pkgs.writeShellApplication {
+          name = "nixarchy-branch-guard";
+          runtimeInputs = [ pkgs.gawk ] ++ inputs;
+          text = ''
+            nixarchy-branch-guard "$@"
+            exec ${traitor}/bin/traitor menu-guard "$1"
+          '';
+        };
+      inherit (config.my.host) hostName userName;
+      inherit (config.programs.nixarchy) flake;
+      selections = ../hosts/${hostName}/nixarchy;
+    in
+    {
+      nixpkgs.overlays = [
+        (_: prev: {
+          writeShellApplication =
+            args:
+            prev.writeShellApplication (
+              args
+              // lib.optionalAttrs (args.name == "nixarchy-apply") {
+                runtimeInputs = [
+                  (guard args.runtimeInputs)
+                  switch
+                ]
+                ++ args.runtimeInputs;
+              }
+            );
+        })
+      ];
+
+      # Seed writable files before Nixarchy installs its empty catalogue. Never
+      # overwrite queued picks. Reuse the same record as the package panel.
+      home-manager.users.${userName} = lib.mkIf (builtins.pathExists selections) (
+        { config, lib, ... }:
+        {
+          home.activation.traitorMenu = lib.hm.dag.entryBetween [ "nixarchySeed" ] [ "writeBoundary" ] ''
+            run ${pkgs.coreutils}/bin/env \
+              PATH=${
+                lib.makeBinPath [
+                  pkgs.coreutils
+                  pkgs.util-linux
+                  pkgs.diffutils
+                ]
+              } \
+              ${traitor}/bin/traitor menu-seed ${selections} \
+              ${lib.escapeShellArg "${flake}/hosts/${hostName}/nixarchy"} \
+              ${lib.escapeShellArg "${config.xdg.configHome}/nixarchy"} \
+              ${lib.escapeShellArg "${config.xdg.stateHome}/nixarchy/applied"}
+          '';
+        }
+      );
+    };
+
   flake.modules.homeManager.traitor =
     { config, ... }:
     {
@@ -38,6 +113,38 @@
       };
 
       checks = {
+        ${if pkgs.stdenv.hostPlatform.system == "x86_64-linux" then "traitor-menu" else null} =
+          let
+            desktop = self.nixosConfigurations.srv-nana.config;
+            apply = lib.findFirst (
+              p: p.name == "nixarchy-apply"
+            ) (throw "Missing nixarchy-apply") desktop.environment.systemPackages;
+          in
+          pkgs.runCommand "traitor-menu-tests"
+            {
+              nativeBuildInputs = [
+                pkgs.git
+                pkgs.bash
+                pkgs.util-linux
+              ];
+            }
+            ''
+              mkdir templates
+              ${lib.concatMapStringsSep "\n"
+                (part: ''
+                  cp ${desktop.environment.etc."nixarchy/${part}-template.nix".source} templates/${part}-template.nix
+                '')
+                [
+                  "apps"
+                  "services"
+                  "advanced"
+                  "home"
+                ]
+              }
+              export NIXARCHY_TEMPLATES="$PWD/templates"
+              TRAITOR=${config.packages.traitor}/bin/traitor bash ${../tests/traitor-menu.sh} ${apply}/bin/nixarchy-apply
+              touch "$out"
+            '';
         traitor-flake-tools =
           pkgs.runCommand "traitor-flake-tools"
             {

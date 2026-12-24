@@ -59,6 +59,16 @@ Directories that hold config are linked recursively, so the target is a real dir
 ./bin/traitor rollback
 ```
 
+On Nana and Framework, use `traitor re` for checkout changes. For queued Omarchy
+picks, use **Apply changes** or `nixarchy apply`. Nixarchy stages its generated
+files in `hosts/<hostname>/` and runs the same `traitor re` with its progress
+display and logs. Review `git diff --cached` before committing. A failed build
+leaves the picks staged for correction.
+
+Keep handwritten modules in `modules/`, not the generated directory. Apply
+stops on conflicting checkout edits or custom menu code. A rebuild refreshes
+unchanged menu files from Git and leaves pending choices alone.
+
 Raw rebuilds work when the wrapper is not available:
 
 ```bash
