@@ -116,8 +116,9 @@ in
       lefthookEval = inputs.lefthook-nix.lib.${system}.run {
         src = self;
         config = {
-          pre-commit.commands.treefmt = {
-            run = "${lib.getExe treefmt} --fail-on-change --no-cache {staged_files}";
+          pre-commit.commands = {
+            geisha-secret-policy.run = "${lib.getExe config.packages.geisha-secrets} check --staged";
+            treefmt.run = "${lib.getExe treefmt} --fail-on-change --no-cache {staged_files}";
           };
         };
       };
@@ -129,7 +130,12 @@ in
 
       devShells.default = pkgs.mkShell {
         inherit (lefthookEval) shellHook;
-        packages = [ treefmt ];
+        packages = [
+          treefmt
+          config.packages.geisha-secrets
+          pkgs.age
+          pkgs.sops
+        ];
         LEFTHOOK_BIN = toString (
           pkgs.writeShellScript "lefthook-dumb-term" ''
             exec env TERM=dumb ${lib.getExe pkgs.lefthook} "$@"
