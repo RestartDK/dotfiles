@@ -39,9 +39,9 @@ in
         runtimeInputs = backupTools pkgs;
         inheritPath = false;
         text = ''
-          ${builtins.readFile ./_backup/backup.sh}
-          ${builtins.readFile ./_backup/database.sh}
-          ${builtins.readFile ./_backup/native.sh}
+          ${builtins.readFile ./backup/backup.sh}
+          ${builtins.readFile ./backup/database.sh}
+          ${builtins.readFile ./backup/native.sh}
           ${cfg.inventoryCheck}
           native_backup ${
             lib.escapeShellArgs [

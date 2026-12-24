@@ -2,7 +2,7 @@
 let
   inherit (config.flake.modules) nixos;
   inherit (config.private) hosts;
-  inherit (config.server) backupTools;
+  inherit (config.server) backupTools geishaInventoryCheck;
   references = config.private.geishaRecovery or null;
   receiver =
     refs:
@@ -64,10 +64,10 @@ in
         runtimeInputs = backupTools pkgs;
         inheritPath = false;
         text = ''
-          ${builtins.readFile ../../server/_backup/backup.sh}
-          ${builtins.readFile ../../server/_backup/database.sh}
-          ${builtins.readFile ../srv-geisha/_backup/check.sh}
-          ${builtins.readFile ./_restic/verify.sh}
+          ${builtins.readFile ../../server/backup/backup.sh}
+          ${builtins.readFile ../../server/backup/database.sh}
+          ${builtins.readFile geishaInventoryCheck}
+          ${builtins.readFile ./geisha-recovery/verify.sh}
           verify_geisha "$@"
         '';
       };

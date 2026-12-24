@@ -22,9 +22,9 @@
             pkgs.util-linux
           ];
           text = ''
-            storage=${./_storage}
-            ${builtins.readFile ./_storage/checks.sh}
-            ${builtins.readFile ./_storage/guard.sh}
+            storage=${./storage}
+            ${builtins.readFile ./storage/checks.sh}
+            ${builtins.readFile ./storage/guard.sh}
           '';
         }
       );
@@ -112,7 +112,7 @@
               ];
             }
             ''
-              bash ${../../../tests/srv-geisha/storage.sh} ${./_storage} ${./_migration/install.sh} \
+              bash ${../../../tests/srv-geisha/storage.sh} ${./storage} ${./migration/install.sh} \
                 ${../../../tests/srv-geisha/migration/install.sh}
               touch "$out"
             '';

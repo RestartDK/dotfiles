@@ -1,6 +1,7 @@
 {
   pkgs,
   backupTools,
+  geishaInventoryCheck,
   receiver,
 }:
 let
@@ -9,9 +10,9 @@ let
   certFile = "/run/receiver/server.crt";
   sender = pkgs.writeShellScript "send-geisha-backup" ''
     export PATH=${pkgs.lib.makeBinPath backupTools}
-    exec ${pkgs.bash}/bin/bash ${./send.sh} ${../../modules/server/_backup} \
-      ${../../modules/hosts/srv-geisha/_backup/check.sh} ${address} \
-      ${../../modules/hosts/srv-geisha/_migration/backup.sh} ${./migration/backup.sh}
+    exec ${pkgs.bash}/bin/bash ${./send.sh} ${../../modules/server/backup} \
+      ${geishaInventoryCheck} ${address} \
+      ${../../modules/hosts/srv-geisha/migration/backup.sh} ${./migration/backup.sh}
   '';
 in
 pkgs.testers.runNixOSTest {
