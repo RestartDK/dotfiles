@@ -57,7 +57,12 @@ in
         programs.nixarchy = {
           enable = true;
           defaultPlugins.herdr = false;
-          plugins."dkumlin.named-workspaces".src = ../../config/omarchy/plugins/named-workspaces;
+          # Let Nixarchy enable B E S T once, then respect moves and opt-outs.
+          defaultPluginSet.named-workspaces = {
+            id = "dkumlin.named-workspaces";
+            src = ../../config/omarchy/plugins/named-workspaces;
+            placement = "left";
+          };
         };
         my.theme.fromDesktop = true;
         xdg.configFile."hypr/bindings.lua" = {
