@@ -15,17 +15,8 @@
         name = "nh";
         runtimeInputs = [ pkgs.nh ];
         text = ''
-          [[ $1 == os && $2 == switch ]] || exec nh "$@"
-          FLAKE_DIR="''${!#}"
-          FLAKE_HOST=$(uname -n)
-          export FLAKE_DIR FLAKE_HOST NIXARCHY_FLAKE="$FLAKE_DIR"
-          # Upstream warns but continues when git add fails. Never switch an
-          # incomplete selection or silently fall back to a different flake.
-          cd "$FLAKE_DIR/hosts/$FLAKE_HOST"
-          git ls-files --error-unmatch nixarchy-apps.nix nixarchy/apps.nix >/dev/null
-          git diff --quiet -- nixarchy nixarchy-apps.nix
-          [[ -z $(git ls-files --others -- nixarchy) ]]
-          exec ${traitor}/bin/traitor re
+          [[ $1 == os && $2 == switch ]] || exec ${lib.getExe pkgs.nh} "$@"
+          exec ${traitor}/bin/traitor menu-switch "''${!#}"
         '';
       };
       guard =
@@ -35,7 +26,7 @@
           runtimeInputs = [ pkgs.gawk ] ++ inputs;
           text = ''
             nixarchy-branch-guard "$@"
-            ${builtins.readFile ./traitor-menu-guard.sh}
+            exec ${traitor}/bin/traitor menu-guard "$1"
           '';
         };
       inherit (config.my.host) hostName userName;
@@ -66,16 +57,15 @@
         { config, lib, ... }:
         {
           home.activation.traitorMenu = lib.hm.dag.entryBetween [ "nixarchySeed" ] [ "writeBoundary" ] ''
-            run ${
-              pkgs.writeShellApplication {
-                name = "traitor-menu-seed";
-                runtimeInputs = [
+            run ${pkgs.coreutils}/bin/env \
+              PATH=${
+                lib.makeBinPath [
+                  pkgs.coreutils
                   pkgs.util-linux
                   pkgs.diffutils
-                ];
-                text = builtins.readFile ./traitor-menu-seed.sh;
-              }
-            }/bin/traitor-menu-seed ${selections} \
+                ]
+              } \
+              ${traitor}/bin/traitor menu-seed ${selections} \
               ${lib.escapeShellArg "${flake}/hosts/${hostName}/nixarchy"} \
               ${lib.escapeShellArg "${config.xdg.configHome}/nixarchy"} \
               ${lib.escapeShellArg "${config.xdg.stateHome}/nixarchy/applied"}
@@ -152,7 +142,7 @@
                 ]
               }
               export NIXARCHY_TEMPLATES="$PWD/templates"
-              bash ${../tests/traitor-menu.sh} ${apply}/bin/nixarchy-apply ${./traitor-menu-seed.sh}
+              TRAITOR=${config.packages.traitor}/bin/traitor bash ${../tests/traitor-menu.sh} ${apply}/bin/nixarchy-apply
               touch "$out"
             '';
         traitor-flake-tools =

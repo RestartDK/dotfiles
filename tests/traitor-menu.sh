@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-apply=$1 seed=$2
+apply=$1
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 export HOME="$root/home" XDG_CONFIG_HOME="$root/config" XDG_STATE_HOME="$root/state"
@@ -40,6 +40,9 @@ refuse 'is not what you checked' --expect-sha256 apps=stale
 printf '  example.password = "not-a-real-credential";\n' >>"$menu/advanced.nix"
 refuse 'Not auto-staging custom content'
 install -m600 "$NIXARCHY_TEMPLATES/advanced-template.nix" "$menu/advanced.nix"
+sed -i 's/hello  #@pkg hello/hello  #@pkg other/' "$menu/home.nix"
+refuse 'Not auto-staging custom content'
+sed -i 's/hello  #@pkg other/hello  #@pkg hello/' "$menu/home.nix"
 touch "$base/nixarchy/personal.nix"
 refuse 'review untracked files'
 rm "$base/nixarchy/personal.nix"
@@ -63,12 +66,19 @@ run --release-home
 if grep -q './nixarchy/home.nix' "$base/nixarchy-apps.nix"; then exit 1; fi
 
 # A fresh checkout restores picks; subsequent Git edits cannot erase pending ones.
-restore_menu() { bash "$seed" "$PWD/$base/nixarchy" "$PWD/$base/nixarchy" "$menu" "$XDG_STATE_HOME/nixarchy/applied"; }
+applied=$XDG_STATE_HOME/nixarchy/applied
+restore_menu() { "$TRAITOR" menu-seed "$PWD/$base/nixarchy" "$PWD/$base/nixarchy" "$menu" "$applied"; }
 rm "$menu/apps.nix"
+(
+  flock -x 8
+  restore_menu
+  [[ ! -e $menu/apps.nix ]]
+) 8>"$applied/lock"
 restore_menu
 cmp "$menu/apps.nix" "$base/nixarchy/apps.nix"
 sed -i '/#@ firefox /s/firefox.enable/# firefox.enable/' "$menu/apps.nix"
 restore_menu
+grep -q '^ *# firefox.enable = true;' "$menu/apps.nix"
 run
 git show ":$base/nixarchy/apps.nix" | cmp - "$menu/apps.nix"
 printf '# manual edit\n' >>"$base/nixarchy/apps.nix"
