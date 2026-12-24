@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "dkumlin.theme-toggle",
+  "name": "Theme toggle",
+  "version": "1.0.0",
+  "author": "dkumlin",
+  "description": "Switch between the daytime and nighttime desktop themes.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "ThemeToggle.qml" },
+  "barWidget": {
+    "displayName": "Theme toggle",
+    "description": "Switch between light and dark mode",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "centerBegin"
+  }
+}

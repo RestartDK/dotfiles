@@ -13,10 +13,18 @@ in
 
     let
       user = config.my.host.userName;
-      bindings = pkgs.concatText "hypr-bindings.lua" [
-        "${config.programs.nixarchy.tree}/config/hypr/bindings.lua"
-        ../../config/hypr/bindings.lua
-      ];
+      darkman = config.home-manager.users.${user}.services.darkman;
+      bindings = pkgs.concatText "hypr-bindings.lua" (
+        [
+          "${config.programs.nixarchy.tree}/config/hypr/bindings.lua"
+          ../../config/hypr/bindings.lua
+        ]
+        ++ lib.optional darkman.enable (
+          pkgs.writeText "theme-toggle.lua" ''
+            o.bind("SUPER + ALT + T", "Toggle light and dark mode", "darkman toggle")
+          ''
+        )
+      );
       backgrounds = inputs.omarchy-backgrounds;
       themeDirs = lib.filterAttrs (name: type: type == "directory" && !(lib.hasPrefix "." name)) (
         builtins.readDir backgrounds
