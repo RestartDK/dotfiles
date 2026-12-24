@@ -6,7 +6,7 @@ umask 077
 source "$1/backup.sh"
 source "$1/database.sh"
 source "$1/native.sh"
-# shellcheck source=modules/hosts/srv-geisha/_backup/check.sh
+# shellcheck source=modules/hosts/srv-geisha/backup/check.sh
 source "$2"
 name=geisha
 snapshot_host=srv-geisha
