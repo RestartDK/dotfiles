@@ -61,6 +61,10 @@ in
             placement = "left";
           };
         };
+        xdg.configFile."omarchy/icons/papercraft" = {
+          source = ../../config/omarchy/icons/papercraft;
+          recursive = true;
+        };
         xdg.configFile."omarchy/hooks/post-boot.d/named-workspaces" = {
           executable = true;
           text = ''
