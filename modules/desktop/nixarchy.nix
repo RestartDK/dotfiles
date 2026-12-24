@@ -7,12 +7,14 @@ in
     {
       config,
       lib,
+      nixarchyPkgs,
       pkgs,
       ...
     }:
 
     let
       user = config.my.host.userName;
+      navigation = pkgs.callPackage ../../packages/omarchy-navigation { };
       bindings = pkgs.concatText "hypr-bindings.lua" [
         "${config.programs.nixarchy.tree}/config/hypr/bindings.lua"
         ../../config/hypr/bindings.lua
@@ -35,6 +37,14 @@ in
         inherit user;
         displayManagerBackend = "greetd";
         apps._1password.enable = true;
+        # Only the main shell owns menu input, not its covers or other Qt apps.
+        package = nixarchyPkgs.omarchy.overrideAttrs (old: {
+          postInstall = old.postInstall + ''
+            substituteInPlace "$out/share/omarchy/bin/omarchy-launch-shell" \
+              --replace-fail 'systemd-cat -t omarchy-shell -- quickshell' \
+              'systemd-cat -t omarchy-shell -- env QT_PLUGIN_PATH="${navigation}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_QPA_GENERIC_PLUGINS="omarchy-navigation''${QT_QPA_GENERIC_PLUGINS:+,$QT_QPA_GENERIC_PLUGINS}" quickshell'
+          '';
+        });
       };
 
       # Omarchy ships stills separately. Mirror its package layout for omarchy-theme-set.
