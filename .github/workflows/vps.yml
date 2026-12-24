@@ -3,24 +3,15 @@ name: VPS verification
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - modules/hosts/srv-geisha/**
-      - tests/srv-geisha/**
-      - modules/deploy/vps.nix
-      - modules/deploy/_vps/**
-      - modules/server/**
-      - .github/workflows/vps.yml
-      - bin/traitor
-      - modules/fleet.nix
-      - flake.nix
-      - flake.lock
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -36,7 +27,4 @@ jobs:
         with:
           extra-conf: |
             access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
-      - run: ./bin/traitor verify "$TARGET" policy
-      - run: ./bin/traitor verify "$TARGET" storage-vm
-      - run: ./bin/traitor verify "$TARGET" services-vm
-      - run: ./bin/traitor verify "$TARGET" closures
+      - run: ./bin/traitor verify "$TARGET"

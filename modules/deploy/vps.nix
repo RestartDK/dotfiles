@@ -19,12 +19,13 @@ let
       host = self.nixosConfigurations.${name};
       inherit (host) pkgs;
       inherit (host.config.my.host) userName;
-      inherit (config.private.hosts.${spec.alias}) sshHostKey;
+      inherit (config.private.hosts.${spec.alias}) sshHostKey tailnet;
       pin = pkgs.writeText "${name}-known-hosts" "${name} ${sshHostKey}\n";
       sshOpts = [
         "-oBatchMode=yes"
         "-oStrictHostKeyChecking=yes"
         "-oHostKeyAlias=${name}"
+        "-oHostName=${tailnet}"
         "-oUserKnownHostsFile=${pin}"
         "-oGlobalKnownHostsFile=/dev/null"
         "-oUpdateHostKeys=no"
@@ -43,6 +44,7 @@ let
       activate = ''
         ${guard}
         ${native}/deploy-rs-activate
+        test "$(readlink -f /run/current-system)" = ${host.config.system.build.toplevel}
         for unit in ${lib.escapeShellArgs spec.requiredUnits}; do
           systemctl is-active --quiet -- "$unit"
         done
@@ -56,7 +58,19 @@ let
         name = "${name}-preflight";
         runtimeInputs = [ pkgs.openssh ];
         text = ''
-          exec ssh ${lib.escapeShellArgs sshOpts} ${lib.escapeShellArg "${userName}@${name}"} \
+          user=${lib.escapeShellArg userName}
+          if (( $# )); then
+            ${
+              if spec.autoDeploy then
+                ''
+                  [[ $# == 1 && $1 == --automatic ]]
+                  user=${lib.escapeShellArg host.config.my.deploy.userName}
+                ''
+              else
+                "exit 2"
+            }
+          fi
+          exec ssh ${lib.escapeShellArgs sshOpts} "$user@${name}" \
             'sudo -n bash -s' < ${pkgs.writeText "${name}-guard" guard}
         '';
       };
@@ -91,6 +105,11 @@ in
         options = {
           alias = lib.mkOption { type = types.str; };
           autoDeploy = lib.mkEnableOption "automatic deployment after cutover";
+          deployKey = lib.mkOption {
+            type = types.nullOr types.path;
+            default = null;
+            description = "Dedicated automation public key from the private input, provisioned before cutover.";
+          };
           unlockFile = lib.mkOption { type = types.str; };
           preflight = lib.mkOption {
             type = types.lines;

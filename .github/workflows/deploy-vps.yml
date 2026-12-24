@@ -1,0 +1,76 @@
+name: Deploy VPS
+
+on:
+  workflow_run:
+    workflows: [VPS verification]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: rollout-vps-${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha && 'main' || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  plan:
+    uses: ./.github/workflows/deployment-plan.yml
+    with:
+      group: vps
+    secrets:
+      DOTFILES_PRIVATE_TOKEN: ${{ secrets.DOTFILES_PRIVATE_TOKEN }}
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.hosts != '' && needs.plan.outputs.hosts != '[]'
+    runs-on: ubuntu-latest
+    environment: vps-deploy
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.plan.outputs.hosts) }}
+    env:
+      TARGET: ${{ matrix.host }}
+      GROUP: vps
+      REVISION: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@v3.21.9
+        with:
+          extra-conf: |
+            access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
+      - name: Recheck revision and last healthy deployment
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/rollout.sh check
+      - if: steps.gate.outputs.output != ''
+        uses: tailscale/github-action@306e68a486fd2350f2bfc3b19fcd143891a4a2d8
+        with:
+          oauth-client-id: ${{ secrets.VPS_TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.VPS_TS_AUDIENCE }}
+          tags: tag:vps-deploy
+      - if: steps.gate.outputs.output != ''
+        uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          log-public-key: false
+      - name: Deploy the verified VPS revision
+        if: steps.gate.outputs.output != ''
+        run: ./bin/traitor deploy "$TARGET" --automatic
+      - name: Record healthy output
+        if: success() && steps.gate.outputs.output != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYSTEM_OUTPUT: ${{ steps.gate.outputs.output }}
+        run: bash .github/scripts/rollout.sh record

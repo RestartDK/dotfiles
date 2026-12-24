@@ -54,7 +54,7 @@ Directories that hold config are linked recursively, so the target is a real dir
 ```bash
 ./bin/traitor re
 ./bin/traitor check
-./bin/traitor deploy <host> --remote-build
+./bin/traitor deploy hatchi --remote-build
 ./bin/traitor update
 ./bin/traitor rollback
 ```
@@ -86,9 +86,11 @@ The Nix code follows the [dendritic pattern](https://github.com/mightyiam/dendri
 
 ## CI and deployment
 
-Fleet CI evaluates the fleet's Linux and Darwin hosts and builds Hatchi. `modules/deploy/homelab.nix` owns the default deploy-rs targets. Adding an SSH alias does not add a fleet member. `modules/deploy/vps.nix` owns a separate set of targets. The VPS workflow verifies pull requests and manual runs without deployment credentials. Manual workflow runs do not deploy.
+`modules/deploy/homelab.nix` owns the default deploy-rs targets, Hatchi and Nana. `modules/deploy/vps.nix` owns the separate VPS group. Adding an SSH alias does not add a fleet member. Laptops update separately.
 
-After CI passes on a push to `main`, the server and gaming desktop each build and activate their own configuration. Laptops update separately.
+Both groups verify pull requests and pushes to `main`. Only a successful same-repository push to `main` can start its group's rollout. Manual verification cannot deploy. The planner compares each enabled host's NixOS system output with its last healthy GitHub deployment, not the files touched or the previous commit. No history means an initial rollout for enabled hosts. Subsequent unchanged outputs skip SSH, including Wake-on-LAN. A failed rollout does not advance that host's baseline.
+
+The workflow summary shows why each host was selected or skipped. The baseline records what CI last verified, not the live state after a manual rollback or a runtime secret rotation. Use `traitor deploy hatchi`, `traitor deploy nana` or `traitor deploy geisha` to target one host explicitly. The full `srv-` names work too. Homelab `--dry-run` uses deploy-rs remote dry activation. VPS `--dry-run` builds and verifies the candidate locally without SSH or activation.
 
 ## Geisha SSH access
 
@@ -100,9 +102,9 @@ If Geisha's SSH host key changes, verify the new key independently before updati
 
 ## Geisha migration and deployment
 
-Geisha is not a fleet target. Pushes limited to the Geisha host, its tests, VPS deployment files or the VPS workflow skip the homelab rollout. Shared changes still follow fleet CI. No push deploys Geisha. Keep `vps.srv-geisha.autoDeploy` off through migration.
+Geisha is not a homelab target. `vps.srv-geisha.autoDeploy` is off and `deployKey` is null. Keep both that way through migration. There is no automation account while the key is unset.
 
-Run these checks from an x86_64-linux checkout without contacting the VPS:
+Run `./bin/traitor verify geisha` from an x86_64-linux checkout with KVM for all four checks, or select one. None contacts the VPS:
 
 - `./bin/traitor verify srv-geisha policy` checks access, deployment refusals, synthetic disk layouts, installer proof validation and backup inventory coverage.
 - `./bin/traitor verify srv-geisha storage-vm` tests guarded mounts and recovery in a disposable NixOS VM with KVM.
@@ -154,9 +156,18 @@ Register probes and units through `server.monitoring.http`, `.tcp` and `.units`.
 
 ### Subsequent releases
 
-Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main` run `./bin/traitor deploy-vps srv-geisha --confirm-deploy`. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
+Only after acceptance, provision `/var/lib/geisha/deploy-enabled` on the target as a regular root-owned 0600 file containing `srv-geisha`. Remove it to lock deployments. From a clean, synchronized `main`, run `./bin/traitor deploy geisha` and type `srv-geisha` at the prompt. It builds locally, pins SSH, checks the remote marker before copying and during activation, and uses deploy-rs rollback. Keep the previous generation and console access until health checks pass. The two authorized administrator keys have passwordless sudo; the shared key is source-restricted.
 
 Caddy handles automatic HTTPS for named app virtual hosts. Its health endpoint, Prometheus and both exporters listen only on loopback. Inspect `/alerts` on local port 9090 over a Mac SSH tunnel. Blackbox probes Caddy and the tailnet SSH port. Geisha reports the last successful upload; Hatchi reports the time of the last snapshot it successfully restored. Both alert after 30 hours. Require a manual `geisha-backup.service` run on Geisha and `geisha-verify.service` on Hatchi after importing application data. Configure independent external uptime and alert delivery before relying on local monitoring for outages.
+
+### Enabling automatic VPS deployment
+
+After cutover and recovery acceptance, use two reviewed changes:
+
+1. Configure the `vps-deploy` GitHub environment for protected `main` only. Provide a dedicated `VPS_SSH_PRIVATE_KEY`, `VPS_TS_OAUTH_CLIENT_ID` and `VPS_TS_AUDIENCE`. Limit the `tag:vps-deploy` workload identity to SSH on this host. Pin the matching Ed25519 public key in the private input and set `vps.srv-geisha.deployKey` to that file via `config.private.sshPublicKeys`. This provisions a root-equivalent `vps-deploy` account, not the homelab or operator identity. Leave `autoDeploy` false, apply manually and verify the account and rollback path.
+2. Set `autoDeploy = true` in `modules/hosts/srv-geisha/vps.nix`. The first successful VPS verification on `main` can now deploy. Each group queues its own rollouts so a new plan cannot race an earlier deployment. The workflow rechecks the revision and last healthy output before using deployment credentials. The host unlock and data guard still apply. A successful activation must match the planned system and pass the unit checks before recording success.
+
+Remove the host unlock to stop future activations immediately. Set `autoDeploy = false` to stop scheduling them. Removing `deployKey` also requires a manual release to remove the account.
 
 ## Waking Nana
 

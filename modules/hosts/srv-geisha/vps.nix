@@ -5,6 +5,7 @@ in
 {
   vps.srv-geisha = {
     alias = "geisha";
+    deployKey = null;
     # Enabling this opts the host into automatic rollout. Keep off through migration.
     autoDeploy = false;
     unlockFile = "/var/lib/geisha/deploy-enabled";

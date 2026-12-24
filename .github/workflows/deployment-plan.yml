@@ -1,0 +1,45 @@
+name: Plan deployment
+
+on:
+  workflow_call:
+    inputs:
+      group:
+        type: string
+        required: true
+    secrets:
+      DOTFILES_PRIVATE_TOKEN:
+        required: true
+    outputs:
+      hosts:
+        value: ${{ jobs.plan.outputs.hosts }}
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  plan:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      hosts: ${{ steps.select.outputs.hosts }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@v3.21.9
+        with:
+          extra-conf: |
+            access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GROUP: ${{ inputs.group }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/rollout.sh plan

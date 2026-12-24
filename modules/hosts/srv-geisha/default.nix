@@ -111,7 +111,7 @@ in
           };
         };
         srv-geisha-policy = import ../../../tests/srv-geisha/policy.nix {
-          inherit (config.vps.srv-geisha) autoDeploy;
+          inherit (config.vps.srv-geisha) autoDeploy deployKey;
           inherit
             self
             pkgs
