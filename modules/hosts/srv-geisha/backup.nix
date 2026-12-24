@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   inherit (config.flake.modules.nixos) server-backup;
+  inherit (config.server) geishaInventoryCheck;
   receiver = config.private.hosts.hatchi.tailnet;
   groups =
     kind:
@@ -13,7 +14,14 @@ let
     pkgs: registrations: pkgs.writeText "geisha-backup-groups.json" (builtins.toJSON registrations);
 in
 {
-  flake.modules.nixos.srv-geisha =
+  options.server.geishaInventoryCheck = lib.mkOption {
+    type = lib.types.path;
+    readOnly = true;
+    description = "Geisha inventory validation library shared by backup and independent recovery.";
+  };
+  config.server.geishaInventoryCheck = ./backup/check.sh;
+
+  config.flake.modules.nixos.srv-geisha =
     { config, pkgs, ... }:
     {
       imports = [ server-backup ];
@@ -28,7 +36,7 @@ in
           inventoryCheck = ''
             readonly expected_receiver=${lib.escapeShellArg receiver}
             readonly required_groups=${requiredGroups pkgs config.geisha.backup}
-            ${builtins.readFile ./_backup/check.sh}
+            ${builtins.readFile geishaInventoryCheck}
           '';
         };
         systemd.services.geisha-backup = {
@@ -49,7 +57,7 @@ in
       };
     };
 
-  perSystem =
+  config.perSystem =
     { pkgs, ... }:
     let
       registrations = requiredGroups pkgs {
@@ -75,7 +83,7 @@ in
               nativeBuildInputs = [ pkgs.jq ];
             }
             ''
-              bash ${../../../tests/srv-geisha/backup.sh} ${../../server/_backup} ${./_backup/check.sh} ${./_migration/backup.sh} ${registrations}
+              bash ${../../../tests/srv-geisha/backup.sh} ${../../server/backup} ${geishaInventoryCheck} ${./migration/backup.sh} ${registrations}
               touch "$out"
             '';
       };

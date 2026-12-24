@@ -46,7 +46,7 @@ let
         ${native}/deploy-rs-activate
         test "$(readlink -f /run/current-system)" = ${host.config.system.build.toplevel}
         for unit in ${lib.escapeShellArgs spec.requiredUnits}; do
-          systemctl is-active --quiet "$unit"
+          systemctl is-active --quiet -- "$unit"
         done
       '';
     in
@@ -115,7 +115,12 @@ in
             type = types.lines;
             default = "";
           };
-          requiredUnits = lib.mkOption { type = types.nonEmptyListOf types.str; };
+          requiredUnits = lib.mkOption {
+            type = types.nonEmptyListOf (
+              types.strMatching "[a-zA-Z0-9@_:.-]+[.](service|socket|device|mount|automount|swap|target|path|timer|scope|slice)"
+            );
+            description = "Concrete systemd unit names that must be active after deployment.";
+          };
         };
       }
     );

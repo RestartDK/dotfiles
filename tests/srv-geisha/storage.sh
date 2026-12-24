@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 storage=$1
-# shellcheck source=modules/hosts/srv-geisha/_storage/checks.sh
+# shellcheck source=modules/hosts/srv-geisha/storage/checks.sh
 source "$storage/checks.sh"
 
 reject() {

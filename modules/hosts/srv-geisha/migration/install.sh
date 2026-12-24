@@ -133,9 +133,9 @@ cached_system() {
   nix --offline --store local path-info --recursive "$system" >/dev/null
   export PATH="$tools:$system/sw/bin"
   exec bash -euc '
-    storage=modules/hosts/srv-geisha/_storage
+    storage=modules/hosts/srv-geisha/storage
     source "$storage/checks.sh"
-    source modules/hosts/srv-geisha/_migration/install.sh
+    source modules/hosts/srv-geisha/migration/install.sh
     install_geisha "$@"
   ' geisha "$system" "$pin" "$@"
 }
@@ -154,7 +154,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   esac
   umask 077
   exec unshare --mount --propagation private --net -- bash -euc '
-    source modules/hosts/srv-geisha/_migration/install.sh
+    source modules/hosts/srv-geisha/migration/install.sh
     cached_system "$@"
   ' geisha "$@"
 fi

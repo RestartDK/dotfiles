@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154
-# shellcheck source=modules/hosts/srv-geisha/_migration/install.sh
+# shellcheck source=modules/hosts/srv-geisha/migration/install.sh
 source "$2"
 
 printf -v hash '%064d' 0

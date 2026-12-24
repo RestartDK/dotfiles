@@ -304,9 +304,9 @@ run_install() (
     fi
     vps_checkout "$(resolve_flake_dir)"
     if [[ $2 != --confirm-install ]]; then
-      exec bash modules/hosts/srv-geisha/_migration/install.sh "$2"
+      exec bash modules/hosts/srv-geisha/migration/install.sh "$2"
     fi
-    exec bash modules/hosts/srv-geisha/_migration/install.sh
+    exec bash modules/hosts/srv-geisha/migration/install.sh
   fi
   if (($# != 3)) || [[ $1 != srv-hatchi || $3 != --confirm-destroy ]]; then
     echo "traitor: install requires 'srv-hatchi root@HOST --confirm-destroy'" >&2

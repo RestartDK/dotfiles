@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034,SC2154
-# shellcheck source=modules/hosts/srv-geisha/_migration/backup.sh
+# shellcheck source=modules/hosts/srv-geisha/migration/backup.sh
 source "$4"
 restore_admin=geisha_restore
 data_uuid=$(cat /proc/sys/kernel/random/uuid)
