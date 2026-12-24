@@ -72,12 +72,14 @@
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
     # Rex terminal multiplexer: prebuilt CLI plus its home-manager module.
-    # Preview channel to match the Rex Beta app; the app itself is installed
-    # by hand because Rex ships no cask and the flake only packages the CLI.
+    # Preview channel to match the manually installed Rex Beta app on macOS.
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Keep Rex Rune's nixpkgs pin for its Rust and Zig toolchain.
+    rex-rune.url = "github:shuv1337/rex-rune/v0.23.1";
 
     nixarchy.url = "github:olafkfreund/nixarchy/release";
     nixarchy.inputs.nixpkgs.follows = "nixpkgs-unstable";
