@@ -9,9 +9,12 @@
         dark = {
           palette = "tokyo-dark";
           colors.dark_foreground = "#606994";
-          backgrounds."1-rainy-crossing.jpg" = pkgs.fetchurl {
-            url = "https://w.wallhaven.cc/full/og/wallhaven-ogw8p7.jpg";
-            hash = "sha256-76QG5qe8AiQDqgcqpY2oaZ7UenUPkqRZ02zYZ5MPWnA=";
+          backgrounds = {
+            "0-train-night.webp" = ../../theme/backgrounds/train-night.webp;
+            "1-rainy-crossing.jpg" = pkgs.fetchurl {
+              url = "https://w.wallhaven.cc/full/og/wallhaven-ogw8p7.jpg";
+              hash = "sha256-76QG5qe8AiQDqgcqpY2oaZ7UenUPkqRZ02zYZ5MPWnA=";
+            };
           };
         };
         light = {
@@ -25,6 +28,7 @@
             red = "#cf2359";
           };
           backgrounds = {
+            "0-train-day.webp" = ../../theme/backgrounds/train-day.webp;
             "1-morning.jpg" = pkgs.fetchurl {
               url = "https://w.wallhaven.cc/full/o3/wallhaven-o31e5p.jpg";
               hash = "sha256-lghAHIAe+jsi9ixgABiQH81L3mc63sDpxR15gHQcObg=";
