@@ -29,7 +29,7 @@
             restartUnits = [ "geisha-oncall-server.service" ];
           }
         ) secretKeys;
-        geisha.apps.oncall-server = {
+        server.apps.oncall-server = {
           package = packages.server;
           executable = "server";
           secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."oncall/${key}".path) secretKeys;

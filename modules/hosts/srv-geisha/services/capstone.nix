@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ config, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -9,7 +12,7 @@
     }:
     let
       cfg = config.geisha.capstone;
-      port = "13101";
+      app = config.services.capstone;
       secretKeys = {
         DATABASE_URL = "database-url";
         EXPORT_SECRET = "export-secret";
@@ -17,12 +20,14 @@
       };
     in
     {
+      imports = [ nixos.capstone ];
       options.geisha.capstone = {
         enable = lib.mkEnableOption "capstone on Geisha";
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
       };
       config = lib.mkMerge [
         {
+          services.capstone.enable = cfg.enable;
           geisha.postgres.capstone = lib.mkIf (cfg.enable || cfg.postgres.enable) {
             package = pkgs.postgresql_18;
             port = 13201;
@@ -37,16 +42,14 @@
               restartUnits = [ "geisha-capstone.service" ];
             }
           ) secretKeys;
-          geisha.apps.capstone = {
-            package = inputs.capstone.packages.x86_64-linux.default;
-            secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."capstone/${key}".path) secretKeys;
-            dependsOn = [ "geisha-capstone-postgres.service" ];
-            environment.PORT = port;
-            healthUrl = "http://127.0.0.1:${port}/";
+          services.capstone = {
+            port = lib.mkDefault 13101;
+            secretFiles = lib.mapAttrs (_: key: config.sops.secrets."capstone/${key}".path) secretKeys;
           };
+          server.apps.capstone.dependsOn = [ "geisha-capstone-postgres.service" ];
           geisha.sites."capstone.danielkumlin.com" = {
             visibility = lib.mkDefault "public";
-            extraConfig = "reverse_proxy 127.0.0.1:${port}";
+            extraConfig = "reverse_proxy 127.0.0.1:${toString app.port}";
           };
         })
       ];

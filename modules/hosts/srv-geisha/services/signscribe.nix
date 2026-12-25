@@ -19,7 +19,7 @@
             restartUnits = [ "geisha-signscribe.service" ];
           }
         );
-        geisha.apps.signscribe = {
+        server.apps.signscribe = {
           package = inputs.signscribe.packages.x86_64-linux.default;
           secretEnvironment.GOOGLE_API_KEY = config.sops.secrets."signscribe/google-api-key".path;
           credentials."gpc_creds.json" = config.sops.secrets."signscribe/gpc-creds-json".path;

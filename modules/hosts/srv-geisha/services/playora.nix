@@ -26,7 +26,7 @@
           key = "openai-api-key";
           restartUnits = [ "geisha-playora.service" ];
         };
-        geisha.apps.playora = lib.mkIf (cfg.package != null) {
+        server.apps.playora = lib.mkIf (cfg.package != null) {
           inherit (cfg) package;
           secretEnvironment.OPENAI_API_KEY = config.sops.secrets."playora/openai-api-key".path;
           environment.PORT = port;

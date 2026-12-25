@@ -34,7 +34,7 @@
             restartUnits = [ "geisha-complai.service" ];
           }
         ) secretKeys;
-        geisha.apps.complai = {
+        server.apps.complai = {
           package = inputs.complai.packages.x86_64-linux.default;
           executable = "compl.ai";
           persistent = true;

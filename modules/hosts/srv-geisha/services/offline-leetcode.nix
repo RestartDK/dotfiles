@@ -16,7 +16,7 @@
           key = "gpc-creds-json";
           restartUnits = [ "geisha-offline-leetcode.service" ];
         };
-        geisha.apps.offline-leetcode = {
+        server.apps.offline-leetcode = {
           package = inputs.offline-leetcode.packages.x86_64-linux.default;
           credentials."gpc_creds.json" = config.sops.secrets."offline-leetcode/gpc-creds-json".path;
           environment.PORT = port;

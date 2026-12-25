@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -11,9 +14,7 @@
       cfg = config.geisha.flox;
       packages = inputs.flox.packages.x86_64-linux;
       api = "api.flox.danielkumlin.com";
-      apiPort = "13104";
-      mlPort = "13105";
-      ml = "http://127.0.0.1:${mlPort}";
+      app = config.services.flox;
       backendKeys = {
         OPENAI_API_KEY = "openai-api-key";
         ESCALATION_PHONE_NUMBER = "escalation-phone-number";
@@ -29,6 +30,7 @@
       ];
     in
     {
+      imports = [ nixos.flox ];
       options.geisha.flox = {
         enable = lib.mkEnableOption "flox on Geisha";
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
@@ -40,6 +42,12 @@
       };
       config = lib.mkMerge [
         {
+          services.flox = {
+            inherit (cfg) enable;
+            worker.enable = cfg.worker.enable;
+            classifier.enable = cfg.classifier.enable;
+            simulator.enable = cfg.simulator.enable;
+          };
           geisha.postgres.flox = lib.mkIf (cfg.enable || cfg.postgres.enable) {
             package = pkgs.postgresql_15;
             port = 13203;
@@ -86,36 +94,26 @@
               restartUnits = [ "geisha-flox-backend.service" ];
             }
           ) backendKeys;
-          geisha.apps.flox-backend = {
-            package = packages.backend;
-            executable = "backend";
-            secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."flox/${key}".path) backendKeys // {
+          services.flox = {
+            port = lib.mkDefault 13104;
+            mlPort = lib.mkDefault 13105;
+            publicOrigin = "https://${api}";
+            secretFiles = lib.mapAttrs (_: key: config.sops.secrets."flox/${key}".path) backendKeys // {
               DATABASE_URL = config.sops.secrets."flox/database-url".path;
+              REDIS_URL = lib.mkIf (
+                cfg.worker.enable || cfg.classifier.enable
+              ) config.sops.secrets."flox/redis-url".path;
             };
-            dependsOn = dependencies;
-            environment = {
-              PORT = apiPort;
-              BACKEND_STARTUP_SEED_MODE = "off";
-              STATE_DB_FALLBACK_TO_MEMORY = "0";
-              ML_URL = ml;
-              BACKEND_PUBLIC_URL = "https://${api}";
-            };
-            healthUrl = "http://127.0.0.1:${apiPort}/health";
           };
-          geisha.apps.flox-ml = {
-            package = packages.ml;
-            executable = "ml";
-            environment.PORT = mlPort;
-            healthUrl = "http://127.0.0.1:${mlPort}/health";
-          };
+          server.apps.flox-backend.dependsOn = dependencies;
           geisha.sites = {
             ${api} = {
               visibility = lib.mkDefault "public";
-              extraConfig = "reverse_proxy 127.0.0.1:${apiPort}";
+              extraConfig = "reverse_proxy 127.0.0.1:${toString app.port}";
             };
             "ml.flox.danielkumlin.com" = {
               visibility = lib.mkDefault "public";
-              extraConfig = "reverse_proxy 127.0.0.1:${mlPort}";
+              extraConfig = "reverse_proxy 127.0.0.1:${toString app.mlPort}";
             };
             "flox.danielkumlin.com" = {
               visibility = lib.mkDefault "public";
@@ -124,37 +122,16 @@
           };
         })
         (lib.mkIf cfg.worker.enable {
-          geisha.apps.flox-worker = {
-            package = packages.worker;
-            executable = "worker";
-            secretEnvironment = {
-              DATABASE_URL = config.sops.secrets."flox/database-url".path;
-              REDIS_URL = config.sops.secrets."flox/redis-url".path;
-            };
-            dependsOn = dependencies;
-            environment = {
-              ML_URL = ml;
-              STATE_DB_FALLBACK_TO_MEMORY = "0";
-            };
-          };
+          server.apps.flox-worker.dependsOn = dependencies;
         })
-        # Neither old replica was running. Do not start a scheduler or inject telemetry as part of the backend cutover.
         (lib.mkIf cfg.classifier.enable {
-          geisha.apps.flox-classifier = {
-            package = packages.classifier;
-            executable = "classifier";
-            secretEnvironment.REDIS_URL = config.sops.secrets."flox/redis-url".path;
+          server.apps.flox-classifier = {
             persistent = true;
             dependsOn = [ "redis-flox.service" ];
           };
         })
         (lib.mkIf cfg.simulator.enable {
-          geisha.apps.flox-simulator = {
-            package = packages.simulator;
-            executable = "simulator";
-            dependsOn = [ "geisha-flox-backend.service" ];
-            environment.SIM_BACKEND_URL = "http://127.0.0.1:${apiPort}";
-          };
+          server.apps.flox-simulator.dependsOn = [ "geisha-flox-backend.service" ];
         })
       ];
     };

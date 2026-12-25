@@ -59,14 +59,14 @@ pkgs.testers.runNixOSTest {
     systemd.services.sops-install-secrets.preStart = ''
       if [ ! -e /run/probe.yaml ]; then ${encrypt} first; fi
     '';
-    geisha.apps.other = {
+    server.apps.other = {
       package = pkgs.writeShellScriptBin "other" ''
         test -s "$CREDENTIALS_DIRECTORY/other" || exit 1
         exec sleep infinity
       '';
       credentials.other = config.sops.secrets."probe/other".path;
     };
-    geisha.apps.probe = {
+    server.apps.probe = {
       package = probe;
       secretEnvironment.PROBE_INPUT = config.sops.secrets."probe/value".path;
       credentials."input.txt" = config.sops.secrets."probe/value".path;

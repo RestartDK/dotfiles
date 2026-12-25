@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ config, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -9,9 +12,7 @@
     }:
     let
       cfg = config.geisha.holodeck;
-      packages = inputs.holodeck.packages.x86_64-linux;
-      apiPort = "13102";
-      webPort = "13103";
+      app = config.services.holodeck;
       api = "api.holodeck.danielkumlin.com";
       web = "holodeck.danielkumlin.com";
       secretKeys = {
@@ -25,6 +26,7 @@
       };
     in
     {
+      imports = [ nixos.holodeck ];
       options.geisha.holodeck = {
         enable = lib.mkEnableOption "holodeck on Geisha";
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
@@ -33,6 +35,7 @@
       };
       config = lib.mkMerge [
         {
+          services.holodeck.enable = cfg.enable;
           geisha.postgres.holodeck = lib.mkIf (cfg.enable || cfg.postgres.enable) {
             package = pkgs.postgresql_15;
             port = 13202;
@@ -59,41 +62,25 @@
               restartUnits = [ "geisha-holodeck-backend.service" ];
             }
           ) secretKeys;
-          geisha.apps.holodeck-backend = {
-            package = packages.backend;
-            executable = "backend";
-            secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."holodeck/${key}".path) secretKeys;
-            dependsOn = [
-              "geisha-holodeck-postgres.service"
-              "redis-holodeck.service"
-            ];
-            environment = {
-              PORT = apiPort;
-              CACHE_USE_REDIS = "true";
-              SESSION_COOKIE_SECURE = "true";
-              WEBAPP_ORIGIN = "https://${web}";
-              BACKEND_PUBLIC_URL = "https://${api}";
-              OTEL_SDK_DISABLED = "true";
-            };
-            healthUrl = "http://127.0.0.1:${apiPort}/health";
+          services.holodeck = {
+            port = lib.mkDefault 13102;
+            webPort = lib.mkDefault 13103;
+            webappOrigin = "https://${web}";
+            publicOrigin = "https://${api}";
+            secretFiles = lib.mapAttrs (_: key: config.sops.secrets."holodeck/${key}".path) secretKeys;
           };
-          geisha.apps.holodeck-webapp = {
-            package = packages.webapp;
-            executable = "webapp";
-            environment = {
-              PORT = webPort;
-              BACKEND_PROXY_TARGET = "http://127.0.0.1:${apiPort}";
-            };
-            healthUrl = "http://127.0.0.1:${webPort}/api/health";
-          };
+          server.apps.holodeck-backend.dependsOn = [
+            "geisha-holodeck-postgres.service"
+            "redis-holodeck.service"
+          ];
           geisha.sites = {
             ${api} = {
               visibility = lib.mkDefault "public";
-              extraConfig = "reverse_proxy 127.0.0.1:${apiPort}";
+              extraConfig = "reverse_proxy 127.0.0.1:${toString app.port}";
             };
             ${web} = {
               visibility = lib.mkDefault "public";
-              extraConfig = "reverse_proxy 127.0.0.1:${webPort}";
+              extraConfig = "reverse_proxy 127.0.0.1:${toString app.webPort}";
             };
           };
         })

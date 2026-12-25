@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
   flake.modules.nixos.srv-geisha =
     {
@@ -10,7 +13,7 @@
     let
       cfg = config.geisha.dandori;
       packages = inputs.dandori.packages.x86_64-linux;
-      port = "13106";
+      app = config.services.dandori;
       api = "api.dandori.danielkumlin.com";
       web = "web.dandori.danielkumlin.com";
       secretKeys = {
@@ -22,12 +25,14 @@
       };
     in
     {
+      imports = [ nixos.dandori ];
       options.geisha.dandori = {
         enable = lib.mkEnableOption "dandori on Geisha";
         postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
       };
       config = lib.mkMerge [
         {
+          services.dandori.enable = cfg.enable;
           geisha.postgres.dandori = lib.mkIf (cfg.enable || cfg.postgres.enable) {
             package = pkgs.postgresql_15;
             port = 13204;
@@ -42,22 +47,17 @@
               restartUnits = [ "geisha-dandori-server.service" ];
             }
           ) secretKeys;
-          geisha.apps.dandori-server = {
-            package = packages.server;
-            executable = "server";
-            secretEnvironment = lib.mapAttrs (_: key: config.sops.secrets."dandori/${key}".path) secretKeys;
-            dependsOn = [ "geisha-dandori-postgres.service" ];
-            environment = {
-              PORT = port;
-              BETTER_AUTH_URL = "https://${api}";
-              CORS_ORIGIN = "https://${web}";
-            };
-            healthUrl = "http://127.0.0.1:${port}/";
+          services.dandori = {
+            port = lib.mkDefault 13106;
+            authOrigin = "https://${api}";
+            webappOrigin = "https://${web}";
+            secretFiles = lib.mapAttrs (_: key: config.sops.secrets."dandori/${key}".path) secretKeys;
           };
+          server.apps.dandori-server.dependsOn = [ "geisha-dandori-postgres.service" ];
           geisha.sites = {
             ${api} = {
               visibility = lib.mkDefault "public";
-              extraConfig = "reverse_proxy 127.0.0.1:${port}";
+              extraConfig = "reverse_proxy 127.0.0.1:${toString app.port}";
             };
             ${web} = {
               visibility = lib.mkDefault "public";
