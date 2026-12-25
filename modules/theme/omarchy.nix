@@ -10,7 +10,6 @@
     let
       inherit (config.my.theme) omarchy palettes;
       engine = osConfig.programs.nixarchyThemeEngine;
-      tree = osConfig.programs.nixarchy.tree;
 
       themeFiles =
         _: style:
@@ -33,31 +32,8 @@
 
       # Prepare GTK colors before publishing the mode so Hyprchroma doesn't
       # flip through the opposite mode to force apps to reload their CSS.
-      gtkSync = pkgs.writeShellScriptBin "omarchy-theme-set-gnome" ''
-        if ${lib.getExe pkgs.jq} -e '.frameworks.gtk' \
-          "''${XDG_STATE_HOME:-$HOME/.local/state}/hyprchroma/settings.json" >/dev/null; then
-          exec ${engine.package}/lib/hyprchroma/sync-gtk-theme
-        fi
-        exec ${tree}/bin/omarchy-theme-set-gnome
-      '';
-
-      # Keep the shell's input-transparent fade and failsafe on a separate socket.
-      cover = pkgs.runCommand "theme-transition" { } ''
-        mkdir "$out"
-        ln -s ${tree}/shell/* "$out/"
-        substitute ${tree}/shell/restart-cover.qml "$out/theme-cover.qml" \
-          --replace-fail restart-cover.sock theme-cover.sock
-      '';
-
-      switch = pkgs.writeShellApplication {
-        name = "omarchy-switch-mode";
-        runtimeInputs = [ pkgs.socat ] ++ lib.optional (engine.enable && engine.targets.gtk) gtkSync;
-        runtimeEnv = {
-          LIGHT_THEME = omarchy.light.palette;
-          DARK_THEME = omarchy.dark.palette;
-          THEME_COVER = "${cover}/theme-cover.qml";
-        };
-        text = builtins.readFile ../../config/omarchy/switch-mode.sh;
+      gtkSync = pkgs.linkFarm "omarchy-gtk-sync" {
+        omarchy-theme-set-gnome = "${engine.package}/lib/hyprchroma/sync-gtk-theme";
       };
     in
     {
@@ -79,7 +55,18 @@
 
       config = {
         my.theme.runtime = lib.mapAttrs (_: style: style.palette) omarchy;
-        xdg.configFile = lib.mkMerge (lib.mapAttrsToList themeFiles omarchy);
+        xdg.configFile = lib.mkMerge (
+          lib.mapAttrsToList themeFiles omarchy
+          ++ [
+            {
+              "omarchy/theme-toggle.json".text = builtins.toJSON {
+                inherit (config.my.theme.runtime) dark light;
+                darkman = lib.getExe config.services.darkman.package;
+                gtkPath = lib.optionalString (engine.enable && engine.targets.gtk) "${gtkSync}";
+              };
+            }
+          ]
+        );
 
         programs.nixarchy.defaultPluginSet.theme-toggle = {
           id = "dkumlin.theme-toggle";
@@ -95,11 +82,7 @@
             lng = 2.35;
             usegeoclue = false;
           };
-          # Keep the lock until the fade finishes, without passing it to apps.
-          scripts.omarchy = ''
-            exec ${lib.getExe' pkgs.util-linux "flock"} --close "$XDG_RUNTIME_DIR/omarchy-switch-mode.lock" \
-              ${lib.getExe switch} "$1"
-          '';
+          scripts.omarchy = ''exec omarchy-shell dkumlin.theme-toggle apply "$1"'';
         };
       };
     };

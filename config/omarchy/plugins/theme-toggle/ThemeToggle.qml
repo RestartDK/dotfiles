@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.Commons as Commons
 import qs.Ui
 
@@ -19,8 +18,8 @@ BarWidget {
     slotSize: Commons.Style.bar.statusSlot
     text: root.dark ? "\uf186" : "\uf185"
     tooltipText: strings.t(root.dark ? "switchToDay" : "switchToNight")
-    onPressed: function(button) {
-      if (button === Qt.LeftButton) Quickshell.execDetached(["darkman", "toggle"])
+    onPressed: function(mouseButton) {
+      if (mouseButton === Qt.LeftButton) Commons.IpcRegistry.call(root.moduleName, "toggle", [])
     }
   }
 }
