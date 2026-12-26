@@ -3,6 +3,14 @@ let
   inherit (config.flake.modules.nixos) server-backup;
   inherit (config.server) geishaInventoryCheck;
   receiver = config.private.hosts.hatchi.tailnet;
+  provisioned = builtins.pathExists ./backup.yaml && builtins.pathExists ../../../.sops.yaml;
+  backupKeys = [
+    "restic-repository"
+    "restic-password"
+    "restic-rest-password"
+    "restic-ca"
+    "backup-databases"
+  ];
   groups =
     kind:
     lib.mkOption {
@@ -21,6 +29,16 @@ in
   };
   config.server.geishaInventoryCheck = ./backup/check.sh;
 
+  config.vps.srv-geisha = {
+    requiredUnits = lib.mkIf provisioned [ "sops-install-secrets.service" ];
+    preflight = lib.mkIf (!provisioned) (
+      lib.mkBefore ''
+        echo 'Geisha needs an age policy and encrypted backup.yaml before deployment' >&2
+        exit 1
+      ''
+    );
+  };
+
   config.flake.modules.nixos.srv-geisha =
     { config, pkgs, ... }:
     {
@@ -31,6 +49,15 @@ in
         files = groups "file";
       };
       config = {
+        sops.secrets = lib.mkIf provisioned (
+          lib.genAttrs' backupKeys (
+            key:
+            lib.nameValuePair "geisha/${key}" {
+              inherit key;
+              sopsFile = ./backup.yaml;
+            }
+          )
+        );
         server.backup = {
           name = "geisha";
           inventoryCheck = ''
@@ -39,15 +66,12 @@ in
             ${builtins.readFile geishaInventoryCheck}
           '';
         };
+        geisha.unitPolicy.geisha-backup.secrets = true;
         systemd.services.geisha-backup = {
-          requires = [
-            "geisha-data.service"
-            "opnix-secrets.service"
-          ];
+          requires = [ "geisha-data.service" ];
           after = [
             "srv-geisha.mount"
             "geisha-data.service"
-            "opnix-secrets.service"
           ];
           bindsTo = [
             "srv-geisha.mount"

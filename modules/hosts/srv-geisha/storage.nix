@@ -106,8 +106,10 @@
           pkgs.runCommand "srv-geisha-storage"
             {
               nativeBuildInputs = [
+                pkgs.age
                 pkgs.jq
                 pkgs.openssh
+                pkgs.sops
                 pkgs.util-linux
               ];
             }

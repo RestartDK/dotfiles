@@ -94,7 +94,9 @@ pkgs.testers.runNixOSTest {
 
     hatchi.start()
     hatchi.wait_for_unit("multi-user.target")
-    hatchi.wait_for_unit("restic-rest-server.socket")
+    # The device event can arrive after multi-user.target, before systemd has
+    # queued a socket job. Require automatic activation, never start it here.
+    hatchi.wait_until_succeeds("systemctl is-active --quiet restic-rest-server.socket", timeout=30)
     hatchi.succeed(
         "mountpoint -q /srv",
         "ip netns add client",
@@ -157,15 +159,15 @@ pkgs.testers.runNixOSTest {
     with subtest("Hatchi restores and prunes independently even with Geisha offline"):
         hatchi.succeed(
             f"{restic} key add --new-password-file /run/recovery-password",
-            "install -d -m0700 /run/geisha-onepassword",
-            "install -m0400 /run/client-password /run/geisha-onepassword/restic-rest-password",
-            "install -m0400 /run/repository-password /run/geisha-onepassword/restic-password",
-            "install -m0400 ${certFile} /run/geisha-onepassword/restic-ca",
-            f"umask 077; echo rest:{endpoint}/geisha/ > /run/geisha-onepassword/restic-repository",
+            "install -d -m0700 /run/secrets/geisha",
+            "install -m0400 /run/client-password /run/secrets/geisha/restic-rest-password",
+            "install -m0400 /run/repository-password /run/secrets/geisha/restic-password",
+            "install -m0400 ${certFile} /run/secrets/geisha/restic-ca",
+            f"umask 077; echo rest:{endpoint}/geisha/ > /run/secrets/geisha/restic-repository",
             f"{client} ${sender}",
             "test -s /sender-metrics/backup.prom",
             "ip -n client link set tailscale0 down",
-            "rm -rf /run/geisha-onepassword /run/client-password /run/repository-password /fixture",
+            "rm -rf /run/secrets/geisha /run/client-password /run/repository-password /fixture",
             "systemctl start geisha-prune.service",
             "grep -q '^geisha_restored_snapshot_seconds ' /var/lib/geisha-recovery-metrics/restore.prom",
             "promtool test rules /etc/recovery-test.yml",

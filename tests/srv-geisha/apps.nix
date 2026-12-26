@@ -71,7 +71,11 @@ let
   );
   full = withApps (
     lib.recursiveUpdate rollout {
+      capstone.exports = true;
+      holodeck.textToSpeech = true;
       flox = {
+        openai = true;
+        voice = true;
         classifier.enable = true;
         simulator.enable = true;
         worker.enable = true;
@@ -163,6 +167,68 @@ assert absent partial (
     "redis-holodeck"
   ]
 );
+assert !(host.config.sops.secrets ? "flox/redis-acl");
+assert
+  builtins.attrNames (removeAttrs partial.sops.secrets (builtins.attrNames host.config.sops.secrets))
+  == [
+    "flox/redis-acl"
+  ];
+assert
+  partial.systemd.services.redis-flox.serviceConfig.LoadCredential == [
+    "users.acl:/run/secrets/flox/redis-acl"
+  ];
+assert !(initial.sops.secrets ? "capstone/export-secret");
+assert !(initial.sops.secrets ? "holodeck/elevenlabs-api-key");
+assert !(initial.server.apps.capstone.secretEnvironment ? EXPORT_SECRET);
+assert !(initial.server.apps.holodeck-backend.secretEnvironment ? ELEVENLABS_API_KEY);
+assert
+  initial.systemd.services.geisha-flox-backend.serviceConfig.LoadCredential == [
+    "env-DATABASE_URL:/run/secrets/flox/database-url"
+  ];
+assert
+  full.server.apps.capstone.secretEnvironment.EXPORT_SECRET == "/run/secrets/capstone/export-secret";
+assert
+  full.server.apps.holodeck-backend.secretEnvironment.ELEVENLABS_API_KEY
+  == "/run/secrets/holodeck/elevenlabs-api-key";
+assert
+  full.server.apps.flox-backend.secretEnvironment.OPENAI_API_KEY
+  == "/run/secrets/flox/openai-api-key";
+assert
+  full.server.apps.flox-backend.secretEnvironment.ELEVENLABS_WEBHOOK_SECRET
+  == "/run/secrets/flox/elevenlabs-webhook-secret";
+assert !(full.server.apps.flox-backend.secretEnvironment ? REDIS_URL);
+assert !(initial.sops.secrets ? "umami/two-factor-encryption-key");
+assert lib.elem "twoFactorEncryptionKey:/run/secrets/umami/two-factor-encryption-key"
+  full.systemd.services.umami.serviceConfig.LoadCredential;
+assert
+  full.sops.secrets."flox/database-url".restartUnits == [
+    "geisha-flox-backend.service"
+    "geisha-flox-worker.service"
+  ];
+assert
+  sorted full.systemd.services.geisha-flox-worker.serviceConfig.LoadCredential == [
+    "env-DATABASE_URL:/run/secrets/flox/database-url"
+    "env-REDIS_URL:/run/secrets/flox/redis-url"
+  ];
+assert lib.all
+  (
+    name:
+    lib.elem "gpc_creds.json:/run/secrets/${name}/gpc-creds-json"
+      full.systemd.services."geisha-${name}".serviceConfig.LoadCredential
+  )
+  [
+    "offline-leetcode"
+    "signscribe"
+  ];
+assert full.services.sparkyfitness.environmentFile == "/run/secrets/sparkyfitness/environment-file";
+assert lib.all (
+  secret:
+  lib.all (
+    unitName:
+    lib.elem "sops-install-secrets.service"
+      full.systemd.services.${lib.removeSuffix ".service" unitName}.after
+  ) secret.restartUnits
+) (builtins.attrValues full.sops.secrets);
 assert partial.services.redis.servers.flox.appendOnly;
 assert partial.systemd.services ? geisha-holodeck-postgres;
 assert groupNames partial "postgres" == [ "holodeck" ];

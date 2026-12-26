@@ -11,10 +11,18 @@
         enable = lib.mkEnableOption "signscribe on Geisha";
       };
       config = lib.mkIf cfg.enable {
-        geisha.apps.signscribe = {
+        sops.secrets = lib.genAttrs' [ "google-api-key" "gpc-creds-json" ] (
+          key:
+          lib.nameValuePair "signscribe/${key}" {
+            inherit key;
+            sopsFile = ./signscribe.yaml;
+            restartUnits = [ "geisha-signscribe.service" ];
+          }
+        );
+        server.apps.signscribe = {
           package = inputs.signscribe.packages.x86_64-linux.default;
-          envFile = true;
-          credentials."gpc_creds.json" = "signscribe.json";
+          secretEnvironment.GOOGLE_API_KEY = config.sops.secrets."signscribe/google-api-key".path;
+          credentials."gpc_creds.json" = config.sops.secrets."signscribe/gpc-creds-json".path;
           environment.PORT = port;
           healthUrl = "http://127.0.0.1:${port}/";
         };

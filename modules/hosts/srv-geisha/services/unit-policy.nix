@@ -1,6 +1,11 @@
 {
   flake.modules.nixos.geisha-unit-policy =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (lib) mkOption types;
       policy = types.submodule {
@@ -10,7 +15,7 @@
             default = null;
             description = "Restore marker required before starting this service.";
           };
-          secrets = lib.mkEnableOption "waiting for the OpNix credentials";
+          secrets = lib.mkEnableOption "waiting for SOPS credentials";
           dependsOn = mkOption {
             type = types.listOf types.str;
             default = [ ];
@@ -28,12 +33,20 @@
               "srv-geisha.mount"
               "geisha-data.service"
             ];
-          secrets = lib.optional cfg.secrets "opnix-secrets.service";
+          secrets = lib.optional cfg.secrets "sops-install-secrets.service";
         in
         {
           after = dependencies ++ secrets;
           bindsTo = dependencies;
-          requires = secrets;
+          # Requires= would restart every consumer whenever any secret rotates.
+          # Order startup, reject stale files on failure, and let restartUnits
+          # select only the consumers of changed values.
+          wants = secrets;
+          serviceConfig.ExecStartPre = lib.mkIf cfg.secrets (
+            lib.mkBefore [
+              "${pkgs.systemd}/bin/systemctl is-active --quiet sops-install-secrets.service"
+            ]
+          );
           # Assertions (not Conditions): a failed restore must also stop dependent writers.
           unitConfig = lib.mkIf restored {
             AssertFileNotEmpty = [ "/var/lib/geisha/restored/${cfg.restored}" ];
@@ -53,11 +66,6 @@
           type = types.str;
           readOnly = true;
           default = "/srv/geisha/apps";
-        };
-        secretRoot = mkOption {
-          type = types.str;
-          readOnly = true;
-          default = "/run/geisha-onepassword";
         };
       };
       config.systemd.services = lib.mapAttrs service config.geisha.unitPolicy;
