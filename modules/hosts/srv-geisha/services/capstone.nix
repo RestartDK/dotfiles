@@ -20,14 +20,21 @@ in
         options.services.capstone = {
           enable = lib.mkEnableOption "Capstone";
           port = mkOption { type = types.port; };
-          secretFiles = lib.genAttrs [ "DATABASE_URL" "EXPORT_SECRET" "GOOGLE_GENERATIVE_AI_API_KEY" ] (
-            _: mkOption { type = types.strMatching "/[^[:space:]:]+"; }
-          );
+          secretFiles =
+            lib.genAttrs [ "DATABASE_URL" "GOOGLE_GENERATIVE_AI_API_KEY" ] (
+              _: mkOption { type = types.strMatching "/[^[:space:]:]+"; }
+            )
+            // {
+              EXPORT_SECRET = mkOption {
+                type = types.nullOr (types.strMatching "/[^[:space:]:]+");
+                default = null;
+              };
+            };
         };
         config.server.apps.capstone = lib.mkIf cfg.enable {
           package = inputs.capstone.packages.${pkgs.stdenv.hostPlatform.system}.default;
           environment.PORT = toString cfg.port;
-          secretEnvironment = cfg.secretFiles;
+          secretEnvironment = lib.filterAttrs (_: path: path != null) cfg.secretFiles;
           healthUrl = "http://127.0.0.1:${toString cfg.port}/";
         };
       };
@@ -44,14 +51,17 @@ in
         app = config.services.capstone;
         secretKeys = {
           DATABASE_URL = "database-url";
-          EXPORT_SECRET = "export-secret";
           GOOGLE_GENERATIVE_AI_API_KEY = "google-generative-ai-api-key";
+        }
+        // lib.optionalAttrs cfg.exports {
+          EXPORT_SECRET = "export-secret";
         };
       in
       {
         imports = [ nixos.capstone ];
         options.geisha.capstone = {
           enable = lib.mkEnableOption "capstone on Geisha";
+          exports = lib.mkEnableOption "authenticated Capstone study exports";
           postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
         };
         config = lib.mkMerge [

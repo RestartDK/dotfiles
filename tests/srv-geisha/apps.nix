@@ -71,7 +71,11 @@ let
   );
   full = withApps (
     lib.recursiveUpdate rollout {
+      capstone.exports = true;
+      holodeck.textToSpeech = true;
       flox = {
+        openai = true;
+        voice = true;
         classifier.enable = true;
         simulator.enable = true;
         worker.enable = true;
@@ -173,6 +177,26 @@ assert
   partial.systemd.services.redis-flox.serviceConfig.LoadCredential == [
     "users.acl:/run/secrets/flox/redis-acl"
   ];
+assert !(initial.sops.secrets ? "capstone/export-secret");
+assert !(initial.sops.secrets ? "holodeck/elevenlabs-api-key");
+assert !(initial.server.apps.capstone.secretEnvironment ? EXPORT_SECRET);
+assert !(initial.server.apps.holodeck-backend.secretEnvironment ? ELEVENLABS_API_KEY);
+assert
+  initial.systemd.services.geisha-flox-backend.serviceConfig.LoadCredential == [
+    "env-DATABASE_URL:/run/secrets/flox/database-url"
+  ];
+assert
+  full.server.apps.capstone.secretEnvironment.EXPORT_SECRET == "/run/secrets/capstone/export-secret";
+assert
+  full.server.apps.holodeck-backend.secretEnvironment.ELEVENLABS_API_KEY
+  == "/run/secrets/holodeck/elevenlabs-api-key";
+assert
+  full.server.apps.flox-backend.secretEnvironment.OPENAI_API_KEY
+  == "/run/secrets/flox/openai-api-key";
+assert
+  full.server.apps.flox-backend.secretEnvironment.ELEVENLABS_WEBHOOK_SECRET
+  == "/run/secrets/flox/elevenlabs-webhook-secret";
+assert !(full.server.apps.flox-backend.secretEnvironment ? REDIS_URL);
 assert !(initial.sops.secrets ? "umami/two-factor-encryption-key");
 assert lib.elem "twoFactorEncryptionKey:/run/secrets/umami/two-factor-encryption-key"
   full.systemd.services.umami.serviceConfig.LoadCredential;

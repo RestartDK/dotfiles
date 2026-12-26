@@ -18,7 +18,6 @@ in
         backend = "http://127.0.0.1:${toString cfg.port}";
         ml = "http://127.0.0.1:${toString cfg.mlPort}";
         backendKeys = [
-          "DATABASE_URL"
           "OPENAI_API_KEY"
           "ESCALATION_PHONE_NUMBER"
           "ELEVENLABS_API_KEY"
@@ -37,9 +36,17 @@ in
           worker.enable = lib.mkEnableOption "Flox queue worker";
           classifier.enable = lib.mkEnableOption "Flox beat scheduler";
           simulator.enable = lib.mkEnableOption "Flox telemetry simulator";
-          secretFiles = lib.genAttrs (backendKeys ++ [ "REDIS_URL" ]) (
-            _: mkOption { type = types.strMatching "/[^[:space:]:]+"; }
-          );
+          secretFiles =
+            lib.genAttrs [ "DATABASE_URL" "REDIS_URL" ] (
+              _: mkOption { type = types.strMatching "/[^[:space:]:]+"; }
+            )
+            // lib.genAttrs backendKeys (
+              _:
+              mkOption {
+                type = types.nullOr (types.strMatching "/[^[:space:]:]+");
+                default = null;
+              }
+            );
         };
         config = lib.mkIf cfg.enable {
           assertions = [
@@ -51,7 +58,9 @@ in
           server.apps.flox-backend = {
             package = packages.backend;
             executable = "backend";
-            secretEnvironment = lib.genAttrs backendKeys (key: cfg.secretFiles.${key});
+            secretEnvironment = lib.filterAttrs (_: path: path != null) (
+              removeAttrs cfg.secretFiles [ "REDIS_URL" ]
+            );
             environment = {
               PORT = toString cfg.port;
               BACKEND_STARTUP_SEED_MODE = "off";
@@ -101,14 +110,17 @@ in
         packages = inputs.flox.packages.x86_64-linux;
         api = "api.flox.danielkumlin.com";
         app = config.services.flox;
-        backendKeys = {
-          OPENAI_API_KEY = "openai-api-key";
-          ESCALATION_PHONE_NUMBER = "escalation-phone-number";
-          ELEVENLABS_API_KEY = "elevenlabs-api-key";
-          ELEVENLABS_AGENT_ID = "elevenlabs-agent-id";
-          ELEVENLABS_PHONE_NUMBER_ID = "elevenlabs-phone-number-id";
-          ELEVENLABS_WEBHOOK_SECRET = "elevenlabs-webhook-secret";
-        };
+        backendKeys =
+          lib.optionalAttrs cfg.openai {
+            OPENAI_API_KEY = "openai-api-key";
+          }
+          // lib.optionalAttrs cfg.voice {
+            ESCALATION_PHONE_NUMBER = "escalation-phone-number";
+            ELEVENLABS_API_KEY = "elevenlabs-api-key";
+            ELEVENLABS_AGENT_ID = "elevenlabs-agent-id";
+            ELEVENLABS_PHONE_NUMBER_ID = "elevenlabs-phone-number-id";
+            ELEVENLABS_WEBHOOK_SECRET = "elevenlabs-webhook-secret";
+          };
         dependencies = [
           "geisha-flox-postgres.service"
           "redis-flox.service"
@@ -119,6 +131,8 @@ in
         imports = [ nixos.flox ];
         options.geisha.flox = {
           enable = lib.mkEnableOption "flox on Geisha";
+          openai = lib.mkEnableOption "the Flox OpenAI agent";
+          voice = lib.mkEnableOption "Flox phone escalation through ElevenLabs";
           postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
           redis.enable = lib.mkEnableOption "the restored Redis instance without application writers";
           redis.appendOnly = lib.mkEnableOption "loading the restored multipart AOF instead of RDB alone";

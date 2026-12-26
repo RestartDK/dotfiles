@@ -31,15 +31,21 @@ in
             default = true;
           };
           telemetry = lib.mkEnableOption "Holodeck OpenTelemetry";
-          secretFiles = lib.genAttrs [
-            "DATABASE_URL"
-            "REDIS_URL"
-            "APP_SECRET_KEY"
-            "GOOGLE_CLIENT_ID"
-            "GOOGLE_CLIENT_SECRET"
-            "OPENAI_API_KEY"
-            "ELEVENLABS_API_KEY"
-          ] (_: mkOption { type = types.strMatching "/[^[:space:]:]+"; });
+          secretFiles =
+            lib.genAttrs [
+              "DATABASE_URL"
+              "REDIS_URL"
+              "APP_SECRET_KEY"
+              "GOOGLE_CLIENT_ID"
+              "GOOGLE_CLIENT_SECRET"
+              "OPENAI_API_KEY"
+            ] (_: mkOption { type = types.strMatching "/[^[:space:]:]+"; })
+            // {
+              ELEVENLABS_API_KEY = mkOption {
+                type = types.nullOr (types.strMatching "/[^[:space:]:]+");
+                default = null;
+              };
+            };
         };
         config = lib.mkIf cfg.enable {
           assertions = [
@@ -51,7 +57,7 @@ in
           server.apps.holodeck-backend = {
             package = packages.backend;
             executable = "backend";
-            secretEnvironment = cfg.secretFiles;
+            secretEnvironment = lib.filterAttrs (_: path: path != null) cfg.secretFiles;
             environment = {
               PORT = toString cfg.port;
               CACHE_USE_REDIS = "true";
@@ -93,6 +99,8 @@ in
           GOOGLE_CLIENT_ID = "google-client-id";
           GOOGLE_CLIENT_SECRET = "google-client-secret";
           OPENAI_API_KEY = "openai-api-key";
+        }
+        // lib.optionalAttrs cfg.textToSpeech {
           ELEVENLABS_API_KEY = "elevenlabs-api-key";
         };
       in
@@ -100,6 +108,7 @@ in
         imports = [ nixos.holodeck ];
         options.geisha.holodeck = {
           enable = lib.mkEnableOption "holodeck on Geisha";
+          textToSpeech = lib.mkEnableOption "ElevenLabs speech synthesis";
           postgres.enable = lib.mkEnableOption "the restored PostgreSQL cluster without application writers";
           redis.enable = lib.mkEnableOption "the restored Redis instance without application writers";
           redis.appendOnly = lib.mkEnableOption "loading the restored multipart AOF instead of RDB alone";

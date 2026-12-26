@@ -56,15 +56,16 @@ For native apps, each key maps to the uppercase environment name with hyphens re
 
 | File under `modules/hosts/srv-geisha/services/` | Consumer | YAML keys |
 | --- | --- | --- |
-| `capstone.yaml` | `capstone` | `database-url`, `export-secret`, `google-generative-ai-api-key` |
+| `capstone.yaml` | `capstone` | `database-url`, `google-generative-ai-api-key`; `export-secret` only with `geisha.capstone.exports` |
 | `compl-ai.yaml` | `complai` | `anthropic-api-key`, `daytona-api-key` |
 | `dandori.yaml` | `dandori-server` | `database-url`, `better-auth-secret`, `google-client-id`, `google-client-secret`, `google-generative-ai-api-key` |
 | `flox.yaml` | `redis-flox` (also store-only) | `redis-acl` as the complete `users.acl` file |
-| `flox.yaml` | `flox-backend` | `database-url`, `openai-api-key`, `escalation-phone-number`, `elevenlabs-api-key`, `elevenlabs-agent-id`, `elevenlabs-phone-number-id`, `elevenlabs-webhook-secret` |
+| `flox.yaml` | `flox-backend` | `database-url`; `openai-api-key` only with `geisha.flox.openai` |
+| `flox.yaml` | `flox-backend` with `geisha.flox.voice` | `escalation-phone-number`, `elevenlabs-api-key`, `elevenlabs-agent-id`, `elevenlabs-phone-number-id`, `elevenlabs-webhook-secret` |
 | `flox.yaml` | `flox-worker` | `database-url` shared with the backend, `redis-url` |
 | `flox.yaml` | `flox-classifier` | `redis-url` shared with the worker |
 | `holodeck.yaml` | `redis-holodeck` (also store-only) | `redis-acl` as the complete `users.acl` file |
-| `holodeck.yaml` | `holodeck-backend` | `database-url`, `redis-url`, `app-secret-key`, `google-client-id`, `google-client-secret`, `openai-api-key`, `elevenlabs-api-key` |
+| `holodeck.yaml` | `holodeck-backend` | `database-url`, `redis-url`, `app-secret-key`, `google-client-id`, `google-client-secret`, `openai-api-key`; `elevenlabs-api-key` only with `geisha.holodeck.textToSpeech` |
 | `offline-leetcode.yaml` | `offline-leetcode` | `gpc-creds-json` as `gpc_creds.json` |
 | `oncall.yaml` | `oncall-server` | `elevenlabs-api-key`, `elevenlabs-agent-id`, `google-generative-ai-api-key`, `linear-oauth-client-id`, `linear-oauth-client-secret`, `session-secret` |
 | `playora.yaml` | `playora` | `openai-api-key` |
