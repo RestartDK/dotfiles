@@ -3242,11 +3242,11 @@
     "private": {
       "flake": false,
       "locked": {
-        "lastModified": 1797878243,
-        "narHash": "sha256-cl7zF8o3qGXu/jYMpgZ8j1ok035tokJutmtSs7vyPe8=",
+        "lastModified": 1798202002,
+        "narHash": "sha256-zbdAR8j7K0FuHRleddcp2DTvZdEbQVUElqLBTvHkJJA=",
         "owner": "RestartDK",
         "repo": "dotfiles-private",
-        "rev": "49428af99270e2b60236303c63fb4968ad9a528d",
+        "rev": "2d0bee82dddd75ef3c89be8a93e9de3dc9847bd9",
         "type": "github"
       },
       "original": {

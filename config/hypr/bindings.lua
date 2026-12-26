@@ -1,3 +1,5 @@
+require("default.hypr.require_optional").module("hypr.host_input")
+
 local HYPER = "SUPER + CTRL + ALT + SHIFT + "
 local MEH = "SUPER + CTRL + ALT + "
 
