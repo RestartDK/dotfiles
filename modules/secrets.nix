@@ -2,8 +2,47 @@
 let
   inherit (config.flake.modules) generic;
   network = config.private;
+  serviceAccountCli =
+    pkgs: tokenFile:
+    pkgs.writeShellApplication {
+      name = "op-sa";
+      text = ''
+        token_file=${pkgs.lib.escapeShellArg tokenFile}
+        if [[ ! -f "$token_file" || ! -r "$token_file" ]]; then
+          echo "op-sa: cannot read the OpNix service account token at $token_file" >&2
+          exit 1
+        fi
+        token=$(<"$token_file")
+        if [[ -z "$token" || "$token" == *[[:space:]]* ]]; then
+          echo "op-sa: empty or malformed OpNix service account token" >&2
+          exit 1
+        fi
+
+        # Connect would take precedence over the machine's service account.
+        unset OP_CONNECT_HOST OP_CONNECT_TOKEN OP_ACCOUNT
+        export OP_SERVICE_ACCOUNT_TOKEN="$token"
+        exec ${pkgs.lib.getExe pkgs._1password-cli} "$@"
+      '';
+    };
 in
 {
+  flake.modules.generic.opnix-cli =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      cfg = config.services.onepassword-secrets;
+    in
+    {
+      config = lib.mkIf cfg.enable {
+        services.onepassword-secrets.users = [ (config.my.secrets.userName or config.my.host.userName) ];
+        environment.systemPackages = [ (serviceAccountCli pkgs cfg.tokenFile) ];
+      };
+    };
+
   flake.modules.generic.secrets =
     {
       config,
@@ -129,6 +168,7 @@ in
     {
       imports = [
         generic.secrets
+        generic.opnix-cli
       ];
 
       # The host names the user with `my.secrets.userName`.
@@ -149,6 +189,43 @@ in
         openrouterKeyFile = config.my.secrets.paths.openrouterApiKey;
         opencodeKeyFile = config.my.secrets.paths.opencodeApiKey;
       };
+    };
+
+  perSystem =
+    { pkgs, ... }:
+    let
+      cli = serviceAccountCli pkgs "./token";
+    in
+    {
+      checks.op-sa = pkgs.runCommand "op-sa-check" { } ''
+        export HOME="$TMPDIR"
+        # Missing credentials must not fall through to a personal or inherited account.
+        export OP_SERVICE_ACCOUNT_TOKEN=unrelated
+        reject() {
+          if ${cli}/bin/op-sa --version >output 2>&1; then
+            echo "op-sa ran without a usable machine token" >&2
+            exit 1
+          fi
+          grep -q '^op-sa:' output
+        }
+        reject
+        touch token
+        reject
+        printf 'invalid token\n' > token
+        reject
+        if grep -q 'invalid token' output; then
+          echo 'op-sa disclosed the token' >&2
+          exit 1
+        fi
+        printf 'test-token\n' > token
+        chmod 000 token
+        reject
+        chmod 0400 token
+        ${cli}/bin/op-sa --version > actual
+        ${pkgs.lib.getExe pkgs._1password-cli} --version > expected
+        cmp expected actual
+        touch "$out"
+      '';
     };
 
 }

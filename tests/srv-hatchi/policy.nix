@@ -248,6 +248,7 @@ assert builtins.all (reference: reference != null) (
   builtins.attrValues production.my.hatchi.onepassword.references
 );
 assert production.services.onepassword-secrets.enable;
+assert production.services.onepassword-secrets.users == [ production.my.host.userName ];
 assert lib.hasInfix "/var/lib/opnix/token" production.system.preSwitchChecks.hatchi-secrets;
 assert lib.hasInfix "!include /run/hatchi-onepassword/runner-nix.conf" production.nix.extraOptions;
 assert lib.elem "opnix-secrets.service"
