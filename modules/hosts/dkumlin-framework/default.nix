@@ -63,6 +63,8 @@ in
 
       systemd.sleep.settings.Sleep.AllowSuspend = lib.mkForce "yes";
 
+      services.ollama.environmentVariables.OLLAMA_IGPU_ENABLE = "1";
+
       services.power-profiles-daemon.enable = true;
       services.upower.enable = true;
 
