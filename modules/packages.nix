@@ -23,6 +23,9 @@
         omp = inputs.llm-agents.packages.${system}.omp;
         pi = inputs.llm-agents.packages.${system}.pi;
       }
+      // lib.optionalAttrs (system == "aarch64-darwin") {
+        pi-roam = pkgs.callPackage ../packages/pi-roam/package.nix { };
+      }
       // lib.optionalAttrs (system == "x86_64-linux") {
         helium = pkgs.callPackage ../packages/helium/package.nix { };
         python-wasi = pkgs.callPackage ../packages/python-wasi/package.nix { };
@@ -30,6 +33,22 @@
       };
 
       apps = {
+        update-pi-roam = {
+          type = "app";
+          program = lib.getExe (
+            pkgs.writeShellApplication {
+              name = "update-pi-roam";
+              runtimeInputs = with pkgs; [
+                coreutils
+                curl
+                jq
+                libxml2
+                nix
+              ];
+              text = builtins.readFile ../packages/pi-roam/update.sh;
+            }
+          );
+        };
         deploy-rs = {
           type = "app";
           program = lib.getExe config.packages.deploy-rs;

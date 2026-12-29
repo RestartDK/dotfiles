@@ -89,19 +89,19 @@ let
     {
       home = macHome "dkumlin-macbook-pro";
       profile = "personal";
-      system = "aarch64-darwin";
+      pi = self.packages.aarch64-darwin.pi;
       skillsSource = ../config/agents/skills;
     }
     {
       home = macHome "dkumlin-twin-macbook-pro";
       profile = "personal";
-      system = "aarch64-darwin";
+      pi = inputs.pi.packages.aarch64-darwin.default;
       skillsSource = ../config/agents/skills;
     }
     {
       home = cobb;
       profile = "work";
-      system = "x86_64-linux";
+      pi = self.packages.x86_64-linux.pi;
       skillsSource = ../config/agents/skills;
     }
   ];
@@ -111,7 +111,7 @@ assert builtins.all (
     home,
     profile,
     skillsSource,
-    system,
+    pi,
   }:
   home.my.ai.profile == profile
   && home.programs.direnv.enable
@@ -135,10 +135,8 @@ assert builtins.all (
   && !(home.xdg.configFile ? "dstack/models.json")
   && builtins.any (
     package:
-    package.drvPath == self.packages.${system}.pi.drvPath
-    || pkgs.lib.hasInfix (builtins.unsafeDiscardStringContext "${self.packages.${system}.pi}/bin/pi") (
-      package.text or ""
-    )
+    package.drvPath == pi.drvPath
+    || pkgs.lib.hasInfix (builtins.unsafeDiscardStringContext "${pi}/bin/pi") (package.text or "")
   ) home.home.packages
   &&
     home.home.file.".pi/agent/mcp.json".source
