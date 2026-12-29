@@ -2,7 +2,6 @@ import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import type { UltrafastMode } from "../pi-ultrafast/state.ts";
 
 const SEGMENT_SEPARATOR = "";
 const FOLDER_ICON = "\u{F115}";
@@ -11,29 +10,16 @@ const PATH_COLOR = "#00afaf";
 const BAR_WIDTH = 12;
 const BAR_FILLED = "━";
 const BAR_EMPTY = "─";
-const ULTRAFAST_LETTERS = [
-  { letter: "u", dark: "#ff5f5f", light: "#bf1932" },
-  { letter: "l", dark: "#ff875f", light: "#ae4500" },
-  { letter: "t", dark: "#ffaf5f", light: "#8a6500" },
-  { letter: "r", dark: "#d7d75f", light: "#637000" },
-  { letter: "a", dark: "#87d75f", light: "#287c28" },
-  { letter: "f", dark: "#5fd7af", light: "#007b78" },
-  { letter: "a", dark: "#5fafd7", light: "#0067ae" },
-  { letter: "s", dark: "#8787ff", light: "#5942b7" },
-  { letter: "t", dark: "#d787ff", light: "#92328c" },
-];
 
 export interface StatusLineInput {
   model: string;
   reasoning: boolean;
   thinkingLevel: string;
-  ultrafastMode: UltrafastMode;
   cwd: string;
   contextPercent: number | null;
   contextTokens: number | null;
   contextWindow: number;
   cost: number;
-  netns?: string;
 }
 
 const THINKING_COLORS: Record<string, ThemeColor> = {
@@ -111,21 +97,11 @@ function buildLine(input: StatusLineInput, theme: Theme): string {
     const levelColor = THINKING_COLORS[input.thinkingLevel] ?? "dim";
     model += `${theme.fg("dim", " · ")}${theme.fg(levelColor, input.thinkingLevel)}`;
   }
-  if (input.ultrafastMode === "on") {
-    const label = ULTRAFAST_LETTERS.map(({ letter, dark, light }) =>
-      hexFg(theme.appearance === "light" ? light : dark, letter),
-    ).join("");
-    model += `${theme.fg("dim", " · ")}${label}`;
-  }
   segments.push(model);
 
   segments.push(hexFg(PATH_COLOR, `${FOLDER_ICON} ${basename(resolve(input.cwd)) || input.cwd}`));
 
   segments.push(contextGauge(input, theme));
-
-  if (input.netns) {
-    segments.push(theme.fg("accent", input.netns));
-  }
 
   if (input.cost > 0) {
     segments.push(theme.fg("warning", `$${input.cost.toFixed(2)}`));

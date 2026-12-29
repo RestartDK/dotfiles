@@ -337,7 +337,7 @@ run_update() {
     done
   else
     nix flake update
-    nix run .#update-pi-packages
+    nix run .#update-packages
   fi
 }
 

@@ -3,7 +3,6 @@ import {
   type ExtensionAPI,
   type ExtensionContext,
   type KeybindingsManager,
-  type ReadonlyFooterDataProvider,
   type Theme,
 } from "@earendil-works/pi-coding-agent";
 import {
@@ -13,7 +12,6 @@ import {
   truncateToWidth,
   type TUI,
 } from "@earendil-works/pi-tui";
-import { ULTRAFAST_STATUS_KEY } from "../pi-ultrafast/state.ts";
 import { renderBar, renderStatusLine } from "./status-line.ts";
 import {
   countdown,
@@ -254,18 +252,16 @@ export default function piVim(pi: ExtensionAPI) {
 
     previousFactory = previousEditorFactory;
     activeFactory = editorFactory;
-    let footerDataRef: ReadonlyFooterDataProvider | undefined;
     ctx.ui.setEditorComponent(editorFactory);
     ctx.ui.setFooter((tui, _theme, footerData) => {
       usageTui = tui;
-      footerDataRef = footerData;
       const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
       return {
         render(width: number): string[] {
           const theme = ctx.ui.theme;
           const statuses = footerData.getExtensionStatuses();
           const otherStatuses = Array.from(statuses.entries())
-            .filter(([key]) => key !== "netns" && key !== "mcp" && key !== ULTRAFAST_STATUS_KEY)
+            .filter(([key]) => key !== "mcp")
             .sort(([left], [right]) => left.localeCompare(right))
             .map(([, text]) => sanitizeStatus(text));
           const branch = footerData.getGitBranch();
@@ -315,23 +311,17 @@ export default function piVim(pi: ExtensionAPI) {
           }
           const context = ctx.getContextUsage();
           const model = ctx.model;
-          const netns = footerDataRef?.getExtensionStatuses().get("netns");
           return [
             renderStatusLine(
               {
                 model: (model?.name ?? model?.id ?? "no-model").replace(/^Claude /, ""),
                 reasoning: model?.reasoning ?? false,
                 thinkingLevel: ctx.thinkingLevel ?? "off",
-                ultrafastMode:
-                  footerDataRef?.getExtensionStatuses().get(ULTRAFAST_STATUS_KEY) === "ultrafast"
-                    ? "on"
-                    : "off",
                 cwd: ctx.sessionManager.getCwd(),
                 contextPercent: context?.percent ?? null,
                 contextTokens: context?.tokens ?? null,
                 contextWindow: context?.contextWindow ?? model?.contextWindow ?? 0,
                 cost: totals.cost,
-                netns: netns ? sanitizeStatus(netns) : undefined,
               },
               theme,
               width,

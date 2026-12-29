@@ -144,11 +144,6 @@ fi
 # Aliases
 command -v eza >/dev/null 2>&1 && alias ls="eza --icons=always"
 
-# Pi's powerline extension cannot reliably detect local Nerd Font support over
-# SSH/dev namespaces, because terminal-specific env vars often are not forwarded.
-# Default to Nerd Font icons while allowing POWERLINE_NERD_FONTS=0 to override.
-export POWERLINE_NERD_FONTS="${POWERLINE_NERD_FONTS:-1}"
-
 # Tool initializers
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _repo_env_prompt
@@ -175,56 +170,4 @@ fi
 # kluster.ai CLI
 command -v kluster >/dev/null 2>&1 && source <(kluster completion zsh)
 
-# >>> pi revive wrapper >>>
-# Lets the /revive Pi extension switch profiles in the same terminal.
-__pi_revive_run() {
-  local cmd="$1"
-  shift
-  local revive_file="$HOME/.pi/agent/revive.zsh"
-
-  while true; do
-    case "$cmd" in
-      pi)
-        command repo-exec env -u PI_CODING_AGENT_DIR pi "$@"
-        ;;
-      *)
-        command repo-exec "$cmd" "$@"
-        ;;
-    esac
-
-    if [[ ! -f "$revive_file" ]]; then
-      return
-    fi
-
-    local PI_REVIVE_COMMAND=""
-    local PI_REVIVE_AGENT_DIR=""
-    local PI_REVIVE_SESSION=""
-    local PI_REVIVE_CWD=""
-    source "$revive_file"
-    rm -f "$revive_file"
-
-    if [[ -z "$PI_REVIVE_COMMAND" || -z "$PI_REVIVE_SESSION" ]]; then
-      echo "Invalid Pi revive request: $revive_file" >&2
-      return 1
-    fi
-
-    if [[ -n "$PI_REVIVE_CWD" ]]; then
-      cd "$PI_REVIVE_CWD" || return
-    fi
-
-    cmd="$PI_REVIVE_COMMAND"
-    case "$PI_REVIVE_AGENT_DIR" in
-      "$HOME/.pi/agent"|"")
-        export PI_CODING_AGENT_DIR=""
-        unset PI_CODING_AGENT_DIR
-        ;;
-      *)
-        export PI_CODING_AGENT_DIR="$PI_REVIVE_AGENT_DIR"
-        ;;
-    esac
-    set -- --session "$PI_REVIVE_SESSION"
-  done
-}
-
-pi() { __pi_revive_run pi "$@"; }
-# <<< pi revive wrapper <<<
+pi() { command repo-exec env -u PI_CODING_AGENT_DIR pi "$@"; }

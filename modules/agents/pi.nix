@@ -11,7 +11,6 @@ in
       ...
     }:
     let
-      piPackageNames = import ../../packages/pi-package-names.nix;
       piMcpSource =
         if config.my.ai.profile == "work" then
           ../../config/pi/agent/mcp-work.json
@@ -22,17 +21,6 @@ in
       configPath = relative: ../../. + "/${relative}";
       piSettings = builtins.fromJSON (
         builtins.readFile (pkgs.copyPathToStore (configPath config.my.pi.settingsFile))
-      );
-      piPackage = name: {
-        source = "${config.my.packages.${name}}/lib/node_modules/${name}";
-        recursive = false;
-        force = true;
-      };
-      piPackageFiles = builtins.listToAttrs (
-        map (name: {
-          name = ".pi/agent/packages/${name}";
-          value = piPackage name;
-        }) piPackageNames
       );
       keyedProviders = lib.filterAttrs (_: path: path != null) {
         openrouter = config.my.ai.openrouterKeyFile;
@@ -76,47 +64,43 @@ in
         '';
       };
 
-      config = lib.mkMerge [
-        {
-          home.file.".pi/agent/keybindings.json" = {
-            source = ../../config/pi/agent/keybindings.json;
-            force = true;
-          };
-          home.file.".pi/agent/settings.json" = {
-            source = (pkgs.formats.json { }).generate "pi-settings.json" (
-              { shellPath = "${repoCommands}/bin/repo-bash"; } // piSettings
-            );
-            force = true;
-          };
-          home.file.".pi/agent/models.json" = modelsFile;
-          home.file.".pi/agent/mcp.json" = {
-            source = piMcpSource;
-            force = true;
-          };
-          home.file.".pi/agent/extensions" = {
-            source = "${piAgentRoot}/extensions";
-            recursive = true;
-            force = true;
-          };
-          home.file.".pi/agent/bin" = {
-            source = "${piAgentRoot}/bin";
-            recursive = true;
-            force = true;
-          };
-          home.file.".pi/agent/prompts" = {
-            source = "${piAgentRoot}/prompts";
-            recursive = true;
-            force = true;
-          };
-          home.file.".pi/agent/themes" = {
-            source = "${piAgentRoot}/themes";
-            recursive = true;
-            force = true;
-          };
-
-        }
-        { home.file = piPackageFiles; }
-      ];
+      config.home.file = {
+        ".pi/agent/keybindings.json" = {
+          source = ../../config/pi/agent/keybindings.json;
+          force = true;
+        };
+        ".pi/agent/settings.json" = {
+          source = (pkgs.formats.json { }).generate "pi-settings.json" (
+            { shellPath = "${repoCommands}/bin/repo-bash"; } // piSettings
+          );
+          force = true;
+        };
+        ".pi/agent/models.json" = modelsFile;
+        ".pi/agent/mcp.json" = {
+          source = piMcpSource;
+          force = true;
+        };
+        ".pi/agent/extensions/pi-vim" = {
+          source = "${piAgentRoot}/extensions/pi-vim";
+          recursive = true;
+          force = true;
+        };
+        ".pi/agent/bin" = {
+          source = "${piAgentRoot}/bin";
+          recursive = true;
+          force = true;
+        };
+        ".pi/agent/prompts" = {
+          source = "${piAgentRoot}/prompts";
+          recursive = true;
+          force = true;
+        };
+        ".pi/agent/themes" = {
+          source = "${piAgentRoot}/themes";
+          recursive = true;
+          force = true;
+        };
+      };
     };
 
   flake.modules.homeManager.pi-cli =
@@ -124,5 +108,20 @@ in
     {
       imports = [ homeManager.pi ];
       home.packages = [ config.my.packages.pi ];
+    };
+
+  perSystem =
+    { pkgs, ... }:
+    {
+      checks.pi-vim =
+        pkgs.runCommand "pi-vim-tests"
+          {
+            nativeBuildInputs = [ pkgs.bun ];
+          }
+          ''
+            export HOME=$TMPDIR
+            bun test ${../../config/pi/agent/extensions/pi-vim}
+            touch $out
+          '';
     };
 }

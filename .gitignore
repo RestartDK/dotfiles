@@ -27,8 +27,6 @@ node_modules/
 **/__pycache__/
 **/*.pyc
 /packages/repo-exec/target/
-/packages/pi-artifacts/dist/
-/packages/pi-artifacts/fonts/
 
 # editor/system noise
 .DS_Store

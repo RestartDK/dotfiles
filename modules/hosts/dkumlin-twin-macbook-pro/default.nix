@@ -158,6 +158,11 @@ in
 
       system = {
         primaryUser = "danielkumlin";
+        # Keep the Home Manager copy on the release pinned in the dotfiles.
+        defaults.CustomUserPreferences."com.earendil.pi-roam" = {
+          SUEnableAutomaticChecks = false;
+          SUAutomaticallyUpdate = false;
+        };
         defaults.dock = {
           autohide = true;
           orientation = "left";
@@ -228,10 +233,12 @@ in
         packages = with pkgs; [
           esp-generate
           config.my.packages.dokploy
+          config.my.packages.pi-roam
         ];
       };
 
       my.ai.profile = "personal";
+      my.packages.pi = inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
     };
 

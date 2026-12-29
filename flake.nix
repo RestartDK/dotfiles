@@ -39,6 +39,7 @@
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
 
     llm-agents.url = "github:numtide/llm-agents.nix";
+    pi.url = "github:earendil-works/pi/stable";
 
     hermes-agent.url = "github:NousResearch/hermes-agent/v0.22.5";
 
