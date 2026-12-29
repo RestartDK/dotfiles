@@ -1,0 +1,158 @@
+/* ==UserStyle==
+@name         Spotify · Tokyo Night & Day
+@namespace    github.com/RestartDK/dotfiles
+@version      1.0.4
+@description  Follow the desktop appearance on the Spotify web player.
+==/UserStyle== */
+
+@-moz-document url-prefix("https://open.spotify.com/") {
+  :root {
+    color-scheme: dark;
+    --tokyo-frame: #16161e;
+    --tokyo-panel: #1a1b26;
+    --tokyo-raised: #292e42;
+    --tokyo-selection: #33467c;
+    --tokyo-text: #c0caf5;
+    --tokyo-muted: #a9b1d6;
+    --tokyo-accent: #7aa2f7;
+    --tokyo-on-accent: #0c0e14;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --tokyo-frame: #d0d5e3;
+      --tokyo-panel: #e1e2e7;
+      --tokyo-raised: #e9e9ed;
+      --tokyo-selection: #b0c5f6;
+      --tokyo-text: #233f81;
+      --tokyo-muted: color-mix(in srgb, #6172b0 60%, #233f81);
+      --tokyo-accent: #2168c9;
+      --tokyo-on-accent: #fff;
+    }
+  }
+
+  /* Encore resets its tokens on nested panels and menus. */
+  :root, .encore-dark-theme, .encore-light-theme {
+    --background-base: var(--tokyo-panel) !important;
+    --background-highlight: var(--tokyo-raised) !important;
+    --background-press: var(--tokyo-selection) !important;
+    --background-elevated-base: var(--tokyo-raised) !important;
+    --background-elevated-highlight: var(--tokyo-selection) !important;
+    --background-elevated-press: var(--tokyo-frame) !important;
+    --background-tinted-base: color-mix(in srgb, var(--tokyo-text) 8%, transparent) !important;
+    --background-tinted-highlight: color-mix(in srgb, var(--tokyo-text) 14%, transparent) !important;
+    --background-tinted-press: var(--tokyo-selection) !important;
+    --text-base: var(--tokyo-text) !important;
+    --text-subdued: var(--tokyo-muted) !important;
+    --essential-base: var(--tokyo-text) !important;
+    --essential-subdued: var(--tokyo-muted) !important;
+    --decorative-base: var(--tokyo-text) !important;
+    --decorative-subdued: color-mix(in srgb, var(--tokyo-text) 24%, transparent) !important;
+    --text-bright-accent: var(--tokyo-accent) !important;
+    --essential-bright-accent: var(--tokyo-accent) !important;
+    --text-positive: var(--tokyo-accent) !important;
+    --essential-positive: var(--tokyo-accent) !important;
+  }
+
+  body, .Root, .Root > :has(> #global-nav-bar), #global-nav-bar,
+  #Desktop_LeftSidebar_Id, :has(> [data-testid="now-playing-bar"]),
+  [data-testid="now-playing-bar"] {
+    background-color: var(--tokyo-frame) !important;
+    color: var(--tokyo-text) !important;
+  }
+
+  #main-view, .YourLibraryX, :has(> .YourLibraryX), #Desktop_PanelContainer_Id,
+  .main-view-container__mh-footer-container, [data-testid="footer-div"] {
+    background-color: var(--tokyo-panel) !important;
+  }
+
+  /* Replace the home wash without tinting album covers or artist photos. */
+  #main-view main > div:has(> [data-testid="home-page"]) > div[style*="background-color"]:empty {
+    background: linear-gradient(var(--tokyo-selection), var(--tokyo-panel)) !important;
+  }
+
+  :has(> [data-testid="carousel-scroller"])::before,
+  :has(> [data-testid="carousel-scroller"])::after {
+    background-image: none !important;
+  }
+
+  [data-testid="entity-header"] > [style*="--background-base"]:empty,
+  [data-testid="signup-bar"] {
+    background: linear-gradient(var(--tokyo-raised), var(--tokyo-selection)) !important;
+  }
+
+  [data-testid="entity-header"] + [style*="--background-base"],
+  [data-testid="playlist-page"] > div > [style*="--background-base"]:empty {
+    background: linear-gradient(var(--tokyo-selection), transparent) !important;
+  }
+
+  /* Keep foregrounds over photos readable independently of the desktop mode. */
+  [data-testid="entity-header"]:not(:has(> [style*="--background-base"])) {
+    background: linear-gradient(transparent, #0c0e14cc) !important;
+  }
+
+  [data-testid="entity-header"]:not(:has(> [style*="--background-base"])) :is(span, a, h1, div),
+  #Desktop_PanelContainer_Id :is(header, [class*="encore-text-title-"], [data-testid="context-item-info"], a[href*="/playlist/"], a[href*="/track/"], a[href*="/episode/"]),
+  #Desktop_PanelContainer_Id :is(header, [class*="encore-text-title-"], [data-testid="context-item-info"], a[href*="/playlist/"], a[href*="/track/"], a[href*="/episode/"]) :is(a, span, div, h2),
+  #Desktop_PanelContainer_Id [data-testid="add-button"] svg {
+    color: #fff !important;
+    text-shadow: 0 1px 4px #0c0e14, 0 0 8px #0c0e14;
+  }
+
+  #Desktop_PanelContainer_Id :is(h2, h3):not([class*="encore-text-title-"]),
+  [data-testid="action-bar-row-trailing"] :is(button, span, svg),
+  #Desktop_LeftSidebar_Id button[aria-label*="Search"] {
+    color: var(--tokyo-text) !important;
+  }
+
+  #Desktop_PanelContainer_Id a[href*="/artist/"],
+  #Desktop_PanelContainer_Id a[href*="/artist/"] [data-encore-id="text"] {
+    color: #fff !important;
+    text-shadow: 0 1px 3px #0c0e14, 0 0 4px #0c0e14;
+  }
+
+  /* These links use literal white and gray instead of Encore tokens. */
+  [data-testid="entity-header"]:has(> [style*="--background-base"]) :is(span, a, h1),
+  [data-testid="tracklist-row"] :is(.standalone-ellipsis-one-line, .encore-internal-color-text-base),
+  [data-testid="internal-track-link"] > [data-encore-id="text"],
+  [data-testid="now-playing-widget"] a, [data-testid="see-all-link"],
+  [data-encore-id="cardTitle"], [data-testid="left-sidebar-footer"] a {
+    color: var(--tokyo-text) !important;
+  }
+
+  [data-encore-id="cardSubtitle"] a, [data-testid="now-playing-widget"] a[href*="/artist/"] {
+    color: var(--tokyo-muted) !important;
+  }
+
+  [data-testid="tracklist-row"][aria-current="true"] [data-testid="internal-track-link"] > *,
+  .Card a:hover, [data-testid="now-playing-widget"] a:hover {
+    color: var(--tokyo-accent) !important;
+  }
+
+  [data-testid="search-input"], [data-testid="home-button"] {
+    background-color: var(--tokyo-raised) !important;
+    color: var(--tokyo-text) !important;
+  }
+
+  .encore-bright-accent-set, .encore-inverted-set, .encore-inverted-light-set,
+  [data-testid="control-button-playpause"] {
+    --background-base: var(--tokyo-accent) !important;
+    --background-highlight: color-mix(in srgb, var(--tokyo-accent) 85%, var(--tokyo-text)) !important;
+    --background-press: var(--tokyo-accent) !important;
+    --text-base: var(--tokyo-on-accent) !important;
+    --essential-base: var(--tokyo-on-accent) !important;
+  }
+
+  [data-testid="control-button-playpause"] {
+    background-color: var(--tokyo-accent) !important;
+    color: var(--tokyo-on-accent) !important;
+  }
+
+  [data-testid="progress-bar"] {
+    --fg-color: var(--tokyo-accent) !important;
+    --bg-color: var(--decorative-subdued) !important;
+  }
+
+  ::selection { background: var(--tokyo-selection); color: var(--tokyo-text); }
+}

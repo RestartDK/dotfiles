@@ -59,6 +59,8 @@
           lib.mapAttrsToList themeFiles omarchy
           ++ [
             {
+              # Stylus imports a copy into each Helium profile.
+              "stylus/spotify.user.css".source = ../../config/theme/spotify.user.css;
               "omarchy/theme-toggle.json".text = builtins.toJSON {
                 inherit (config.my.theme.runtime) dark light;
                 darkman = lib.getExe config.services.darkman.package;
