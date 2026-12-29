@@ -132,6 +132,12 @@ in
           }
         else
           { };
+      # Keep the host identity stable when the LAN match changes HostName.
+      pinnedHost = name: {
+        HostKeyAlias = "srv-${name}";
+        StrictHostKeyChecking = "yes";
+        UserKnownHostsFile = "~/.ssh/${name}_known_hosts";
+      };
       fleetIdentity =
         if isDarwin then
           { }
@@ -161,6 +167,7 @@ in
             HostName = network.hosts.nana.tailnet;
             User = "dkumlin";
           }
+          // pinnedHost "nana"
           // agentIdentities [
             "~/.ssh/nana.pub"
             "~/.ssh/ci-deploy.pub"
@@ -172,6 +179,7 @@ in
             HostName = network.hosts.hatchi.tailnet;
             User = "dkumlin";
           }
+          // pinnedHost "hatchi"
           // agentIdentities [
             "~/.ssh/hatchi.pub"
             "~/.ssh/ci-deploy.pub"
@@ -223,6 +231,8 @@ in
         ".ssh/nana.pub".source = sshPublicKeys.nana;
         ".ssh/hatchi.pub".source = sshPublicKeys.hatchi;
         ".ssh/geisha.pub".source = sshPublicKeys.geisha;
+        ".ssh/nana_known_hosts".source = ../config/ssh/known_hosts/srv-nana;
+        ".ssh/hatchi_known_hosts".source = ../config/ssh/known_hosts/srv-hatchi;
         ".ssh/geisha_known_hosts".text = "${geisha.tailnet} ${geisha.sshHostKey}\n";
         ".ssh/titan.pub".source = sshPublicKeys.titan;
         ".ssh/ci-deploy.pub".source = sshPublicKeys.ciDeploy;
