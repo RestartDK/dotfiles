@@ -170,4 +170,4 @@ fi
 # kluster.ai CLI
 command -v kluster >/dev/null 2>&1 && source <(kluster completion zsh)
 
-pi() { command repo-exec pi "$@"; }
+pi() { command repo-exec env -u PI_CODING_AGENT_DIR pi "$@"; }
