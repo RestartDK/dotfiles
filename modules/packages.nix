@@ -1,46 +1,54 @@
-{ inputs, self, ... }:
 {
-  perSystem =
+  flake-parts-lib,
+  inputs,
+  lib,
+  self,
+  ...
+}:
+{
+  options.perSystem = flake-parts-lib.mkPerSystemOption {
+    options.localPackages = lib.mkOption {
+      type = lib.types.lazyAttrsOf lib.types.package;
+      default = { };
+      description = "Packages maintained in this checkout, excluding upstream re-exports.";
+    };
+  };
+
+  config.perSystem =
     {
       config,
-      lib,
       pkgs,
       system,
       ...
     }:
-    let
-      # The Linux update workflow needs the updater, not the macOS app.
-      piRoam = pkgs.callPackage ../packages/pi-roam/package.nix { };
-    in
     {
-      packages = {
+      localPackages = {
         repo-exec = pkgs.callPackage ../packages/repo-exec { };
         agent-desktop = pkgs.callPackage ../packages/agent-desktop { };
         dokploy = pkgs.callPackage ../packages/dokploy/package.nix { };
         opencode = pkgs.callPackage ../packages/opencode {
           opencode2 = inputs.llm-agents.packages.${system}.opencode2;
         };
-        deploy-rs = inputs.deploy-rs.packages.${system}.default;
-        home-manager = inputs.home-manager.packages.${system}.default;
-        nixos-anywhere = inputs.nixos-anywhere.packages.${system}.default;
-        opnix = inputs.opnix.packages.${system}.default;
-        omp = inputs.llm-agents.packages.${system}.omp;
-        pi = inputs.llm-agents.packages.${system}.pi;
-      }
-      // lib.optionalAttrs (system == "aarch64-darwin") {
-        pi-roam = piRoam;
-      }
-      // lib.optionalAttrs (system == "x86_64-linux") {
+        pi-roam = pkgs.callPackage ../packages/pi-roam/package.nix { };
         helium = pkgs.callPackage ../packages/helium/package.nix { };
         python-wasi = pkgs.callPackage ../packages/python-wasi/package.nix { };
-        hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
       };
 
-      apps = {
-        update-pi-roam = {
-          type = "app";
-          program = piRoam.updateScript;
+      packages =
+        lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) config.localPackages
+        // {
+          deploy-rs = inputs.deploy-rs.packages.${system}.default;
+          home-manager = inputs.home-manager.packages.${system}.default;
+          nixos-anywhere = inputs.nixos-anywhere.packages.${system}.default;
+          opnix = inputs.opnix.packages.${system}.default;
+          omp = inputs.llm-agents.packages.${system}.omp;
+          pi = inputs.llm-agents.packages.${system}.pi;
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
         };
+
+      apps = {
         deploy-rs = {
           type = "app";
           program = lib.getExe config.packages.deploy-rs;
@@ -70,7 +78,7 @@
   # useGlobalPkgs and cannot take an overlay. Modules read
   # `config.my.packages.<name>`; a consumer replaces one package by setting that
   # attribute.
-  flake.modules.homeManager.packages =
+  config.flake.modules.homeManager.packages =
     { lib, pkgs, ... }:
     let
       system = pkgs.stdenv.hostPlatform.system;

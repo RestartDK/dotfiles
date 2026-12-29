@@ -1,8 +1,13 @@
 {
   buildNpmPackage,
+  coreutils,
   fetchurl,
+  gnutar,
   jq,
   lib,
+  nix-update,
+  nodejs,
+  writeShellApplication,
 }:
 
 buildNpmPackage (finalAttrs: {
@@ -26,4 +31,16 @@ buildNpmPackage (finalAttrs: {
   npmDepsHash = "sha256-5o1RZCsh4zv0VvDyHIHNftf8bKZ2Z2OqyLFUlVHl/Z4=";
 
   dontNpmBuild = true;
+
+  passthru.updateScript = lib.getExe (writeShellApplication {
+    name = "update-pi-web-access";
+    runtimeInputs = [
+      coreutils
+      gnutar
+      jq
+      nix-update
+      nodejs
+    ];
+    text = builtins.readFile ./update.sh;
+  });
 })

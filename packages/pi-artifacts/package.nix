@@ -21,7 +21,6 @@ buildNpmPackage {
     mkdir -p fonts
     cp ${dejavu_fonts}/share/fonts/truetype/DejaVuSans{,-Bold}.ttf fonts/
   '';
-  passthru.isLocalPiPackage = true;
   meta.platforms = [
     "x86_64-linux"
     "aarch64-darwin"
