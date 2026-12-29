@@ -1,8 +1,14 @@
 {
+  coreutils,
+  curl,
   fetchurl,
+  jq,
   lib,
+  libxml2,
+  nix,
   stdenvNoCC,
   undmg,
+  writeShellApplication,
 }:
 let
   release = builtins.fromJSON (builtins.readFile ./release.json);
@@ -24,6 +30,18 @@ stdenvNoCC.mkDerivation {
     cp -R "Pi Roam.app" "$out/Applications/"
     runHook postInstall
   '';
+
+  passthru.updateScript = lib.getExe (writeShellApplication {
+    name = "update-pi-roam";
+    runtimeInputs = [
+      coreutils
+      curl
+      jq
+      libxml2
+      nix
+    ];
+    text = builtins.readFile ./update.sh;
+  });
 
   meta = {
     description = "Desktop client for Pi Roam";

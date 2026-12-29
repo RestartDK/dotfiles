@@ -8,6 +8,10 @@
       system,
       ...
     }:
+    let
+      # The Linux update workflow needs the updater, not the macOS app.
+      piRoam = pkgs.callPackage ../packages/pi-roam/package.nix { };
+    in
     {
       packages = {
         repo-exec = pkgs.callPackage ../packages/repo-exec { };
@@ -24,7 +28,7 @@
         pi = inputs.llm-agents.packages.${system}.pi;
       }
       // lib.optionalAttrs (system == "aarch64-darwin") {
-        pi-roam = pkgs.callPackage ../packages/pi-roam/package.nix { };
+        pi-roam = piRoam;
       }
       // lib.optionalAttrs (system == "x86_64-linux") {
         helium = pkgs.callPackage ../packages/helium/package.nix { };
@@ -35,19 +39,7 @@
       apps = {
         update-pi-roam = {
           type = "app";
-          program = lib.getExe (
-            pkgs.writeShellApplication {
-              name = "update-pi-roam";
-              runtimeInputs = with pkgs; [
-                coreutils
-                curl
-                jq
-                libxml2
-                nix
-              ];
-              text = builtins.readFile ../packages/pi-roam/update.sh;
-            }
-          );
+          program = piRoam.updateScript;
         };
         deploy-rs = {
           type = "app";
