@@ -80,6 +80,11 @@ in
           source = piMcpSource;
           force = true;
         };
+        ".pi/agent/extensions/pi-vim" = {
+          source = "${piAgentRoot}/extensions/pi-vim";
+          recursive = true;
+          force = true;
+        };
         ".pi/agent/bin" = {
           source = "${piAgentRoot}/bin";
           recursive = true;
@@ -103,5 +108,20 @@ in
     {
       imports = [ homeManager.pi ];
       home.packages = [ config.my.packages.pi ];
+    };
+
+  perSystem =
+    { pkgs, ... }:
+    {
+      checks.pi-vim =
+        pkgs.runCommand "pi-vim-tests"
+          {
+            nativeBuildInputs = [ pkgs.bun ];
+          }
+          ''
+            export HOME=$TMPDIR
+            bun test ${../../config/pi/agent/extensions/pi-vim}
+            touch $out
+          '';
     };
 }

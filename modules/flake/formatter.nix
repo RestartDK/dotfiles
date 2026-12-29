@@ -7,11 +7,13 @@ let
       oxlintIncludes = [
         "config/opencode/plugins/*.js"
         "config/omp/agent/extensions/*.ts"
+        "config/pi/agent/extensions/**/*.ts"
       ];
       oxfmtIncludes = oxlintIncludes ++ [
         ".oxfmtrc.json"
         ".oxlintrc.json"
         "config/opencode/package.json"
+        "config/pi/agent/extensions/*/package.json"
       ];
       statixCheck = pkgs.writeShellScriptBin "statix-check" ''
         for file in "$@"; do
