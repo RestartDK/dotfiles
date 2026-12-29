@@ -1,11 +1,17 @@
 { config, ... }:
 let
   network = config.private;
+  inherit (config.flake.modules) generic;
 in
 {
   flake.modules.nixos.srv-hatchi-production =
-    { config, ... }:
+    { config, lib, ... }:
     {
+      imports = [ generic.opnix-cli ];
+
+      # The installer creates this directory root-only. Allow traversal, not listing.
+      systemd.tmpfiles.rules = lib.optional config.services.onepassword-secrets.enable "d /var/lib/opnix 0710 root onepassword-secrets -";
+
       my.hatchi.onepassword = {
         tokenFile = "/var/lib/opnix/token";
         references = network.hatchiOnepasswordReferences;

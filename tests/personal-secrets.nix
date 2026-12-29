@@ -81,7 +81,7 @@ assert builtins.all (
   in
   cfg.enable
   && cfg.tokenFile == "/etc/opnix-token"
-  && cfg.users == [ ]
+  && cfg.users == [ userName ]
   && builtins.attrNames cfg.secrets == secrets
   && openrouter.reference == privateValues.personalSecretReferences.openrouterApiKey
   && openrouter.path == "${homeDir}/.opnix-openrouter-api-key"
