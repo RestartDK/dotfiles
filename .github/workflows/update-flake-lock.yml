@@ -26,7 +26,7 @@ jobs:
           extra-conf: |
             access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
 
-      - name: Update flake inputs and Pi packages
+      - name: Update flake inputs
         run: ./bin/traitor update
 
       - name: Format with updated inputs
@@ -37,9 +37,9 @@ jobs:
         with:
           branch: automation/update-flake-lock
           delete-branch: true
-          commit-message: "chore(deps): update flake inputs and Pi packages"
-          title: "chore(deps): update flake inputs and Pi packages"
+          commit-message: "chore: update flake inputs"
+          title: "chore: update flake inputs"
           body: |
-            Updates flake inputs, Pi extensions and the Pi Roam desktop release.
-            Formats the source with the updated formatter.
+            Updates the flake inputs and formats the source with the updated formatter.
+            The lockfile and formatting changes are committed together for CI verification.
           token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
