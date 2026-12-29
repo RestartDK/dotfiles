@@ -49,8 +49,7 @@ traitor path       # print resolved dotfiles checkout
 traitor check      # run flake checks
 traitor re         # rebuild current host with switch
 traitor test       # rebuild current host with test
-traitor update     # update flake inputs, Pi extensions and Pi Roam
-traitor update pi-roam  # update only the Pi Roam desktop release
+traitor update     # update all pins
 traitor upgrade    # update all pins, then rebuild current host
 traitor rollback   # roll back current host generation
 traitor nana       # rebuild srv-nana explicitly
