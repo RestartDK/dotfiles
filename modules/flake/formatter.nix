@@ -5,20 +5,13 @@ let
 
     let
       oxlintIncludes = [
-        "packages/pi-artifacts/src/*.ts"
         "config/opencode/plugins/*.js"
         "config/omp/agent/extensions/*.ts"
-        "config/pi/agent/extensions/*.ts"
-        "config/pi/agent/extensions/**/*.mjs"
-        "config/pi/agent/extensions/**/*.ts"
       ];
       oxfmtIncludes = oxlintIncludes ++ [
-        "packages/pi-artifacts/package.json"
-        "packages/pi-artifacts/tsconfig.json"
         ".oxfmtrc.json"
         ".oxlintrc.json"
         "config/opencode/package.json"
-        "config/pi/agent/extensions/*/package.json"
       ];
       statixCheck = pkgs.writeShellScriptBin "statix-check" ''
         for file in "$@"; do
