@@ -144,6 +144,7 @@ in
           "linear"
           "obsidian"
           "orbstack"
+          "pi-roam"
           "raycast"
           "rustdesk"
           "skim"
@@ -232,6 +233,7 @@ in
       };
 
       my.ai.profile = "personal";
+      my.packages.pi = inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
     };
 
