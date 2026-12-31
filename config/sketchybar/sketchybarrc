@@ -2,10 +2,20 @@
 set -eu
 
 screens=$(sketchybar --query displays)
-notch=$(osascript -l JavaScript -e 'ObjC.import("AppKit");
-  const screen = $.NSScreen.screens.js.find(s => s.safeAreaInsets.top > 0);
-  screen ? [screen.deviceDescription.objectForKey("NSScreenNumber").js, screen.safeAreaInsets.top].join(" ") : "0 0"')
-read -r builtin height <<< "$notch"
+# Cover the strip macOS already excludes from Spaceman's visible frame.
+metrics=$(osascript -l JavaScript -e 'ObjC.import("AppKit");
+  $.NSApplication.sharedApplication;
+  const screens = $.NSScreen.screens.js;
+  const notch = screens.find(s => s.safeAreaInsets.top > 0);
+  const external = screens.find(s => !s.safeAreaInsets.top);
+  function inset(s) {
+    if (!s) return 0;
+    const f = s.frame, v = s.visibleFrame;
+    return Math.round((f.origin.y + f.size.height) - (v.origin.y + v.size.height));
+  }
+  [notch ? notch.deviceDescription.objectForKey("NSScreenNumber").js : 0,
+   inset(notch), inset(external) || $.NSStatusBar.systemStatusBar.thickness].join(" ")')
+read -r builtin notch_height height <<< "$metrics"
 
 # Omarchy's Tokyo Night preview uses the solid bar, not glass or wallpaper.
 mode=light
@@ -26,7 +36,7 @@ status="bash \"$CONFIG_DIR/status.sh\""
 action="bash \"$CONFIG_DIR/action.sh\""
 layout=$(jq -c 'map({id: .["arrangement-id"], uuid: .UUID})' <<< "$screens")
 workspaces="bash \"$CONFIG_DIR/workspaces.sh\" $rgb '$layout'"
-args=(--bar height=26 notch_display_height="$height" padding_left=8 padding_right=8 color="$fill"
+args=(--bar topmost=on height="$height" notch_display_height="$notch_height" padding_left=8 padding_right=8 color="$fill"
       --default icon.font="$font:13" icon.color="0xff$rgb" icon.width=27 icon.align=center
                 icon.padding_left=0 icon.padding_right=0 label.drawing=off
       --add event spaceman_change
@@ -52,8 +62,7 @@ args+=(--add item power right --set power script="$status" click_script="$action
        --add item bluetooth right --set bluetooth script="$status" click_script="$action" update_freq=60
        --subscribe bluetooth controls_changed
        --add item agents right --set agents icon=󱚣 click_script="$action"
-       --add item tray right --set tray icon= click_script="$action" script="$action"
-       --subscribe tray mouse.entered)
+       --add item tray right --set tray icon= click_script="$action" script="$action")
 
 # Center the clock itself. On a notched panel Omarchy instead puts the whole
 # group four points left of the tray, so add those items in reverse order.

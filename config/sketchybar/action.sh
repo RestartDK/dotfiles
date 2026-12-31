@@ -9,7 +9,6 @@ mouse.scrolled)
   [[ ${SCROLL_DELTA:-0} != 0 ]] || exit 0
   export BUTTON=scroll
   ;;
-mouse.entered) export BUTTON=hover ;;
 forced)
   [[ $NAME == tray ]] || exit 0
   export BUTTON=sync

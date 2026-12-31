@@ -9,7 +9,7 @@ NSFont *Mono(CGFloat size);
 
 @interface Panel : NSObject
 @property(readonly) NSString *name;   // Full SketchyBar item name, e.g. clock.1
-@property(readonly) NSString *button; // left, middle, right, scroll, hover
+@property(readonly) NSString *button; // left, middle, right, scroll, sync
 @property(readonly) NSInteger delta;  // Positive for scroll up, zero on clicks
 @property(readonly) NSScreen *screen;
 @property(readonly) NSColor *ink, *background, *accent, *muted;
@@ -27,6 +27,7 @@ NSFont *Mono(CGFloat size);
 - (NSSlider *)slider:(NSString *)label value:(double)percent change:(void (^)(double percent))change;
 - (NSTextField *)field:(NSString *)placeholder secure:(BOOL)secure submit:(void (^)(NSString *value))submit;
 - (void)add:(NSView *)view height:(CGFloat)height;
+- (NSRect)itemFrame;
 - (void)present;
 - (void)close;
 - (void)notice:(NSString *)message;

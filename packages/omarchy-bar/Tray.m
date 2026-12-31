@@ -1,6 +1,24 @@
 #import "Panel.h"
 #import <ApplicationServices/ApplicationServices.h>
 
+// Uncover the real menu bar. macOS owns the status icons and their menus;
+// no Accessibility permission is needed for ordinary clicks.
+static void RevealStatusMenus(Panel *p) {
+    NSRect strip = p.itemFrame;
+    strip.origin.x = NSMinX(p.screen.frame);
+    strip.size.width = NSWidth(p.screen.frame);
+    if (!Run(@[@"sketchybar",@"--bar",@"hidden=on"])) return;
+    @try {
+        // Keep the strip available while the pointer traverses it. A native
+        // dropdown continues tracking independently after the pointer leaves.
+        while (NSPointInRect(NSEvent.mouseLocation, strip)) {
+            @autoreleasepool { [NSThread sleepForTimeInterval:0.1]; }
+        }
+    } @finally {
+        Run(@[@"sketchybar",@"--bar",@"hidden=off"]);
+    }
+}
+
 static id Attribute(AXUIElementRef element, CFStringRef attribute) {
     CFTypeRef value = NULL;
     if (element) AXUIElementCopyAttributeValue(element, attribute, &value);
@@ -93,6 +111,10 @@ void ShowTray(Panel *p) {
         if (visibility.count) SyncPins(visibility);
         return;
     }
+    if ([p.name isEqual:@"tray"] && [p.button isEqual:@"left"]) {
+        RevealStatusMenus(p);
+        return;
+    }
     p.width = 300;
     [p reset:@"System tray" subtitle:@"Menu bar items" icon:@""];
     if (!AXIsProcessTrusted()) {
@@ -120,6 +142,6 @@ void ShowTray(Panel *p) {
             [p notice:@"This status item isn't running."];
             return;
         }
-        List(p,items,![p.button isEqual:@"hover"]);
+        List(p,items,[p.button isEqual:@"right"]);
     }];
 }

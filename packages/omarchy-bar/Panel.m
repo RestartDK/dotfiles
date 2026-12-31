@@ -104,6 +104,7 @@ static NSColor *Color(unsigned rgb) {
 @property NSMutableArray<Action> *submits;
 @property NSUInteger generation;
 @property NSRect anchor;
+@property NSEdgeInsets gaps;
 @property BOOL shown;
 @property BOOL transient;
 @end
@@ -128,21 +129,22 @@ static NSColor *Color(unsigned rgb) {
     return self;
 }
 
-- (void)locate {
+- (NSRect)itemFrame {
     NSPoint mouse = NSEvent.mouseLocation;
     CGFloat top = NSMaxY(self.screen.frame);
-    CGFloat h = MAX(26, self.screen.safeAreaInsets.top);
-    self.anchor = NSMakeRect(mouse.x - 14, top - h, 28, h);
+    CGFloat h = MAX(NSStatusBar.systemStatusBar.thickness, top - NSMaxY(self.screen.visibleFrame));
+    NSRect fallback = NSMakeRect(mouse.x - 14, top - h, 28, h);
     NSString *json = Run(@[@"sketchybar", @"--query", self.name]);
-    if (!json.length) return;
+    if (!json.length) return fallback;
     NSDictionary *item = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
     // SketchyBar uses global Quartz coordinates; AppKit's origin is bottom left.
     for (NSDictionary *r in [item[@"bounding_rects"] allValues]) {
         CGFloat y = NSMaxY(NSScreen.screens.firstObject.frame) - [r[@"origin"][1] doubleValue];
         NSRect rect = NSMakeRect([r[@"origin"][0] doubleValue], y - [r[@"size"][1] doubleValue],
                                  [r[@"size"][0] doubleValue], [r[@"size"][1] doubleValue]);
-        if (NSIntersectsRect(rect, self.screen.frame)) { self.anchor = rect; break; }
+        if (NSIntersectsRect(rect, self.screen.frame)) return rect;
     }
+    return fallback;
 }
 
 - (NSTextField *)label:(NSString *)value size:(CGFloat)size color:(NSColor *)color {
@@ -347,7 +349,14 @@ static NSColor *Color(unsigned rgb) {
 }
 
 - (void)makeWindow {
-    [self locate];
+    self.anchor = self.itemFrame;
+    NSString *json = Run(@[@"spaceman", @"config", @"show", @"--json"]);
+    if (json.length) {
+        NSDictionary *config = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+        NSDictionary *gaps = config[@"settings"][@"gaps"];
+        self.gaps = NSEdgeInsetsMake([gaps[@"top"] doubleValue], [gaps[@"left"] doubleValue],
+                                    [gaps[@"bottom"] doubleValue], [gaps[@"right"] doubleValue]);
+    }
     self.window = [[Popup alloc] initWithContentRect:NSZeroRect
         styleMask:NSWindowStyleMaskBorderless|NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
     self.window.delegate = self;
@@ -371,27 +380,22 @@ static NSColor *Color(unsigned rgb) {
     [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown|NSEventMaskRightMouseDown|NSEventMaskOtherMouseDown handler:^(NSEvent *e) {
         if (!self.yielding && !NSPointInRect(NSEvent.mouseLocation, self.anchor)) [self close];
     }];
-    if ([self.button isEqual:@"hover"]) {
-        [NSTimer scheduledTimerWithTimeInterval:.2 repeats:YES block:^(NSTimer *timer) {
-            NSPoint point = NSEvent.mouseLocation;
-            if (!NSPointInRect(point, NSInsetRect(self.anchor,-4,-8)) && !NSPointInRect(point, NSInsetRect(self.window.frame,-4,-8))) [self close];
-        }];
-    }
 }
 
 - (void)present {
     if (!self.window) [self makeWindow];
     self.shown = YES;
-    NSRect screen = self.screen.frame;
-    CGFloat height = MIN(self.cursor + 28, NSMinY(self.anchor) - NSMinY(screen) - 16);
-    CGFloat x = MIN(MAX(NSMidX(self.anchor)-self.width/2, NSMinX(screen)+5), NSMaxX(screen)-self.width-5);
-    CGFloat y = NSMinY(self.anchor) - 5 - height;
+    NSRect screen = self.screen.visibleFrame;
+    CGFloat top = NSMinY(self.anchor) - self.gaps.top;
+    CGFloat height = MIN(self.cursor + 28, top - NSMinY(screen) - self.gaps.bottom);
+    CGFloat x = MIN(MAX(NSMidX(self.anchor)-self.width/2, NSMinX(screen)+self.gaps.left), NSMaxX(screen)-self.width-self.gaps.right);
+    CGFloat y = top - height;
     [self.window setFrame:NSMakeRect(floor(x), y, self.width, height) display:NO];
     self.scroll.frame = NSInsetRect(self.window.contentView.bounds,16,16);
     self.page.frame = NSMakeRect(0,0,self.width-32,self.cursor-4);
     self.scroll.documentView = self.page;
     [self.page scrollPoint:NSZeroPoint];
-    if (self.transient || [self.button isEqual:@"hover"]) [self.window orderFrontRegardless];
+    if (self.transient) [self.window orderFrontRegardless];
     else {
         [self.window makeKeyAndOrderFront:nil];
         [self.window makeFirstResponder:self.controls.firstObject];
@@ -450,9 +454,8 @@ int main(void) {
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"omarchy-bar-%@.lock", item]];
         int fd = open(path.fileSystemRepresentation,O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
         BOOL toggle = fd >= 0 && flock(fd, LOCK_EX|LOCK_NB) != 0;
-        if (toggle && [p.button isEqual:@"hover"]) return 0;
         [bus postNotificationName:event object:nil userInfo:nil deliverImmediately:YES];
-        if (toggle && [p.button isEqual:@"left"] && ![item isEqual:@"tray"]) return 0;
+        if (toggle && [p.button isEqual:@"left"] && ![p.name hasPrefix:@"pinned."]) return 0;
         [bus addObserverForName:event object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { [p close]; }];
         handlers[item](p);
         if (p.shown) [NSApp run];
