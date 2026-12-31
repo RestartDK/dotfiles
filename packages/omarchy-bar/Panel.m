@@ -438,7 +438,7 @@ int main(void) {
         Panel *p = [Panel new];
         NSString *item = [p.name componentsSeparatedByString:@"."].firstObject;
         NSDictionary<NSString *,void (^)(Panel *)> *handlers = @{
-            @"apple": ^(Panel *v){ ShowMenu(v); }, @"tray": ^(Panel *v){ ShowTray(v); },
+            @"apple": ^(Panel *v){ ShowMenu(v); },
             @"clock": ^(Panel *v){ if ([v.button isEqual:@"middle"]) ShowTimeZone(v); else ShowClock(v); },
             @"world": ^(Panel *v){ ShowWorld(v); },
             @"weather": ^(Panel *v){ ShowWeather(v); }, @"agents": ^(Panel *v){ ShowAgents(v); },
@@ -446,16 +446,14 @@ int main(void) {
             @"audio": ^(Panel *v){ ShowAudio(v); }, @"power": ^(Panel *v){ ShowPower(v); },
             @"monitor": ^(Panel *v){ ShowMonitor(v); }
         };
-        if ([item isEqual:@"pinned"]) item = @"tray";
         if (!item || !handlers[item]) return 2;
-        if ([p.button isEqual:@"sync"]) { ShowTray(p); return 0; }
         NSString *event = @"dk.restart.omarchy-bar.dismiss";
         NSDistributedNotificationCenter *bus = NSDistributedNotificationCenter.defaultCenter;
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"omarchy-bar-%@.lock", item]];
         int fd = open(path.fileSystemRepresentation,O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
         BOOL toggle = fd >= 0 && flock(fd, LOCK_EX|LOCK_NB) != 0;
         [bus postNotificationName:event object:nil userInfo:nil deliverImmediately:YES];
-        if (toggle && [p.button isEqual:@"left"] && ![p.name hasPrefix:@"pinned."]) return 0;
+        if (toggle && [p.button isEqual:@"left"]) return 0;
         [bus addObserverForName:event object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { [p close]; }];
         handlers[item](p);
         if (p.shown) [NSApp run];

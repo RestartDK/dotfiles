@@ -9,10 +9,6 @@ mouse.scrolled)
   [[ ${SCROLL_DELTA:-0} != 0 ]] || exit 0
   export BUTTON=scroll
   ;;
-forced)
-  [[ $NAME == tray ]] || exit 0
-  export BUTTON=sync
-  ;;
 click | mouse.clicked) if [[ ${BUTTON:-} == other ]]; then export BUTTON=middle; fi ;;
 *) exit 0 ;;
 esac

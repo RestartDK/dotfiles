@@ -61,11 +61,10 @@ args+=(--add item power right --set power script="$status" click_script="$action
        --subscribe audio volume_change mouse.scrolled controls_changed
        --add item bluetooth right --set bluetooth script="$status" click_script="$action" update_freq=60
        --subscribe bluetooth controls_changed
-       --add item agents right --set agents icon=󱚣 click_script="$action"
-       --add item tray right --set tray icon= click_script="$action" script="$action")
+       --add item agents right --set agents icon=󱚣 click_script="$action")
 
 # Center the clock itself. On a notched panel Omarchy instead puts the whole
-# group four points left of the tray, so add those items in reverse order.
+# group four points left of the status icons, so add those items in reverse order.
 args+=(--default icon.width=21)
 while read -r id direct; do
   for ws in B E S T {1..10}; do

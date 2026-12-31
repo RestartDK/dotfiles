@@ -9,7 +9,7 @@ NSFont *Mono(CGFloat size);
 
 @interface Panel : NSObject
 @property(readonly) NSString *name;   // Full SketchyBar item name, e.g. clock.1
-@property(readonly) NSString *button; // left, middle, right, scroll, sync
+@property(readonly) NSString *button; // left, middle, right, scroll
 @property(readonly) NSInteger delta;  // Positive for scroll up, zero on clicks
 @property(readonly) NSScreen *screen;
 @property(readonly) NSColor *ink, *background, *accent, *muted;
@@ -47,4 +47,3 @@ void ShowWeather(Panel *p);
 void ShowAgents(Panel *p);
 void ShowPower(Panel *p);
 void ShowMenu(Panel *p);
-void ShowTray(Panel *p);
