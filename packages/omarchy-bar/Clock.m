@@ -1,34 +1,12 @@
 #import "Panel.h"
 
-@interface YearRail : NSView
-@property(copy) NSString *label;
-@property CGFloat progress;
-@property(weak) Panel *panel;
-@end
-
-@implementation YearRail
-- (void)drawRect:(NSRect)dirty {
-    NSDictionary *style = @{ NSFontAttributeName: Mono(12), NSForegroundColorAttributeName: _panel.muted };
-    [_label drawAtPoint:NSMakePoint(0, 3) withAttributes:style];
-    NSString *percent = [NSString stringWithFormat:@"%.0f%%", _progress * 100];
-    [percent drawAtPoint:NSMakePoint(NSWidth(self.bounds) - [percent sizeWithAttributes:style].width, 3) withAttributes:style];
-    NSRect track = NSInsetRect(self.bounds, 43, 8);
-    [[_panel.ink colorWithAlphaComponent:0.12] setFill];
-    [[NSBezierPath bezierPathWithRoundedRect:track xRadius:3 yRadius:3] fill];
-    track.size.width *= _progress;
-    [_panel.accent setFill];
-    [[NSBezierPath bezierPathWithRoundedRect:track xRadius:3 yRadius:3] fill];
-}
-@end
-
 @interface CalendarPage : NSObject
 @property(weak) Panel *panel;
 @property NSUserDefaults *settings;
 @property NSCalendar *calendar;
 @property NSDate *today, *selection;
-@property BOOL week, editing;
+@property BOOL week;
 @property CGFloat wheel;
-@property(weak) NSTextField *birth, *expectancy;
 - (void)show;
 @end
 
@@ -43,7 +21,7 @@
     BOOL follow = [_selection isEqual:_today];
     _today = self.localDay;
     if (follow) _selection = _today;
-    if (!_editing) [self show];
+    [self show];
 }
 
 - (NSString *)format:(NSString *)pattern date:(NSDate *)day {
@@ -68,63 +46,6 @@
     _calendar.firstWeekday = _calendar.firstWeekday == 2 ? 1 : 2;
     [_settings setInteger:_calendar.firstWeekday forKey:@"calendar.weekStart"];
     [self show];
-}
-
-- (void)editLife {
-    _editing = YES;
-    NSInteger year = [_settings integerForKey:@"calendar.born"];
-    Panel *p = _panel;
-    Action save = ^{ [self saveLife]; };
-    [p reset:@"Life progress" subtitle:@"Clear the birth year to hide this meter" icon:@"󰃭"];
-    [p section:@"Birth year"];
-    _birth = [p field:@"YYYY" secure:NO submit:^(NSString *value) { [self saveLife]; }];
-    if (year) _birth.integerValue = year;
-    [p section:@"Life expectancy"];
-    _expectancy = [p field:@"Years" secure:NO submit:^(NSString *value) { [self saveLife]; }];
-    _expectancy.integerValue = [_settings integerForKey:@"calendar.expectancy"] ?: 90;
-    [p buttons:@[@"Cancel", @"Save"] actions:@[^{ [self show]; }, save]];
-    p.keyHandler = ^BOOL(NSEvent *event) {
-        if (event.keyCode != 53) return NO;
-        [self show];
-        return YES;
-    };
-    [p present];
-    [_birth selectText:nil];
-}
-
-- (void)saveLife {
-    NSInteger year = [_calendar component:NSCalendarUnitYear fromDate:_today];
-    NSInteger born = _birth.integerValue, years = _expectancy.integerValue;
-    NSCharacterSet *invalid = NSCharacterSet.decimalDigitCharacterSet.invertedSet;
-    if (_birth.stringValue.length && (_birth.stringValue.length != 4 || born > year || born < year - 120 ||
-                                      [_birth.stringValue rangeOfCharacterFromSet:invalid].location != NSNotFound)) {
-        [_panel notice:@"Enter a birth year within the last 120 years."];
-        return;
-    }
-    if (years < 1 || years > 150 || [_expectancy.stringValue rangeOfCharacterFromSet:invalid].location != NSNotFound) {
-        [_panel notice:@"Enter a life expectancy from 1 to 150 years."];
-        return;
-    }
-    [_settings setInteger:born forKey:@"calendar.born"];
-    [_settings setInteger:years forKey:@"calendar.expectancy"];
-    [self show];
-}
-
-- (void)clearLife {
-    [_settings removeObjectForKey:@"calendar.born"];
-    [self show];
-}
-
-- (void)rail:(NSString *)label fraction:(CGFloat)fraction life:(BOOL)life {
-    YearRail *rail = [YearRail new];
-    rail.label = label;
-    rail.panel = _panel;
-    rail.progress = MIN(1, fraction);
-    rail.toolTip = life ? @"Memento mori. Double-click to hide." : @"Double-click to set life progress.";
-    NSClickGestureRecognizer *click = [[NSClickGestureRecognizer alloc] initWithTarget:self action:life ? @selector(clearLife) : @selector(editLife)];
-    click.numberOfClicksRequired = 2;
-    [rail addGestureRecognizer:click];
-    [_panel add:rail height:22];
 }
 
 - (void)choose:(NSButton *)cell {
@@ -210,16 +131,9 @@
 }
 
 - (void)show {
-    _editing = NO;
     Panel *p = _panel;
     BOOL (^handler)(NSEvent *) = ^BOOL(NSEvent *event) { return [self key:event]; };
     [p reset:[self format:@"MMMMd" date:_today] subtitle:[self format:@"EEEE" date:_today] icon:@"󰃭"];
-    NSInteger year = [_calendar component:NSCalendarUnitYear fromDate:_today];
-    NSUInteger day = [_calendar ordinalityOfUnit:NSCalendarUnitDay inUnit:NSCalendarUnitYear forDate:_today];
-    NSUInteger days = [_calendar rangeOfUnit:NSCalendarUnitDay inUnit:NSCalendarUnitYear forDate:_today].length;
-    [self rail:@(year).stringValue fraction:(day - 1.0) / days life:NO];
-    NSInteger born = [_settings integerForKey:@"calendar.born"];
-    if (born && born <= year) [self rail:@"Life" fraction:(double)(year - born) / ([_settings integerForKey:@"calendar.expectancy"] ?: 90) life:YES];
     [p section:[self format:@"LLLLyyyy" date:_selection]];
     [self addGrid];
     [p buttons:@[@"‹", @"Today", _week ? @"Month" : @"Week", @"›"] actions:@[

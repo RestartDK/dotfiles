@@ -13,48 +13,49 @@ if [[ $SENDER == display_change ]]; then
   exit 0
 fi
 
-# ctl debug knows which workspace each display shows, but only lists visible
-# tiles. The saved slots include parked windows in order 1..10, A..Z.
 state="$HOME/Library/Application Support/Spaceman/workspace-state.json"
 [[ -f $state ]] || exit 0
 live=$(spaceman ctl debug)
+layout=$(spaceman config get layout)
+scroll=0
 if [[ $SENDER == mouse.scrolled ]]; then
-  display=${NAME#ws.}
-  display=${display%%.*}
-  # Scroll through displayed numbered slots only. Stop at the ends like Workspaces.qml.
-  target=$(jq -r --argjson screens "$2" --argjson live "$live" --argjson id "$display" --argjson delta "$SCROLL_DELTA" '
-    ($screens[] | select(.id == $id).uuid) as $uuid |
-    ($live.displays[] | select(.id == $uuid).workspace) as $active |
-    select($active | type == "number") |
-    [range(1;11) as $n | select($n <= 5 or $n == $active or any(.slots[$n-1][]?; .binding.state == "bound")) | $n] |
-    .[([0, (index($active) - $delta), length - 1] | sort)[1]] | select(. != $active)
-  ' "$state")
-  if [[ -n $target ]]; then exec spaceman ctl switch "$target"; fi
+  scroll=${NAME#ws.}
+  scroll=${scroll%%.*}
+fi
+rows=$(jq -r --argjson screens "$2" --argjson live "$live" --arg layout "$layout" \
+  --argjson scroll "$scroll" --argjson delta "${SCROLL_DELTA:-0}" -f "$CONFIG_DIR/workspaces.jq" "$state")
+if [[ $SENDER == mouse.scrolled ]]; then
+  if [[ -n $rows ]]; then exec spaceman ctl switch "$rows"; fi
   exit 0
 fi
+[[ -n $rows ]] || exit 0
+
 args=()
-while read -r display ws occupied active; do
+frequency=0
+while read -r display ws occupied mode mixed; do
   item=ws.$display.$ws
-  if [[ $occupied == false && ! $ws =~ ^[1-5]$ && ($ws =~ [A-Z] || $active == false) ]]; then
+  if [[ $mixed == true ]]; then frequency=1; fi
+  if [[ $occupied == false && ! $ws =~ ^[1-5]$ && $mode == - ]]; then
     args+=(--set "$item" drawing=off)
     continue
   fi
   icon=$ws
   if [[ $ws == 10 ]]; then icon=0; fi
-  alpha=ff
+  color=0xff$1
   click="spaceman ctl switch $ws"
-  if [[ $active == true ]]; then
-    icon=󱓻
+  if [[ $mode != - ]]; then
+    # Match Omarchy's Workspaces.qml. Use tint, not extra glyphs, for
+    # Spaceman's rotated split and fullscreen variants.
+    case $mode in
+    floating) icon=󰔶 ;;
+    columns | rows) icon=󰝥 ;;
+    tiled | fullscreen) icon=󱓻 ;;
+    esac
+    if [[ $mode == rows || $mode == fullscreen ]]; then color=0xff$3; fi
     if [[ $ws =~ ^[0-9]+$ ]]; then click="spaceman ctl switch $ws && spaceman ctl layout"; fi
   elif [[ $occupied == false ]]; then
-    alpha=80
+    color=0x80$1
   fi
-  args+=(--set "$item" drawing=on icon="$icon" icon.color="0x$alpha$1" click_script="$click")
-done < <(jq -r --argjson screens "$2" --argjson live "$live" '
-  .slots as $slots | $screens[] as $screen |
-  ($live.displays[] | select(.id == $screen.uuid) | .workspace) as $active |
-  ("B", "E", "S", "T", range(1;11)) as $ws |
-  ($ws | if type == "number" then . - 1 else explode[0] - 65 + 10 end) as $index |
-  [$screen.id, $ws, any($slots[$index][]?; .binding.state == "bound"), $active == $ws] | @tsv
-' "$state")
-if ((${#args[@]})); then sketchybar "${args[@]}"; fi
+  args+=(--set "$item" drawing=on icon="$icon" icon.color="$color" click_script="$click")
+done <<<"$rows"
+sketchybar "${args[@]}" --set workspaces update_freq="$frequency"

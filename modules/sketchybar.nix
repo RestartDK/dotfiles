@@ -4,7 +4,8 @@
     let
       bar = config.programs.sketchybar.finalPackage;
       watch = pkgs.writeShellScript "watch-spaceman" ''
-        ${pkgs.fswatch}/bin/fswatch -m kqueue_monitor -o -l 0.1 "$HOME/Library/Application Support/Spaceman/workspace-state.json" |
+        dir="$HOME/Library/Application Support/Spaceman"
+        ${pkgs.fswatch}/bin/fswatch -m kqueue_monitor -o -l 0.1 "$dir/workspace-state.json" "$dir/config.toml" |
           while read -r _; do
             ${bar}/bin/sketchybar --trigger spaceman_change
           done
