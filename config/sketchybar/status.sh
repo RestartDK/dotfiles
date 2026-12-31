@@ -20,20 +20,43 @@ time)
   exec sketchybar --set time update_freq="$frequency" --set '/^clock\..*/' icon="${text//  / }"
   ;;
 forecast)
+  set -o pipefail
   cache=$HOME/.cache/omarchy-bar
   mkdir -p "$cache"
-  location=
-  if [[ -s $HOME/.config/omarchy-bar/weather-location ]]; then
-    location=$(jq -Rrs 'rtrimstr("\n") | @uri' "$HOME/.config/omarchy-bar/weather-location")
-  fi
+  config=$HOME/.config/omarchy-bar/weather-location
+  # An empty or absent selection uses wttr.in's approximate IP lookup.
+  selected=
+  if [[ -f $config ]]; then selected=$(<"$config"); fi
+  query=${selected%%$'\t'*}
+  location=$(jq -nr --arg q "$query" '$q | @uri | gsub("%2C"; ",")')
   temp=$(mktemp "$cache/forecast.XXXXXXXX")
   trap 'rm -f "$temp"' EXIT
-  if curl -fsS --max-time 8 "https://wttr.in/$location?format=j1" -o "$temp" &&
-    jq -e '.current_condition[0].weatherCode' "$temp" >/dev/null; then
-    mv "$temp" "$cache/weather.json"
+  if curl -fsS --max-time 8 "https://wttr.in/$location?format=j1" |
+    jq -e --arg selected "$selected" '
+      .nearest_area[0] as $area |
+      $area.country[0].value as $country |
+      $area.areaName[0].value as $city |
+      select(.current_condition[0] | .weatherCode and .temp_C and .temp_F) |
+      select(($city | length) > 0 and ($country | length) > 0 and (.weather | length) > 0) |
+      .selection = $selected |
+      # Coordinate lookups often return a neighborhood rather than the chosen city.
+      .place = (($selected | split("\t")[1]) //
+                (if $selected | endswith(", " + $country) then $selected else "\($city), \($country)" end)) |
+      .imperial = ($country | ascii_downcase | IN("us","usa","united states","united states of america","liberia","myanmar","burma"))
+    ' >"$temp" && [[ -s $temp ]]; then
+    refreshed=true
+  else
+    refreshed=false
   fi
-  [[ -s $cache/weather.json ]] || exit 0
-  code=$(jq -er '.current_condition[0].weatherCode' "$cache/weather.json")
+  active=
+  if [[ -f $config ]]; then active=$(<"$config"); fi
+  [[ $active == "$selected" ]] || exit 0
+  if [[ $refreshed == true && ! $config -nt $temp ]]; then mv "$temp" "$cache/weather.json"; fi
+  if [[ ! -s $cache/weather.json || $config -nt $cache/weather.json ]] ||
+    ! code=$(jq -er --arg selected "$selected" 'select(.selection == $selected) | .current_condition[0].weatherCode' "$cache/weather.json"); then
+    sketchybar --set '/^weather\..*/' icon=󰼯
+    exit 0
+  fi
   case $code in
   113) icon= ;;
   116) icon= ;;

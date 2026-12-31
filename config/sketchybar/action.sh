@@ -20,9 +20,22 @@ theme.*:*) exec osascript -e 'tell application "System Events" to tell appearanc
 weather.*:middle) exec sketchybar --trigger weather_refresh ;;
 weather.*:right)
   cache=$HOME/.cache/omarchy-bar/weather.json
-  if [[ -s $cache ]]; then
-    report=$(jq -r '.current_condition[0] | "\(.weatherDesc[0].value), \(.temp_C)°C (feels like \(.FeelsLikeC)°C). Humidity \(.humidity)%, wind \(.windspeedKmph) km/h."' "$cache")
-    exec osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Weather"' -e 'end run' "$report"
+  config=$HOME/.config/omarchy-bar/weather-location
+  selected=
+  if [[ -f $config ]]; then selected=$(<"$config"); fi
+  if [[ -s $cache && ! $config -nt $cache ]]; then
+    units=$(defaults read org.omarchy.bar weather.imperial 2>/dev/null || true)
+    if report=$(jq -er --arg selected "$selected" --arg units "$units" '
+      select(.selection == $selected) |
+      (if $units == "" then .imperial else $units == "1" end) as $us |
+      (.place + (if $selected == "" then " (approximate IP)" else "" end)) as $place |
+      .current_condition[0] |
+      (if $us then "\(.temp_F)°F (feels like \(.FeelsLikeF)°F)" else "\(.temp_C)°C (feels like \(.FeelsLikeC)°C)" end) as $temp |
+      (if $us then "\(.windspeedMiles) mph" else "\(.windspeedKmph) km/h" end) as $wind |
+      "\($place): \(.weatherDesc[0].value), \($temp). Humidity \(.humidity)%, wind \($wind)."
+    ' "$cache"); then
+      exec osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Weather"' -e 'end run' "$report"
+    fi
   fi
   ;;
 esac

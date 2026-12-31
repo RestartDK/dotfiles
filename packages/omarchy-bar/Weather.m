@@ -1,4 +1,5 @@
 #import "Panel.h"
+#import <CoreLocation/CoreLocation.h>
 
 static NSString *Trim(NSString *s) {
     return [s stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -74,7 +75,8 @@ static NSString *Nested(NSDictionary *item, NSString *key) {
 - (void)submit:(NSString *)value {
     NSString *input = Trim(value);
     if (_matches.count && input.length) _pick(_matches[_selected]);
-    else if (!_catalog) _pick(@{@"name": input});
+    else if (!_catalog && input.length) _pick(@{@"name": input});
+    else if (!_catalog) [_panel notice:@"Enter a city or choose a location method."];
     else if (_matches.count) _pick(_matches[_selected]);
     else [_panel notice:@"Select a city or enter a time zone."];
 }
@@ -146,7 +148,7 @@ static NSString *Nested(NSDictionary *item, NSString *key) {
 @end
 
 void PickCity(Panel *p, NSString *title, NSString *initial, NSArray *catalog, void (^pick)(NSDictionary *), Action cancel) {
-    [p reset:title subtitle:catalog ? @"City or IANA time zone" : @"City, coordinates or blank for automatic" icon:@""];
+    [p reset:title subtitle:catalog ? @"City or IANA time zone" : @"City or latitude, longitude" icon:@""];
     PlaceSearch *search = [PlaceSearch new];
     search.panel = p;
     search.catalog = catalog;
@@ -159,7 +161,11 @@ void PickCity(Panel *p, NSString *title, NSString *initial, NSArray *catalog, vo
     [p add:search height:186];
     [search search];
     if (catalog) [p buttons:@[@"Cancel"] actions:@[cancel]];
-    else [p buttons:@[@"Automatic", @"Cancel", @"Use location"] actions:@[^{ pick(@{@"name":@""}); }, cancel, ^{ [search submit:search.field.stringValue]; }]];
+    else {
+        [p row:@"Use device location" detail:@"Pin once" action:^{ pick(@{@"device":@YES}); }];
+        [p row:@"Automatic" detail:@"Approximate IP" action:^{ pick(@{@"name":@""}); }];
+        [p buttons:@[@"Cancel", @"Use location"] actions:@[cancel, ^{ [search submit:search.field.stringValue]; }]];
+    }
     p.keyHandler = ^BOOL(NSEvent *event) {
         if (event.keyCode != 53) return NO;
         cancel();
@@ -194,7 +200,8 @@ static NSDate *Modified(NSString *path) {
     return [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil].fileModificationDate;
 }
 
-@interface WeatherPage : NSObject
+@interface WeatherPage : NSObject <CLLocationManagerDelegate>
+@property CLLocationManager *manager;
 @property(weak) Panel *panel;
 @property NSUserDefaults *settings;
 @property NSString *cache, *location, *override;
@@ -211,16 +218,22 @@ static NSDate *Modified(NSString *path) {
     NSData *data = [NSData dataWithContentsOfFile:_cache];
     NSDictionary *report = data ? Object([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]) : nil;
     NSDictionary *current = Object(List(report[@"current_condition"]).firstObject);
-    if (!Text(current[@"temp_C"]).length && !Text(current[@"temp_F"]).length) return NO;
+    if (![report[@"selection"] isEqual:_override] || !Text(report[@"place"]).length ||
+        !Text(current[@"temp_C"]).length || !Text(current[@"temp_F"]).length) return NO;
     _report = report;
     _updated = stamp;
     return YES;
 }
 
+- (NSString *)place {
+    if (_report) return _report[@"place"];
+    return _override.length ? [_override componentsSeparatedByString:@"\t"].lastObject : @"Automatic (approximate IP)";
+}
+
 - (void)refresh {
     Panel *p = _panel;
     NSDate *previous = Modified(_cache);
-    [p reset:@"Updating weather…" subtitle:_override.length ? _override : @"Automatic location" icon:@""];
+    [p reset:@"Updating weather…" subtitle:self.place icon:@""];
     [p present];
     [p background:^id{
         if (!Run(@[@"sketchybar", @"--trigger", @"weather_refresh"])) return @"Could not ask SketchyBar to update the forecast.";
@@ -235,25 +248,93 @@ static NSDate *Modified(NSString *path) {
     } then:^(NSString *error) { [self show:error]; }];
 }
 
-- (void)changeLocation {
-    PickCity(_panel, @"Weather location", _override, nil, ^(NSDictionary *place) {
-        NSString *value = place[@"lat"] ? [NSString stringWithFormat:@"%@,%@", place[@"lat"], place[@"lon"]] : place[@"name"];
-        if ([value rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location != NSNotFound) {
-            [self.panel notice:@"Enter a single line."];
+- (void)saveQuery:(NSString *)query label:(NSString *)label {
+    NSCharacterSet *controls = NSCharacterSet.controlCharacterSet;
+    if ([query rangeOfCharacterFromSet:controls].location != NSNotFound ||
+        (label && [label rangeOfCharacterFromSet:controls].location != NSNotFound)) {
+        [_panel notice:@"Enter a single line."];
+        return;
+    }
+    // A selected city retains its label alongside the exact forecast coordinates.
+    NSString *value = label ? [NSString stringWithFormat:@"%@\t%@", query, label] : query;
+    if (![_override isEqual:value]) {
+        NSError *error = nil;
+        if (![NSFileManager.defaultManager createDirectoryAtPath:_location.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&error] ||
+            ![value writeToFile:_location atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+            [_panel notice:error.localizedDescription];
             return;
         }
-        NSFileManager *fm = NSFileManager.defaultManager;
-        NSError *error = nil;
-        // An empty override selects IP detection. Keep its timestamp so an
-        // offline refresh cannot relabel a pinned city's cache as automatic.
-        if ([fm createDirectoryAtPath:self.location.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&error]) {
-            NSString *line = value.length ? [value stringByAppendingString:@"\n"] : @"";
-            [line writeToFile:self.location atomically:YES encoding:NSUTF8StringEncoding error:&error];
-        }
-        if (error) { [self.panel notice:error.localizedDescription]; return; }
-        if (![self.override isEqual:value]) { self.report = nil; self.updated = nil; }
-        self.override = value;
-        [self refresh];
+        _report = nil;
+        _updated = nil;
+        _override = value;
+    }
+    [self refresh];
+}
+
+- (void)stopLocating {
+    _panel.yielding = NO;
+    _manager.delegate = nil;
+    [_manager stopUpdatingLocation];
+    _manager = nil;
+}
+
+- (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager {
+    if (manager != _manager || manager.authorizationStatus == kCLAuthorizationStatusNotDetermined) return;
+    _panel.yielding = NO;
+    if (manager.authorizationStatus == kCLAuthorizationStatusAuthorized) {
+        [manager requestLocation];
+    } else {
+        [self stopLocating];
+        [self show:@"Allow location access in System Settings or select a city."];
+    }
+}
+
+- (void)locationFailed {
+    [self stopLocating];
+    [self show:@"Could not locate this Mac. Try again or select a city."];
+}
+
+- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
+    if (manager == _manager) [self locationFailed];
+}
+
+- (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
+    if (manager != _manager) return;
+    CLLocation *fix = locations.lastObject;
+    if (!fix || fix.horizontalAccuracy < 0 || fix.timestamp.timeIntervalSinceNow < -300) {
+        [self locationFailed];
+        return;
+    }
+    [self stopLocating];
+    // Pin to roughly a kilometre, not the device's precise position.
+    [self saveQuery:[NSString stringWithFormat:@"%.2f,%.2f", fix.coordinate.latitude, fix.coordinate.longitude] label:nil];
+}
+
+- (void)locate {
+    Panel *p = _panel;
+    [p reset:@"Locating this Mac…" subtitle:@"Pin once for weather on wttr.in" icon:@""];
+    [p buttons:@[@"Cancel"] actions:@[^{ [self stopLocating]; [self show:nil]; }]];
+    [p present];
+    _manager = [CLLocationManager new];
+    _manager.desiredAccuracy = kCLLocationAccuracyKilometer;
+    _manager.delegate = self;
+    if (_manager.authorizationStatus == kCLAuthorizationStatusNotDetermined) {
+        p.yielding = YES;
+        [NSApp activate];
+        [_manager requestWhenInUseAuthorization];
+    }
+}
+
+- (void)changeLocation {
+    NSString *initial = [_override componentsSeparatedByString:@"\t"].firstObject;
+    PickCity(_panel, @"Weather location", initial, nil, ^(NSDictionary *place) {
+        if (place[@"device"]) [self locate];
+        else if (place[@"lat"]) {
+            NSString *query = [NSString stringWithFormat:@"%@,%@", place[@"lat"], place[@"lon"]];
+            NSString *label = [NSString stringWithFormat:@"%@, %@", place[@"name"], place[@"region"]];
+            [self saveQuery:query label:label];
+        } else if ([place[@"name"] isEqual:initial]) [self refresh];
+        else [self saveQuery:place[@"name"] label:nil];
     }, ^{ [self show:nil]; });
 }
 
@@ -290,17 +371,13 @@ static NSDate *Modified(NSString *path) {
 
 - (void)show:(NSString *)error {
     Panel *p = _panel;
-    NSDictionary *area = Object(List(_report[@"nearest_area"]).firstObject);
-    NSString *country = Nested(area, @"country").lowercaseString;
-    NSNumber *units = [_settings objectForKey:@"weather.imperial"];
-    BOOL imperial = units ? units.boolValue : country.length ? [@[@"us", @"usa", @"united states", @"united states of america", @"liberia", @"myanmar", @"burma"] containsObject:country] : !NSLocale.currentLocale.usesMetricSystem;
+    NSNumber *units = [_settings objectForKey:@"weather.imperial"] ?: _report[@"imperial"];
+    BOOL imperial = units.boolValue;
     NSDictionary *current = Object(List(_report[@"current_condition"]).firstObject);
     NSString *suffix = imperial ? @"°F" : @"°C";
     NSString *title = current ? Measure(current[imperial ? @"temp_F" : @"temp_C"], suffix) : @"Weather unavailable";
     [p reset:title subtitle:Nested(current, @"weatherDesc") icon:WeatherIcon(Text(current[@"weatherCode"]).integerValue)];
-    NSString *areaName = Nested(area, @"areaName");
-    NSString *label = areaName.length ? areaName : _override.length ? _override : @"Automatic location";
-    [p row:[@"  " stringByAppendingString:label] detail:_override.length ? @"Change" : @"Auto" action:^{ [self changeLocation]; }];
+    [p row:[@"  " stringByAppendingString:self.place] detail:_override.length || !current ? @"Change" : @"Auto · approx. IP" action:^{ [self changeLocation]; }];
     if (error) [p text:error];
     if (current) {
         [p row:@"Feels like" detail:Measure(current[imperial ? @"FeelsLikeF" : @"FeelsLikeC"], suffix) action:nil];

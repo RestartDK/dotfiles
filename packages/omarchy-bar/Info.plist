@@ -9,8 +9,8 @@
   <key>CFBundleVersion</key><string>1</string>
   <key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>Control selected media apps, appearance and system actions from the bar.</string>
-  <key>NSLocationUsageDescription</key><string>Show Wi-Fi network names in the network panel.</string>
-  <key>NSLocationWhenInUseUsageDescription</key><string>Show nearby Wi-Fi networks while the network panel is open.</string>
+  <key>NSLocationUsageDescription</key><string>Show nearby Wi-Fi networks or find your local forecast when requested.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Show nearby Wi-Fi networks or find your local forecast when requested.</string>
   <key>NSBluetoothAlwaysUsageDescription</key><string>Show and connect Bluetooth devices in the Bluetooth panel.</string>
 </dict>
 </plist>
