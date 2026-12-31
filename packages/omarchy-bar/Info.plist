@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key><string>omarchy-bar</string>
+  <key>CFBundleIdentifier</key><string>dk.restart.omarchy-bar</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleName</key><string>Omarchy Bar</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSUIElement</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Control selected media apps, appearance and system actions from the bar.</string>
+  <key>NSLocationUsageDescription</key><string>Show Wi-Fi network names in the network panel.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Show nearby Wi-Fi networks while the network panel is open.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Show and connect Bluetooth devices in the Bluetooth panel.</string>
+</dict>
+</plist>

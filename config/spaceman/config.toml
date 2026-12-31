@@ -3,6 +3,7 @@ version = 1
 [settings.gaps]
 inner = 10
 outer = 10
+top = 36   # 26-point SketchyBar plus the usual outer gap
 
 # Hyper (held Shift in Karabiner: ctrl+alt+cmd+shift) switches workspace;
 # ctrl+alt+cmd moves the focused window there. Named workspaces take the

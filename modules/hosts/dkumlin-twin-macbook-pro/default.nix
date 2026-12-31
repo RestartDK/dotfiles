@@ -158,6 +158,7 @@ in
 
       system = {
         primaryUser = "danielkumlin";
+        defaults.NSGlobalDomain._HIHideMenuBar = true;
         # Keep the Home Manager copy on the release pinned in the dotfiles.
         defaults.CustomUserPreferences."com.earendil.pi-roam" = {
           SUEnableAutomaticChecks = false;
@@ -199,6 +200,7 @@ in
         homeManager.thefuck
         homeManager.ghostty
         homeManager.karabiner
+        homeManager.sketchybar
         homeManager.agents
         homeManager.theme
         homeManager.stylix-targets
