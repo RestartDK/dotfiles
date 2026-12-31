@@ -4,7 +4,12 @@ let
 in
 {
   flake.modules.darwin.dkumlin-twin-macbook-pro =
-    { pkgs, ... }:
+    {
+      lib,
+      options,
+      pkgs,
+      ...
+    }:
 
     {
       imports = [
@@ -18,7 +23,13 @@ in
         generic.theme-system
       ];
 
-      my.theme.active = "tokyo-dark";
+      my.theme = {
+        active = "tokyo-dark";
+        palettes = lib.recursiveUpdate options.my.theme.palettes.default {
+          tokyo-day.wallpaper = ../../theme/backgrounds/harbor-day.png;
+          tokyo-dark.wallpaper = ../../theme/backgrounds/harbor-night.png;
+        };
+      };
 
       my.secrets.userName = "danielkumlin";
       home-manager.users.danielkumlin = homeManager.dkumlin-twin-macbook-pro;
