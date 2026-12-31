@@ -14,10 +14,8 @@ metrics=$(osascript -l JavaScript -e 'ObjC.import("AppKit");
     return Math.round((f.origin.y + f.size.height) - (v.origin.y + v.size.height));
   }
   [notch ? notch.deviceDescription.objectForKey("NSScreenNumber").js : 0,
-   inset(notch), inset(external) || $.NSStatusBar.systemStatusBar.thickness,
-   notch ? Math.ceil(notch.frame.size.width - notch.auxiliaryTopLeftArea.size.width -
-                     notch.auxiliaryTopRightArea.size.width) : 0].join(" ")')
-read -r builtin notch_height height notch_width <<< "$metrics"
+   inset(notch), inset(external) || $.NSStatusBar.systemStatusBar.thickness].join(" ")')
+read -r builtin notch_height height <<< "$metrics"
 
 # Omarchy's Tokyo Night preview uses the solid bar, not glass or wallpaper.
 mode=light
@@ -39,7 +37,7 @@ status="bash \"$CONFIG_DIR/status.sh\""
 action="bash \"$CONFIG_DIR/action.sh\""
 layout=$(jq -c 'map({id: .["arrangement-id"], uuid: .UUID})' <<< "$screens")
 workspaces="bash \"$CONFIG_DIR/workspaces.sh\" $rgb '$layout' ${accent#\#}"
-args=(--bar topmost=on height="$height" notch_display_height="$notch_height" notch_width="$notch_width"
+args=(--bar topmost=on height="$height" notch_display_height="$notch_height"
       padding_left=8 padding_right=8 color="$fill"
       --default icon.font="$font:13" icon.color="0xff$rgb" icon.width=27 icon.align=center
                 icon.padding_left=0 icon.padding_right=0 label.drawing=off
@@ -67,8 +65,6 @@ args+=(--add item power right --set power script="$status" click_script="$action
        --subscribe bluetooth controls_changed
        --add item agents right --set agents icon=󱚣 click_script="$action")
 
-# Center the external clock. On the laptop, `e` starts at the right edge
-# of the camera cutout, independent of resolution and clock format.
 args+=(--default icon.width=21)
 while read -r id direct; do
   for ws in B E S T {1..10}; do
@@ -93,16 +89,14 @@ while read -r id direct; do
         if [[ $mode == dark ]]; then glyph=; fi
         args+=(icon="$glyph")
         ;;
-      clock)
-        args+=(icon.font="$font:12" icon.width=dynamic icon.padding_left=9 icon.padding_right=9)
-        if [[ $position == right ]]; then args+=(position=e); fi
-        ;;
+      clock) args+=(icon.font="$font:12" icon.width=dynamic icon.padding_left=9 icon.padding_right=9) ;;
       world) args+=(icon=󰇧) ;;
       weather) args+=(icon=󰼯) ;;
     esac
   done
   if [[ $position == right ]]; then
-    args+=(--set "weather.$id" padding_right=4)
+    # The first right-side item sits at the screen edge.
+    args+=(--move "clock.$id" before power --set "weather.$id" padding_right=4)
   else
     args+=(--add item "balance.$id" center --move "balance.$id" before "theme.$id"
            --set "balance.$id" display="$id" width=21)
