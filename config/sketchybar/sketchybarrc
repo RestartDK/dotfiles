@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -eu
+
+screens=$(sketchybar --query displays)
+# Cover the strip macOS already excludes from Spaceman's visible frame.
+metrics=$(osascript -l JavaScript -e 'ObjC.import("AppKit");
+  $.NSApplication.sharedApplication;
+  const screens = $.NSScreen.screens.js;
+  const notch = screens.find(s => s.safeAreaInsets.top > 0);
+  const external = screens.find(s => !s.safeAreaInsets.top);
+  function inset(s) {
+    if (!s) return 0;
+    const f = s.frame, v = s.visibleFrame;
+    return Math.round((f.origin.y + f.size.height) - (v.origin.y + v.size.height));
+  }
+  [notch ? notch.deviceDescription.objectForKey("NSScreenNumber").js : 0,
+   inset(notch), inset(external) || $.NSStatusBar.systemStatusBar.thickness,
+   notch ? Math.ceil(notch.frame.size.width - notch.auxiliaryTopLeftArea.size.width -
+                     notch.auxiliaryTopRightArea.size.width) : 0].join(" ")')
+read -r builtin notch_height height notch_width <<< "$metrics"
+
+# Omarchy's Tokyo Night preview uses the solid bar, not glass or wallpaper.
+mode=light
+if [[ $(defaults read -g AppleInterfaceStyle 2>/dev/null) == Dark ]]; then mode=dark; fi
+data=${XDG_DATA_HOME:-$HOME/.local/share}/theme
+palette=$(awk -v mode="$mode" '$1 == mode { print $2 }' "$data/modes")
+while IFS='=' read -r role value; do
+  case $role in
+    background) background=$value ;;
+    foreground) foreground=$value ;;
+    accent) accent=$value ;;
+  esac
+done < "$data/palettes/$palette"
+if [[ $palette == tokyo-day ]]; then foreground='#233f81'; fi
+fill=0xff${background#\#}
+rgb=${foreground#\#}
+font='JetBrainsMono Nerd Font:Regular'
+status="bash \"$CONFIG_DIR/status.sh\""
+action="bash \"$CONFIG_DIR/action.sh\""
+layout=$(jq -c 'map({id: .["arrangement-id"], uuid: .UUID})' <<< "$screens")
+workspaces="bash \"$CONFIG_DIR/workspaces.sh\" $rgb '$layout' ${accent#\#}"
+args=(--bar topmost=on height="$height" notch_display_height="$notch_height" notch_width="$notch_width"
+      padding_left=8 padding_right=8 color="$fill"
+      --default icon.font="$font:13" icon.color="0xff$rgb" icon.width=27 icon.align=center
+                icon.padding_left=0 icon.padding_right=0 label.drawing=off
+      --add event spaceman_change
+      --add event controls_changed
+      --add event cycle_clock
+      --add event toggle_percent
+      --add event weather_refresh
+      --add event appearance AppleInterfaceThemeChangedNotification
+      --add item apple left --set apple icon= icon.font='Helvetica Neue:Regular:17' icon.width=28 click_script="$action")
+
+# Right items grow inward. These are Omarchy's 27-point BarIconButton slots.
+monitor=󰍹
+if (( $(jq length <<< "$screens") > 1 )); then monitor=󰍺; fi
+args+=(--add item power right --set power script="$status" click_script="$action" update_freq=60
+       label.font="$font:12" label.color="0xff$rgb" label.padding_right=6
+       --subscribe power power_source_change toggle_percent controls_changed
+       --add item monitor right --set monitor icon="$monitor" script="$action" click_script="$action"
+       --subscribe monitor mouse.scrolled
+       --add item network right --set network script="$status" click_script="$action" update_freq=30
+       --subscribe network wifi_change controls_changed
+       --add item audio right --set audio script="$status" click_script="$action"
+       --subscribe audio volume_change mouse.scrolled controls_changed
+       --add item bluetooth right --set bluetooth script="$status" click_script="$action" update_freq=60
+       --subscribe bluetooth controls_changed
+       --add item agents right --set agents icon=󱚣 click_script="$action")
+
+# Center the external clock. On the laptop, `e` starts at the right edge
+# of the camera cutout, independent of resolution and clock format.
+args+=(--default icon.width=21)
+while read -r id direct; do
+  for ws in B E S T {1..10}; do
+    args+=(--add item "ws.$id.$ws" left --set "ws.$id.$ws" display="$id" drawing=off
+           icon.font="$font:12" click_script="spaceman ctl switch $ws")
+    if [[ $ws =~ ^[0-9]+$ ]]; then
+      args+=(script="$workspaces" --subscribe "ws.$id.$ws" mouse.scrolled)
+    fi
+  done
+  position=center
+  group=(theme clock world weather)
+  if [[ $direct == "$builtin" ]]; then
+    position=right
+    group=(weather world clock theme)
+  fi
+  for widget in "${group[@]}"; do
+    name=$widget.$id
+    args+=(--add item "$name" "$position" --set "$name" display="$id" click_script="$action")
+    case $widget in
+      theme)
+        glyph=
+        if [[ $mode == dark ]]; then glyph=; fi
+        args+=(icon="$glyph")
+        ;;
+      clock)
+        args+=(icon.font="$font:12" icon.width=dynamic icon.padding_left=9 icon.padding_right=9)
+        if [[ $position == right ]]; then args+=(position=e); fi
+        ;;
+      world) args+=(icon=󰇧) ;;
+      weather) args+=(icon=󰼯) ;;
+    esac
+  done
+  if [[ $position == right ]]; then
+    args+=(--set "weather.$id" padding_right=4)
+  else
+    args+=(--add item "balance.$id" center --move "balance.$id" before "theme.$id"
+           --set "balance.$id" display="$id" width=21)
+  fi
+done < <(jq -r '.[] | [.["arrangement-id"], .DirectDisplayID] | @tsv' <<< "$screens")
+
+args+=(--add item workspaces left --set workspaces drawing=off script="$workspaces"
+       --subscribe workspaces spaceman_change front_app_switched display_change system_woke appearance
+       --add item time center --set time drawing=off script="$status" update_freq=5
+       --subscribe time cycle_clock
+       --add item forecast center --set forecast drawing=off script="$status" update_freq=1800
+       --subscribe forecast weather_refresh)
+sketchybar "${args[@]}"
+sketchybar --update

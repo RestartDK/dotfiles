@@ -4,7 +4,12 @@ let
 in
 {
   flake.modules.darwin.dkumlin-twin-macbook-pro =
-    { pkgs, ... }:
+    {
+      lib,
+      options,
+      pkgs,
+      ...
+    }:
 
     {
       imports = [
@@ -18,7 +23,13 @@ in
         generic.theme-system
       ];
 
-      my.theme.active = "tokyo-dark";
+      my.theme = {
+        active = "tokyo-dark";
+        palettes = lib.recursiveUpdate options.my.theme.palettes.default {
+          tokyo-day.wallpaper = ../../theme/backgrounds/harbor-day.png;
+          tokyo-dark.wallpaper = ../../theme/backgrounds/harbor-night.png;
+        };
+      };
 
       my.secrets.userName = "danielkumlin";
       home-manager.users.danielkumlin = homeManager.dkumlin-twin-macbook-pro;
@@ -158,6 +169,9 @@ in
 
       system = {
         primaryUser = "danielkumlin";
+        # Keep macOS's per-display work area. SketchyBar covers the menu strip
+        # until the tray is clicked, so Spaceman needs no extra top gap.
+        defaults.NSGlobalDomain._HIHideMenuBar = false;
         # Keep the Home Manager copy on the release pinned in the dotfiles.
         defaults.CustomUserPreferences."com.earendil.pi-roam" = {
           SUEnableAutomaticChecks = false;
@@ -199,6 +213,7 @@ in
         homeManager.thefuck
         homeManager.ghostty
         homeManager.karabiner
+        homeManager.sketchybar
         homeManager.agents
         homeManager.theme
         homeManager.stylix-targets

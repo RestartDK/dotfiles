@@ -23,6 +23,9 @@
     }:
     {
       localPackages = {
+        omarchy-bar = pkgs.callPackage ../packages/omarchy-bar {
+          inherit (inputs.nixarchy.inputs) omarchy;
+        };
         repo-exec = pkgs.callPackage ../packages/repo-exec { };
         agent-desktop = pkgs.callPackage ../packages/agent-desktop { };
         dokploy = pkgs.callPackage ../packages/dokploy/package.nix { };
