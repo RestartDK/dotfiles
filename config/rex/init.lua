@@ -1,6 +1,9 @@
 -- Rex keys: cmd shortcuts, a ctrl+x leader tree, and vim-style
 -- ctrl+h/j/k/l that hands the key to (n)vim when it is in front.
 
+-- The palette can only be opened by actions loaded from Rex's own config.
+dofile(os.getenv("HOME") .. "/.config/rex/neorex.lua")
+
 local L = "ctrl+x>"
 
 -- Program resume -----------------------------------------------------------
@@ -19,9 +22,8 @@ rex.set("resume.trust.ssh", {
 })
 
 -- Vim-aware pane navigation -------------------------------------------------
--- In (n)vim the key is typed into the editor, so its own splits move first;
--- config/nvim/lua/daniel/core/terminal_nav.lua hands off to Rex at the edge.
--- Anywhere else the key moves Rex focus.
+-- Plain (n)vim handles its own splits first and hands off at the edge.
+-- NeoRex splits are real Rex panes, so Rex moves focus directly.
 
 local VIM = { nvim = true, vim = true, vi = true }
 local CTRL_BYTE = { h = "\b", j = "\n", k = "\v", l = "\f" }

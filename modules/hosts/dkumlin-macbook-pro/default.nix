@@ -111,7 +111,6 @@ in
           "mise"
           "mongodb-atlas-cli"
           "mongodb/brew/mongodb-database-tools"
-          "neovim"
           "ninja"
           "nmap"
           "nowplaying-cli"

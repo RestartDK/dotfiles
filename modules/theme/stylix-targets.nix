@@ -3,14 +3,13 @@
     # Imported by every host that runs Stylix. This is where a target Stylix owns by
     # default is turned off or handed to something else.
     stylix.targets = {
-      # The runtime renderer owns these three, and Neovim renders through its own
-      # colorscheme plugin.
+      # The runtime renderer owns these palettes. Inside NeoRex, Rex supplies the colors.
       btop.enable = false;
       ghostty.colors.enable = false;
       neovim.enable = false;
       starship.enable = false;
 
-      # fzf takes its colours from the terminal palette in the live zshrc, so it
+      # fzf takes its colours from the terminal palette, so it
       # follows light/dark switching. bat, lazygit and yazi keep their own
       # defaults rather than a fixed Stylix palette.
       bat.enable = false;

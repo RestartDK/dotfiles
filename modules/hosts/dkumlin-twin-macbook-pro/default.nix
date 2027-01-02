@@ -106,7 +106,6 @@ in
           "llvm"
           "luarocks"
           "mise"
-          "neovim"
           "ninja"
           "nmap"
           "nowplaying-cli"

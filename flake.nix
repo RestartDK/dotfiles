@@ -83,6 +83,13 @@
     # Keep Rex Rune's nixpkgs pin for its Rust and Zig toolchain.
     rex-rune.url = "github:shuv1337/rex-rune/v0.23.1";
 
+    # Keep the editor current without upgrading the host or its Home Manager.
+    neovim-nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    neorex = {
+      url = "github:alexrlocke/neorex/v0.3.4";
+      inputs.nixpkgs.follows = "neovim-nixpkgs";
+    };
+
     nixarchy.url = "github:olafkfreund/nixarchy/release";
     nixarchy.inputs.nixpkgs.follows = "nixpkgs-unstable";
     nixarchy.inputs.home-manager.follows = "home-manager-unstable";

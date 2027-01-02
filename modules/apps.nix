@@ -8,7 +8,6 @@
         curl
         wget
         vim
-        neovim
         zsh
         starship
         openssh
