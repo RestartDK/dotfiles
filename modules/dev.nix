@@ -27,17 +27,26 @@ in
     };
   };
 
-  config.flake.modules.homeManager.dev = {
+  config.flake.modules.homeManager.dev-config = {
     imports = shared ++ [
-      homeManager.omp-cli
-      homeManager.pi-cli
+      homeManager.omp
+      homeManager.pi
     ];
-
     disabledModules = [ homeManager.retire-checkout-links ];
     programs.git.enable = true;
   };
 
-  config.flake.homeManagerModules.dev = homeManager.dev;
+  config.flake.modules.homeManager.dev = {
+    imports = [
+      homeManager.dev-config
+      homeManager.omp-cli
+      homeManager.pi-cli
+    ];
+  };
+
+  config.flake.homeManagerModules = {
+    inherit (homeManager) dev dev-config;
+  };
 
   config.flake.homeManagerModules.default = {
     imports = shared ++ [

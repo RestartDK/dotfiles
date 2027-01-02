@@ -24,6 +24,8 @@ flowchart TD
 - Plain `nix develop` is for maintaining this repository.
 - `nix run .#neovim` starts the configured editor without installing anything into `~/.config/nvim`. The `v` command in the dev shell uses NeoRex for interactive Rex sessions and Neovim elsewhere.
 
-For a persistent setup, import `inputs.dotfiles.homeManagerModules.dev` into an existing Home Manager configuration. For just the editor, import `inputs.dotfiles.modules.homeManager.neovim`. Both use `programs.neovim` and the same Lua, parsers and language tools as the standalone editor.
+For a persistent setup, import `inputs.dotfiles.homeManagerModules.dev` into an existing Home Manager configuration. If the host supplies Pi and OMP, import `inputs.dotfiles.homeManagerModules.dev-config` instead. It keeps both agents' settings without installing their executables.
+
+For just the editor, import `inputs.dotfiles.modules.homeManager.neovim`. It uses `programs.neovim` and the same Lua, parsers and language tools as the standalone editor.
 
 `home-manager build --flake .#dkumlin` builds the standalone environment for `/home/dkumlin` on x86-64 Linux without activating it. Use the module instead if your account or home directory differs.

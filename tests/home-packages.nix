@@ -11,6 +11,22 @@ let
   macHome = self.darwinConfigurations.dkumlin-macbook-pro.config.home-manager.users.danielkumlin;
   devPackages = self.packages.x86_64-linux;
   devHome = self.homeConfigurations.dkumlin.config;
+  managedHome =
+    (inputs.home-manager.lib.homeManagerConfiguration {
+      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      modules = [
+        self.homeManagerModules.dev-config
+        {
+          my.ai.profile = "work";
+          my.pi.settingsFile = "config/pi/agent/settings-work.json";
+          home = {
+            username = "developer";
+            homeDirectory = "/srv/developer";
+            stateVersion = "26.05";
+          };
+        }
+      ];
+    }).config;
   cobbHome =
     (inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = self.nixosConfigurations.srv-nana.pkgs;
@@ -76,6 +92,11 @@ assert !devHome.home.file.".pi/agent/settings.json".force;
 assert !devHome.xdg.configFile."git/ignore".force;
 assert installs devPackages.pi devHome;
 assert installs devPackages.omp devHome;
+assert !(installs devPackages.pi managedHome);
+assert !(installs devPackages.omp managedHome);
+assert managedHome.home.file.".pi/agent/mcp.json".source == ../config/pi/agent/mcp-work.json;
+assert managedHome.home.file ? ".omp/agent/extensions/rex-title.ts";
+assert managedHome.programs.neovim.enable;
 assert !(installs devPackages.traitor devHome);
 assert !(installs devPackages.fleet devHome);
 assert !(installs devPackages.agent-desktop devHome);
