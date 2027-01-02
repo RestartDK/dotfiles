@@ -7,16 +7,6 @@
 }:
 let
   inherit (config.flake.modules) homeManager;
-  shared = [
-    homeManager.packages
-    homeManager.shell
-    homeManager.git
-    homeManager.neovim
-    homeManager.btop
-    homeManager.agent-skills
-    homeManager.dev-toolchains
-    homeManager.gh
-  ];
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption {
@@ -28,7 +18,15 @@ in
   };
 
   config.flake.modules.homeManager.dev-config = {
-    imports = shared ++ [
+    imports = [
+      homeManager.packages
+      homeManager.shell
+      homeManager.git
+      homeManager.neovim
+      homeManager.btop
+      homeManager.agent-skills
+      homeManager.dev-toolchains
+      homeManager.gh
       homeManager.omp
       homeManager.pi
     ];
@@ -46,32 +44,6 @@ in
 
   config.flake.homeManagerModules = {
     inherit (homeManager) dev dev-config;
-  };
-
-  config.flake.homeManagerModules.default = {
-    imports = shared ++ [
-      (lib.mkRenamedOptionModule [ "my" "liveConfig" "piSettingsFile" ] [ "my" "pi" "settingsFile" ])
-      homeManager.tuicr
-      homeManager.herdr
-      homeManager.thefuck
-      homeManager.ghostty
-      homeManager.omp
-      homeManager.pi
-      homeManager.theme
-      homeManager.cobb-vscode-netns
-      homeManager.pi-netns-wrapper
-      homeManager.fleet
-      homeManager.agent-desktop
-    ];
-
-    my.piNetnsWrapper.enable = true;
-    services.lorri.enable = true;
-    home.enableNixpkgsReleaseCheck = false;
-
-    xdg.configFile."rex/init.lua" = {
-      source = ../config/rex/init.lua;
-      force = true;
-    };
   };
 
   config.flake.homeConfigurations.dkumlin = inputs.home-manager.lib.homeManagerConfiguration {

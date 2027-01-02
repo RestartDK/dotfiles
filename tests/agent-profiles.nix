@@ -5,21 +5,6 @@
 }:
 let
   macHome = name: self.darwinConfigurations.${name}.config.home-manager.users.danielkumlin;
-  cobb =
-    (inputs.home-manager.lib.homeManagerConfiguration {
-      pkgs = self.nixosConfigurations.srv-nana.pkgs;
-      modules = [
-        self.homeManagerModules.default
-        {
-          my.ai.profile = "work";
-          home = {
-            username = "daniel";
-            homeDirectory = "/home/daniel";
-            stateVersion = "26.05";
-          };
-        }
-      ];
-    }).config;
   workDev =
     (inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
@@ -125,16 +110,9 @@ let
       pi = inputs.pi.packages.aarch64-darwin.default;
       skillsSource = ../config/agents/skills;
     }
-    {
-      home = cobb;
-      profile = "work";
-      pi = self.packages.x86_64-linux.pi;
-      skillsSource = ../config/agents/skills;
-    }
   ];
 in
 assert workDev.xdg.configHome == "/srv/developer/.config";
-assert !(workDev.my ? piNetnsWrapper);
 assert !workDev.services.lorri.enable;
 assert builtins.all (
   {
@@ -163,11 +141,7 @@ assert builtins.all (
   && !(home.home.file ? ".agents/agents")
   && !(home.home.file ? ".pi/agent/lib")
   && !(home.xdg.configFile ? "dstack/models.json")
-  && builtins.any (
-    package:
-    package.drvPath == pi.drvPath
-    || pkgs.lib.hasInfix (builtins.unsafeDiscardStringContext "${pi}/bin/pi") (package.text or "")
-  ) home.home.packages
+  && builtins.any (package: package.drvPath == pi.drvPath) home.home.packages
   &&
     home.home.file.".pi/agent/mcp.json".source
     == (if profile == "work" then ../config/pi/agent/mcp-work.json else ../config/pi/agent/mcp.json)

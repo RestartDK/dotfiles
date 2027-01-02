@@ -7,7 +7,6 @@ let
   inherit (pkgs) lib;
   packages =
     self.packages.${self.darwinConfigurations.dkumlin-macbook-pro.pkgs.stdenv.hostPlatform.system};
-  cobbPackages = self.packages.${self.nixosConfigurations.srv-nana.pkgs.stdenv.hostPlatform.system};
   macHome = self.darwinConfigurations.dkumlin-macbook-pro.config.home-manager.users.danielkumlin;
   devPackages = self.packages.x86_64-linux;
   devHome = self.homeConfigurations.dkumlin.config;
@@ -27,24 +26,9 @@ let
         }
       ];
     }).config;
-  cobbHome =
-    (inputs.home-manager.lib.homeManagerConfiguration {
-      pkgs = self.nixosConfigurations.srv-nana.pkgs;
-      modules = [
-        self.homeManagerModules.default
-        {
-          my.ai.profile = "work";
-          home = {
-            username = "daniel";
-            homeDirectory = "/home/daniel";
-            stateVersion = "26.05";
-          };
-        }
-      ];
-    }).config;
   names = home: map (p: p.pname or p.name or "") home.home.packages;
   macNames = names macHome;
-  cobbNames = names cobbHome;
+  managedNames = names managedHome;
   devNames = names devHome;
   has = prefix: builtins.any (name: lib.hasPrefix prefix name);
   installs =
@@ -61,28 +45,18 @@ assert has "codex" macNames;
 assert has "agent-browser" macNames;
 assert has "claude-code" macNames;
 assert has "opencode" macNames;
-assert !(installs cobbPackages.traitor cobbHome);
-assert !(installs cobbPackages.pi cobbHome);
-assert !(installs cobbPackages.omp cobbHome);
-assert !(installs cobbPackages.opencode cobbHome);
-assert !(has "codex" cobbNames);
-assert !(has "agent-browser" cobbNames);
-assert !(has "claude-code" cobbNames);
-assert !(has "opencode" cobbNames);
-assert installs cobbPackages.fleet cobbHome;
-assert installs cobbPackages.agent-desktop cobbHome;
 assert has "neovim" macNames;
-assert has "neovim" cobbNames;
-assert has "ripgrep" cobbNames;
 assert macHome.programs.git.enable;
-assert !cobbHome.programs.git.enable;
-assert cobbHome.my.piNetnsWrapper.enable;
-assert cobbHome.services.lorri.enable;
-assert !cobbHome.home.enableNixpkgsReleaseCheck;
+assert has "ripgrep" managedNames;
+assert !(has "codex" managedNames);
+assert !(has "agent-browser" managedNames);
+assert !(has "claude-code" managedNames);
+assert !(has "opencode" managedNames);
+assert !managedHome.services.lorri.enable;
+assert managedHome.home.enableNixpkgsReleaseCheck;
 assert devHome.targets.genericLinux.enable;
 assert devHome.home.enableNixpkgsReleaseCheck;
 assert !devHome.services.lorri.enable;
-assert !(devHome.my ? piNetnsWrapper);
 assert !(devHome.xdg.configFile ? "rex/init.lua");
 assert devHome.programs.git.enable;
 assert has "ripgrep" devNames;

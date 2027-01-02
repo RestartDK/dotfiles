@@ -138,14 +138,15 @@ config/agents/skills/<skill-name>/SKILL.md
 
 The `agent-skills` module in `modules/agents/skills.nix` links that directory at `~/.agents/skills`, where Pi, Codex, and opencode read it, and at `~/.claude/skills`, the only place Claude Code looks. Both are real directories of store links, so other skills can sit beside these. `.system/` is Codex's regenerated system skills and is not hand-edited.
 
-### Cobb bridge changes
+### Cobb profile changes
 
-Cobb owns Cobb machines and keeps its own host gate. Keep its namespace and work policies out of `homeManagerModules.dev` and `devShells.dev`.
+Cobb owns its host gate, work settings, namespace wrappers and services. Keep those policies out of the development modules and shell.
 
 Dotfiles side:
 
 ```text
-modules/dev.nix                 # homeManagerModules.dev and homeManagerModules.default
+modules/dev.nix                 # homeManagerModules.dev and homeManagerModules.dev-config
+modules/hosts/dkumlin-twin-macbook-pro/forwarding.nix  # local tunnel commands
 ```
 
 Cobb side:
@@ -154,7 +155,7 @@ Cobb side:
 /Users/danielkumlin/Projects/cobb/nix/hosts/profiles/daniel.nix
 ```
 
-That file imports `inputs.daniel-dotfiles.homeManagerModules.default` only on development hosts and sets `my.ai.profile = "work"`. The default export includes the existing namespace wrappers and Lorri user service.
+On development hosts, import `inputs.daniel-dotfiles.homeManagerModules.dev-config` and set `my.ai.profile = "work"` in Daniel's Cobb profile. Cobb supplies the Pi and OMP executables.
 
 Validate Cobb against a local dotfiles checkout before the remote/lock is updated:
 
@@ -162,7 +163,7 @@ Validate Cobb against a local dotfiles checkout before the remote/lock is update
 cd /Users/danielkumlin/Projects/cobb/nix/hosts
 nix eval --override-input daniel-dotfiles path:/Users/danielkumlin/.config/dotfiles \
   --no-write-lock-file --allow-dirty \
-  .#nixosConfigurations.titan.config.home-manager.users.daniel.home.homeDirectory
+  .#nixosConfigurations.titan.config.home-manager.users.daniel.home.activationPackage.drvPath
 ```
 
 After the dotfiles PR is merged/pushed, update Cobb's lock/input from the Cobb repo when needed.
