@@ -1,11 +1,11 @@
 ---
 name: update-config
-description: Use whenever Daniel asks to edit, add, refactor, validate, rebuild, update, or make a PR for this computer's configuration or any other computer/host configuration in Daniel's dotfiles/Nix setup, including fleet-wide and "homelab" changes that touch multiple hosts. Covers RestartDK/dotfiles, NixOS, nix-darwin, Home Manager, Cobb bridge profile usage, live dotfile symlinks, packages, app config, agent config, and the traitor CLI workflow.
+description: Use whenever Daniel asks to edit, add, refactor, validate, rebuild, update, or make a PR for this computer's configuration or any other computer/host configuration in Daniel's dotfiles/Nix setup, including fleet-wide and "homelab" changes that touch multiple hosts. Covers RestartDK/dotfiles, NixOS, nix-darwin, Home Manager, live dotfile symlinks, packages, app config, agent config, and the traitor CLI workflow.
 ---
 
 # Update Config Skill
 
-Use this skill for changes to Daniel's machine configuration: Nix flakes, NixOS hosts, nix-darwin hosts, Home Manager profiles, `config/` dotfiles, agent/Pi/OpenCode config, packages, overlays, Cobb user bridge config, and PRs for those changes.
+Use this skill for changes to Daniel's machine configuration: Nix flakes, NixOS hosts, nix-darwin hosts, Home Manager profiles, `config/` dotfiles, agent/Pi/OpenCode config, packages, overlays, and PRs for those changes.
 
 ## Source of truth
 
@@ -22,12 +22,6 @@ https://github.com/RestartDK/dotfiles
 ```
 
 Do not recreate legacy checkout symlinks such as `~/Projects/nix-config`; the repo should live directly in `~/.config/dotfiles`.
-
-Cobb host/profile repo, when editing Cobb integration:
-
-```text
-/Users/danielkumlin/Projects/cobb
-```
 
 ## Always use `traitor` for this repo
 
@@ -57,7 +51,7 @@ traitor mac        # rebuild dkumlin-macbook-pro explicitly
 traitor work-mac   # rebuild dkumlin-twin-macbook-pro explicitly
 ```
 
-Only use raw `nix eval`, `nix build`, or Cobb-specific commands for targeted diagnostics/validation that `traitor` does not cover. If you do, explain why.
+Use `nix eval` or `nix build` only for targeted checks that `traitor` does not cover. If you do, explain why.
 
 ## Standard workflow
 
@@ -138,36 +132,6 @@ config/agents/skills/<skill-name>/SKILL.md
 
 The `agent-skills` module in `modules/agents/skills.nix` links that directory at `~/.agents/skills`, where Pi, Codex, and opencode read it, and at `~/.claude/skills`, the only place Claude Code looks. Both are real directories of store links, so other skills can sit beside these. `.system/` is Codex's regenerated system skills and is not hand-edited.
 
-### Cobb profile changes
-
-Cobb owns its host gate, work settings, namespace wrappers and services. Keep those policies out of the development modules and shell.
-
-Dotfiles side:
-
-```text
-modules/dev.nix                 # homeManagerModules.dev and homeManagerModules.dev-config
-modules/hosts/dkumlin-twin-macbook-pro/forwarding.nix  # local tunnel commands
-```
-
-Cobb side:
-
-```text
-/Users/danielkumlin/Projects/cobb/nix/hosts/profiles/daniel.nix
-```
-
-On development hosts, import `inputs.daniel-dotfiles.homeManagerModules.dev-config` and set `my.ai.profile = "work"` in Daniel's Cobb profile. Cobb supplies the Pi and OMP executables.
-
-Validate Cobb against a local dotfiles checkout before the remote/lock is updated:
-
-```bash
-cd /Users/danielkumlin/Projects/cobb/nix/hosts
-nix eval --override-input daniel-dotfiles path:/Users/danielkumlin/.config/dotfiles \
-  --no-write-lock-file --allow-dirty \
-  .#nixosConfigurations.titan.config.home-manager.users.daniel.home.activationPackage.drvPath
-```
-
-After the dotfiles PR is merged/pushed, update Cobb's lock/input from the Cobb repo when needed.
-
 ## Validation checklist
 
 Run the narrowest useful checks first, then `traitor check` before PR when practical:
@@ -191,5 +155,5 @@ Use `traitor test` or `traitor re` only when Daniel has asked to apply the confi
 
 - Never commit secrets, tokens, auth files, SSH private keys, sessions, logs, caches, sockets, or generated state.
 - Be explicit about whether a change only edits files, validates Nix, or actually rebuilds/applies a host.
-- Ask before destructive changes, rollbacks, removing profiles, deleting state, or changing production Cobb hosts.
+- Ask before destructive changes, rollbacks, removing profiles, deleting state, or changing production hosts.
 - Keep PR summaries clear: changed files, affected hosts, validation commands, and any pending manual steps.
