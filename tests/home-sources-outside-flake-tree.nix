@@ -49,11 +49,15 @@ let
       userName: lib.concatMap (fileSet: offendersIn hostName userName fileSet users.${userName}) fileSets
     ) (lib.attrNames users);
 
-  offenders = lib.concatMap offendersInHost [
-    "srv-nana"
-    "srv-hatchi"
-    "dkumlin-framework"
-  ];
+  offenders =
+    lib.concatMap offendersInHost [
+      "srv-nana"
+      "srv-hatchi"
+      "dkumlin-framework"
+    ]
+    ++ lib.concatMap (
+      fileSet: offendersIn "standalone" "dkumlin" fileSet self.homeConfigurations.dkumlin.config
+    ) fileSets;
 
   describe =
     offender:

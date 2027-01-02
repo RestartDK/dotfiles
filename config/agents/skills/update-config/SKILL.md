@@ -109,7 +109,7 @@ Classes are `nixos`, `darwin`, `homeManager`, and `generic` for a module more th
 
 1. Put source files in `config/<app>/`.
 2. Link them from the Home Manager module for that feature, for example `modules/ghostty.nix`, `modules/neovim.nix`, `modules/shell/shell.nix` or `modules/agents/<agent>.nix`. Add a `modules/<feature>.nix` that defines `flake.modules.homeManager.<feature>` when none fits.
-3. Importing the module is the switch. Add `homeManager.<feature>` to the import list of each host that wants it: `modules/linux-home.nix` for the Linux desktops, the host files for the Macs and Hatchi, and `modules/portable.nix` for Cobb. There are no enable flags.
+3. Importing the module is the switch. Add `homeManager.<feature>` to the import list of each host that wants it: `modules/linux-home.nix` for the Linux desktops, the host files for the Macs and Hatchi, and `modules/dev.nix` for the shared development environment.
 
 ### Add user packages
 
@@ -124,7 +124,7 @@ Classes are `nixos`, `darwin`, `homeManager`, and `generic` for a module more th
 - A feature several hosts share: a new `modules/<feature>.nix` that defines `flake.modules.nixos.<feature>` or `flake.modules.darwin.<feature>`, then add the name to each host's import list.
 - One NixOS host: `modules/hosts/<host>/default.nix`, or a file beside it.
 - One nix-darwin host: `modules/hosts/dkumlin-macbook-pro/default.nix` or `modules/hosts/dkumlin-twin-macbook-pro/default.nix`.
-- Home Manager user config: the host's `homeManager.<host>` module, `modules/portable.nix`, or a feature module.
+- Home Manager user config: the host's `homeManager.<host>` module, `modules/dev.nix`, or a feature module.
 - A package: `packages/<name>/` and a line in `modules/packages.nix`.
 - A flake check: `perSystem.checks` in the file of the feature it tests.
 
@@ -140,12 +140,12 @@ The `agent-skills` module in `modules/agents/skills.nix` links that directory at
 
 ### Cobb bridge changes
 
-Cobb owns Cobb machines. Do not copy Daniel's dotfiles into Cobb. Cobb consumes the portable Home Manager module and keeps its own host gate.
+Cobb owns Cobb machines and keeps its own host gate. Keep its namespace and work policies out of `homeManagerModules.dev` and `devShells.dev`.
 
 Dotfiles side:
 
 ```text
-modules/portable.nix            # exported as homeManagerModules.default
+modules/dev.nix                 # homeManagerModules.dev and homeManagerModules.default
 ```
 
 Cobb side:
@@ -154,7 +154,7 @@ Cobb side:
 /Users/danielkumlin/Projects/cobb/nix/hosts/profiles/daniel.nix
 ```
 
-That file imports `inputs.daniel-dotfiles.homeManagerModules.default` only on development hosts, and sets `my.ai.profile = "work"`. The module contributes packages and config groups only; it never touches users, services, or networking.
+That file imports `inputs.daniel-dotfiles.homeManagerModules.default` only on development hosts and sets `my.ai.profile = "work"`. The default export includes the existing namespace wrappers and Lorri user service.
 
 Validate Cobb against a local dotfiles checkout before the remote/lock is updated:
 

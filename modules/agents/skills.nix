@@ -9,7 +9,6 @@ in
     home.file.".agents/skills" = {
       source = ../../config/agents/skills;
       recursive = true;
-      force = true;
     };
 
     home.file.".claude/skills" = {
@@ -19,7 +18,6 @@ in
         filter = path: _: baseNameOf path != ".system";
       };
       recursive = true;
-      force = true;
     };
   };
 

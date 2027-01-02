@@ -28,10 +28,7 @@ in
       };
       modelsFile =
         if keyedProviders == { } then
-          {
-            source = ../../config/pi/agent/models.json;
-            force = true;
-          }
+          ../../config/pi/agent/models.json
         else
           let
             models = builtins.fromJSON (builtins.readFile ../../config/pi/agent/models.json);
@@ -40,12 +37,9 @@ in
               value.apiKey = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg path}";
             }) keyedProviders;
           in
-          {
-            source = (pkgs.formats.json { }).generate "pi-models.json" (
-              lib.recursiveUpdate models { providers = builtins.listToAttrs providerKeys; }
-            );
-            force = true;
-          };
+          (pkgs.formats.json { }).generate "pi-models.json" (
+            lib.recursiveUpdate models { providers = builtins.listToAttrs providerKeys; }
+          );
     in
     {
       imports = [
@@ -65,40 +59,27 @@ in
       };
 
       config.home.file = {
-        ".pi/agent/keybindings.json" = {
-          source = ../../config/pi/agent/keybindings.json;
-          force = true;
-        };
-        ".pi/agent/settings.json" = {
-          source = (pkgs.formats.json { }).generate "pi-settings.json" (
-            { shellPath = "${repoCommands}/bin/repo-bash"; } // piSettings
-          );
-          force = true;
-        };
-        ".pi/agent/models.json" = modelsFile;
-        ".pi/agent/mcp.json" = {
-          source = piMcpSource;
-          force = true;
-        };
+        ".pi/agent/keybindings.json".source = ../../config/pi/agent/keybindings.json;
+        ".pi/agent/settings.json".source = (pkgs.formats.json { }).generate "pi-settings.json" (
+          { shellPath = "${repoCommands}/bin/repo-bash"; } // piSettings
+        );
+        ".pi/agent/models.json".source = modelsFile;
+        ".pi/agent/mcp.json".source = piMcpSource;
         ".pi/agent/extensions/pi-vim" = {
           source = "${piAgentRoot}/extensions/pi-vim";
           recursive = true;
-          force = true;
         };
         ".pi/agent/bin" = {
           source = "${piAgentRoot}/bin";
           recursive = true;
-          force = true;
         };
         ".pi/agent/prompts" = {
           source = "${piAgentRoot}/prompts";
           recursive = true;
-          force = true;
         };
         ".pi/agent/themes" = {
           source = "${piAgentRoot}/themes";
           recursive = true;
-          force = true;
         };
       };
     };

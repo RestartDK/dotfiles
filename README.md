@@ -4,7 +4,9 @@ flowchart TD
   config["config/<br/>Tool settings"] --> features
 
   features --> hosts["modules/hosts/<br/>Each host selects its features"]
-  features --> portable["modules/portable.nix<br/>Home Manager for Cobb"]
+  features --> dev["modules/dev.nix<br/>Development tools"]
+  dev --> shell["nix develop .#dev"]
+  dev --> home["Home Manager"]
 
   hosts --> nixos["NixOS"]
   hosts --> darwin["nix-darwin"]
@@ -15,3 +17,15 @@ flowchart TD
   darwin -->|Pulls from stable| personal["Personal MacBook"]
   darwin -->|Manual rebuild| work["Work MacBook"]
 ```
+
+## Development tools
+
+- `nix develop .#dev` opens a temporary development shell. It doesn't activate Home Manager or change your login shell.
+- Plain `nix develop` is for maintaining this repository.
+- `nix run .#neovim` starts the configured editor without installing anything into `~/.config/nvim`. The `v` command in the dev shell uses NeoRex for interactive Rex sessions and Neovim elsewhere.
+
+For a persistent setup, import `inputs.dotfiles.homeManagerModules.dev` into an existing Home Manager configuration. If the host supplies Pi and OMP, import `inputs.dotfiles.homeManagerModules.dev-config` instead. It keeps both agents' settings without installing their executables.
+
+For just the editor, import `inputs.dotfiles.modules.homeManager.neovim`. It uses `programs.neovim` and the same Lua, parsers and language tools as the standalone editor.
+
+`home-manager build --flake .#dkumlin` builds the standalone environment for `/home/dkumlin` on x86-64 Linux without activating it. Use the module instead if your account or home directory differs.

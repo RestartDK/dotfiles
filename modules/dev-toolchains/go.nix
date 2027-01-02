@@ -1,4 +1,13 @@
+let
+  packages = pkgs: [ pkgs.go ];
+in
 {
+  perSystem =
+    { pkgs, ... }:
+    {
+      devPackages = packages pkgs;
+    };
+
   flake.modules.homeManager.go =
     { config, pkgs, ... }:
     let
@@ -9,7 +18,7 @@
       };
     in
     {
-      home.packages = [ pkgs.go ];
+      home.packages = packages pkgs;
       programs.go = {
         enable = true;
         package = null;

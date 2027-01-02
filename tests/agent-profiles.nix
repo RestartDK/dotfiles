@@ -20,6 +20,21 @@ let
         }
       ];
     }).config;
+  workDev =
+    (inputs.home-manager.lib.homeManagerConfiguration {
+      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      modules = [
+        self.homeManagerModules.dev
+        {
+          my.ai.profile = "work";
+          home = {
+            username = "developer";
+            homeDirectory = "/srv/developer";
+            stateVersion = "26.05";
+          };
+        }
+      ];
+    }).config;
   repoCommands = pkgs.callPackage ../packages/repo-exec { };
   settingsChecks =
     pkgs.lib.concatMapStringsSep "\n"
@@ -87,6 +102,18 @@ let
   workMcp = builtins.fromJSON (builtins.readFile ../config/pi/agent/mcp-work.json);
   owners = [
     {
+      home = self.homeConfigurations.dkumlin.config;
+      profile = "personal";
+      pi = self.packages.x86_64-linux.pi;
+      skillsSource = ../config/agents/skills;
+    }
+    {
+      home = workDev;
+      profile = "work";
+      pi = self.packages.x86_64-linux.pi;
+      skillsSource = ../config/agents/skills;
+    }
+    {
       home = macHome "dkumlin-macbook-pro";
       profile = "personal";
       pi = self.packages.aarch64-darwin.pi;
@@ -106,6 +133,9 @@ let
     }
   ];
 in
+assert workDev.xdg.configHome == "/srv/developer/.config";
+assert !(workDev.my ? piNetnsWrapper);
+assert !workDev.services.lorri.enable;
 assert builtins.all (
   {
     home,
