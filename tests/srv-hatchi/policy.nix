@@ -393,7 +393,8 @@ assert home.home.file.".agents/skills".recursive;
 assert home.programs.zsh.enable && home.programs.btop.enable;
 assert builtins.all (name: home.xdg.configFile ? ${name}) [
   "git/ignore"
-  "nvim"
+  "nvim/init.lua"
+  "nvim/lua"
   "opencode/opencode.json"
 ];
 assert home.home.file ? ".pi/agent/settings.json";

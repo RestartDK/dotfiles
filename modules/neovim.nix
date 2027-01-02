@@ -20,7 +20,9 @@ in
       ...
     }:
     let
-      inherit (config.my.packages) neovim neorex;
+      inherit (config.my.packages) neorex;
+      inherit (config.my.packages.neovim) unwrapped;
+      neovim = config.programs.neovim.finalPackage;
       editor = pkgs.writeShellScriptBin "v" ''
         if [[ -t 0 && -n ''${REX_BLOCK:-} && -z ''${NVIM:-} ]] && command -v rex >/dev/null; then
           export PATH="${lib.makeBinPath [ neovim ]}:$PATH"
@@ -59,57 +61,89 @@ in
     {
       imports = [ homeManager.retire-checkout-links ];
 
-      home.packages = with pkgs; [
-        neovim
+      home.packages = [
         neorex
         editor
-
-        clang-tools
-        emmet-ls
-        gopls
-        lua-language-server
-        nixd
-        pyright
-        rust-analyzer
-        tailwindcss-language-server
-        typescript-language-server
-        vscode-langservers-extracted
-        vue-language-server
-        yaml-language-server
-
-        black
-        djlint
-        nixfmt
-        oxfmt
-        oxlint
-        python3Packages.flake8
-        python3Packages.isort
-        shellcheck
-        shfmt
-        stylua
-        taplo
       ];
 
-      home.sessionVariables = {
-        NVIM_TSSERVER = "${pkgs.typescript_5}/lib/node_modules/typescript/lib/tsserver.js";
-        NVIM_VUE_TS_PLUGIN = "${pkgs.vue-language-server}/lib/language-tools/packages/language-server";
+      programs.neovim = {
+        enable = true;
+        package =
+          if pkgs.stdenv.hostPlatform.isLinux && lib.versionOlder pkgs.neovim-unwrapped.version "0.13" then
+            pkgs.symlinkJoin {
+              inherit (unwrapped) pname version meta;
+              paths = [ unwrapped ];
+              passthru.lua = unwrapped.lua;
+              postBuild = ''
+                cd "$out/share/applications"
+                mv org.neovim.nvim.desktop nvim.desktop
+              '';
+            }
+          else
+            unwrapped;
+
+        withNodeJs = false;
+        withPython3 = false;
+        withRuby = false;
+        initLua = builtins.readFile ../config/nvim/init.lua;
+
+        extraPackages = with pkgs; [
+          clang-tools
+          emmet-ls
+          gopls
+          lua-language-server
+          nixd
+          pyright
+          rust-analyzer
+          tailwindcss-language-server
+          typescript-language-server
+          vscode-langservers-extracted
+          vue-language-server
+          yaml-language-server
+
+          black
+          djlint
+          nixfmt
+          oxfmt
+          oxlint
+          python3Packages.flake8
+          python3Packages.isort
+          rustfmt
+          shellcheck
+          shfmt
+          stylua
+          taplo
+        ];
+
+        extraWrapperArgs = [
+          "--set"
+          "NVIM_TSSERVER"
+          "${pkgs.typescript_5}/lib/node_modules/typescript/lib/tsserver.js"
+          "--set"
+          "NVIM_VUE_TS_PLUGIN"
+          "${pkgs.vue-language-server}/lib/language-tools/packages/language-server"
+        ];
       };
 
-      xdg.configFile."nvim" = {
-        source = pkgs.runCommandLocal "nvim-config" { } ''
-          mkdir -p "$out/parser" "$out/queries"
-          cp -r ${../config/nvim}/. "$out/"
-          ${lib.concatMapStringsSep "\n" (lang: ''
-            ln -s ${ts.builtGrammars.${lang}}/parser "$out/parser/${lang}.so"
-          '') languages}
-          ${lib.concatMapStringsSep "\n" (item: ''
-            cp -r ${ts.src}/runtime/queries/${item.key} "$out/queries/"
-          '') queries}
-        '';
-        recursive = true;
-        force = true;
-      };
-
-      xdg.configFile."rex/neorex.lua".source = "${neorex}/share/neorex/runtime/rex/neorex.lua";
+      xdg.configFile = lib.mkMerge (
+        [
+          {
+            "nvim/lua" = {
+              source = ../config/nvim/lua;
+              recursive = true;
+            };
+            "rex/neorex.lua".source = "${neorex}/share/neorex/runtime/rex/neorex.lua";
+          }
+        ]
+        ++ map (lang: {
+          "nvim/parser/${lang}.so".source = "${ts.builtGrammars.${lang}}/parser";
+        }) languages
+        ++ map (item: {
+          "nvim/queries/${item.key}" = {
+            source = "${ts.src}/runtime/queries/${item.key}";
+            recursive = true;
+          };
+        }) queries
+      );
     };
 }
