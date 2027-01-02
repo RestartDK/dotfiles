@@ -38,14 +38,21 @@ let
     descriptionClass = "noun";
     check = value: lib.isFunction value || lib.isAttrs value;
     merge =
-      loc: defs:
+      path: defs:
       let
+        # A partition prefixes the option path with partitions.<name>.module.
+        # Keep module classes and disabledModules keys identical in both scopes.
+        loc = lib.drop (builtins.length path - 4) path;
         class = builtins.elemAt loc 2;
         only = builtins.head defs;
         key = file: "${file}#${lib.showOption (lib.drop 2 loc)}";
       in
       if builtins.length defs == 1 then
-        annotate class (key only.file) only.file only.value
+        # A module forwarded from a partition already has its original key.
+        if only.value ? key && lib.isFunction only.value then
+          only.value
+        else
+          annotate class (key only.file) only.file only.value
       else
         # Several files defining one name merge into a module that imports
         # them all, as `lib.types.deferredModule` does.

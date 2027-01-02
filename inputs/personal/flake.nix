@@ -1,0 +1,90 @@
+{
+  description = "Machine, deployment and repository maintenance inputs";
+
+  inputs = {
+    root.url = ../..;
+
+    karabiner.url = "github:RestartDK/karabiner.nix";
+    karabiner.inputs.nixpkgs.follows = "root/nixpkgs";
+
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager-unstable.url = "github:nix-community/home-manager";
+    home-manager-unstable.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
+    stylix.url = "github:nix-community/stylix/release-26.11";
+    stylix.inputs.nixpkgs.follows = "root/nixpkgs";
+
+    nixos-hardware.url = "github:NixOS/nixos-hardware";
+    nixos-hardware.inputs.nixpkgs.follows = "root/nixpkgs";
+
+    disko.url = "github:nix-community/disko/ff8702b4de27f72b4c78573dfb89ec74e36abdf1";
+    disko.inputs.nixpkgs.follows = "root/nixpkgs";
+    nixos-anywhere.url = "github:nix-community/nixos-anywhere/9df41112343713520ba071674cf8e45e91c25845";
+    nixos-anywhere.inputs.nixpkgs.follows = "root/nixpkgs";
+    nixos-anywhere.inputs.disko.follows = "disko";
+    opnix.url = "github:brizzbuzz/opnix/0ea3a9e6a94fdd0c444aa7729b98e568a0588222";
+    opnix.inputs.nixpkgs.follows = "root/nixpkgs";
+    deploy-rs.url = "github:serokell/deploy-rs/414ac5f35d79aabe5a0bf52451d8cf61eadf6c88";
+    deploy-rs.inputs.nixpkgs.follows = "root/nixpkgs";
+
+    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
+
+    pi.url = "github:earendil-works/pi/stable";
+
+    hermes-agent.url = "github:NousResearch/hermes-agent/v0.22.5";
+
+    treefmt-nix.url = "github:numtide/treefmt-nix";
+    treefmt-nix.inputs.nixpkgs.follows = "root/nixpkgs";
+
+    lefthook-nix = {
+      url = "github:sudosubin/lefthook.nix";
+      inputs.nixpkgs.follows = "root/nixpkgs";
+    };
+
+    mangy.url = "git+https://github.com/RestartDK/mangy?ref=main";
+
+    bugpoint.url = "github:RestartDK/bugpoint";
+    capstone.url = "github:RestartDK/capstone";
+    complai.url = "github:RestartDK/compl.ai";
+    dandori.url = "github:RestartDK/dandori";
+    flox.url = "github:RestartDK/flox";
+    holodeck.url = "github:RestartDK/holodeck";
+    offline-leetcode.url = "github:RestartDK/offline-leetcode";
+    oncall.url = "github:RestartDK/oncall";
+    signscribe.url = "github:RestartDK/signscribe";
+    sparkyfitness.url = "github:CodeWithCJ/SparkyFitness/v1.11.0";
+    website.url = "github:RestartDK/dk-website";
+
+    nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
+    nix-darwin.inputs.nixpkgs.follows = "root/nixpkgs";
+
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "root/nixpkgs";
+    };
+
+    rex-rune.url = "github:shuv1337/rex-rune/v0.23.1";
+
+    nixarchy.url = "github:olafkfreund/nixarchy/release";
+    nixarchy.inputs.nixpkgs.follows = "nixpkgs-unstable";
+    nixarchy.inputs.home-manager.follows = "home-manager-unstable";
+
+    omarchy-backgrounds = {
+      url = "github:omacom/omarchy-themes-backgrounds";
+      flake = false;
+    };
+
+    hex = {
+      url = "github:anomalyco/hex";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.home-manager.follows = "home-manager-unstable";
+    };
+
+    private = {
+      url = "github:RestartDK/dotfiles-private";
+      flake = false;
+    };
+  };
+
+  outputs = _: { };
+}

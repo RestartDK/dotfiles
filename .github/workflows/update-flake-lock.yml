@@ -1,4 +1,4 @@
-name: Update flake lock
+name: Update flake locks
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   update:
-    name: Update flake.lock
+    name: Update flake locks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,7 +26,7 @@ jobs:
           extra-conf: |
             access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
 
-      - name: Update flake inputs
+      - name: Update root and personal inputs and packages
         run: ./bin/traitor update
 
       - name: Format with updated inputs
@@ -40,6 +40,6 @@ jobs:
           commit-message: "chore: update flake inputs"
           title: "chore: update flake inputs"
           body: |
-            Updates the flake inputs and formats the source with the updated formatter.
-            The lockfile and formatting changes are committed together for CI verification.
+            Updates root and personal flake inputs, then refreshes package pins.
+            Includes both lockfiles and any changes from the updated formatter.
           token: ${{ secrets.FLAKE_UPDATE_TOKEN }}

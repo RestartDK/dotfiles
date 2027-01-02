@@ -41,6 +41,9 @@ find_flake_up() {
   local dir
   dir="$(cd "${1:-.}" 2>/dev/null && pwd -P)" || return 1
   while [[ $dir != / ]]; do
+    if [[ $dir == */inputs/personal && -f $dir/../../flake.nix ]]; then
+      dir=${dir%/inputs/personal}
+    fi
     if [[ -f "$dir/flake.nix" ]]; then
       printf '%s\n' "$dir"
       return 0
@@ -108,27 +111,23 @@ sudo_path() {
 }
 
 preflight() {
-  local flake_dir="$1"
+  local flake_dir="$1" lock conflicts pattern='^<{7}|^={7}|^>{7}'
   cd "$flake_dir"
 
-  if [[ -f flake.lock ]]; then
-    if grep -nE '^<{7}|^={7}|^>{7}' flake.lock >/tmp/traitor-conflicts.$$ 2>/dev/null; then
-      echo "traitor: flake.lock contains conflict markers" >&2
-      cat /tmp/traitor-conflicts.$$ >&2
-      rm -f /tmp/traitor-conflicts.$$
+  for lock in flake.lock inputs/personal/flake.lock; do
+    if [[ -f $lock ]] && conflicts=$(grep -nE "$pattern" "$lock"); then
+      echo "traitor: $lock contains conflict markers" >&2
+      printf '%s\n' "$conflicts" >&2
       exit 1
     fi
-    rm -f /tmp/traitor-conflicts.$$
-  fi
+  done
 
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    if git grep -nE '^<{7}|^={7}|^>{7}' -- '*.nix' '*.json' '*.jsonc' '*.toml' '*.yml' '*.yaml' '*.md' >/tmp/traitor-conflicts.$$ 2>/dev/null; then
+    if conflicts=$(git grep -nE "$pattern" -- '*.nix' '*.json' '*.jsonc' '*.toml' '*.yml' '*.yaml' '*.md'); then
       echo "traitor: tracked files contain conflict markers" >&2
-      cat /tmp/traitor-conflicts.$$ >&2
-      rm -f /tmp/traitor-conflicts.$$
+      printf '%s\n' "$conflicts" >&2
       exit 1
     fi
-    rm -f /tmp/traitor-conflicts.$$
   fi
 }
 
@@ -136,6 +135,7 @@ archive_inputs() {
   local flake_dir="$1"
   cd "$flake_dir"
   nix flake archive --no-update-lock-file >/dev/null
+  nix flake archive --no-update-lock-file ./inputs/personal >/dev/null
 }
 
 find_darwin_rebuild() {
@@ -328,17 +328,31 @@ run_rollback() {
 run_update() {
   local flake_dir
   flake_dir="$(resolve_flake_dir)"
-  cd "$flake_dir"
+  preflight "$flake_dir"
 
-  if (($#)); then
-    local input
-    for input in "$@"; do
-      nix flake update "$input"
-    done
-  else
+  if (($# == 0)); then
     nix flake update
+    nix flake update --flake ./inputs/personal
     nix run .#update-packages
+    return
   fi
+
+  # Refresh the relative root from its own lock, not from upstream.
+  local input root_names
+  local -a root_inputs=() personal_inputs=(root)
+  root_names=$(jq -er '.nodes[.root].inputs | keys | join(" ")' flake.lock)
+  for input in "$@"; do
+    if [[ $input == root/* || " $root_names " == *" ${input%%/*} "* ]]; then
+      root_inputs+=("${input#root/}")
+    elif [[ $input != root ]]; then
+      personal_inputs+=("$input")
+    fi
+  done
+
+  if ((${#root_inputs[@]})); then
+    nix flake update "${root_inputs[@]}"
+  fi
+  nix flake update --flake ./inputs/personal "${personal_inputs[@]}"
 }
 
 is_vps() {

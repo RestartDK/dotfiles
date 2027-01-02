@@ -1,10 +1,16 @@
 {
+  config,
   flake-parts-lib,
   inputs,
   lib,
   self,
   ...
 }:
+let
+  # Only these package definitions need machine inputs. Keep each lookup lazy:
+  # dev and Home Manager also enumerate packages on the same system.
+  personal = config.partitions.personal.extraInputs;
+in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption {
     options.localPackages = lib.mkOption {
@@ -24,7 +30,7 @@
     {
       localPackages = {
         omarchy-bar = pkgs.callPackage ../packages/omarchy-bar {
-          inherit (inputs.nixarchy.inputs) omarchy;
+          inherit (personal.nixarchy.inputs) omarchy;
         };
         repo-exec = pkgs.callPackage ../packages/repo-exec { };
         agent-desktop = pkgs.callPackage ../packages/agent-desktop { };
@@ -40,15 +46,15 @@
       packages =
         lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) config.localPackages
         // {
-          deploy-rs = inputs.deploy-rs.packages.${system}.default;
+          deploy-rs = personal.deploy-rs.packages.${system}.default;
           home-manager = inputs.home-manager.packages.${system}.default;
-          nixos-anywhere = inputs.nixos-anywhere.packages.${system}.default;
-          opnix = inputs.opnix.packages.${system}.default;
+          nixos-anywhere = personal.nixos-anywhere.packages.${system}.default;
+          opnix = personal.opnix.packages.${system}.default;
           omp = inputs.llm-agents.packages.${system}.omp;
           pi = inputs.llm-agents.packages.${system}.pi;
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
-          hermes-agent = inputs.hermes-agent.packages.${system}.minimal;
+          hermes-agent = personal.hermes-agent.packages.${system}.minimal;
         };
 
       apps = {

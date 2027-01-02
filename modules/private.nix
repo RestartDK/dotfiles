@@ -1,9 +1,4 @@
-{
-  config,
-  inputs,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
   private = config.private;
 in
@@ -13,7 +8,7 @@ in
     description = "Values the public tree must not carry: addresses, the domain, names, keys and secret references. Every module reads them from here.";
   };
 
-  config.private = import inputs.private;
+  config.private = import config.partitions.personal.extraInputs.private;
 
   config.flake.modules.nixos.private =
     { network, lib, ... }:
