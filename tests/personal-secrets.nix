@@ -140,16 +140,20 @@ assert mac.launchd.daemons.opnix-secrets.serviceConfig.RunAtLoad;
 assert twinMac.launchd.daemons.opnix-secrets.serviceConfig.RunAtLoad;
 assert nana.systemd.services.opnix-secrets.serviceConfig.User == "root";
 assert !nana.services.onepassword-secrets.systemdIntegration.enable;
-assert
-  let
-    home = cobb;
-  in
-  !(home.programs ? onepassword-secrets)
-  && !(home.home.file ? ".pi/agent/auth.json")
-  && !(home.home.sessionVariables ? OPENROUTER_API_KEY)
-  && !(home.home.sessionVariables ? OPENCODE_API_KEY)
-  && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".pi/agent/models.json".source
-  && home.home.file.".pi/agent/models.json".source == ../config/pi/agent/models.json;
+assert builtins.all
+  (
+    home:
+    !(home.programs ? onepassword-secrets)
+    && !(home.home.file ? ".pi/agent/auth.json")
+    && !(home.home.sessionVariables ? OPENROUTER_API_KEY)
+    && !(home.home.sessionVariables ? OPENCODE_API_KEY)
+    && pkgs.lib.hasPrefix "/nix/store/" home.home.file.".pi/agent/models.json".source
+    && home.home.file.".pi/agent/models.json".source == ../config/pi/agent/models.json
+  )
+  [
+    cobb
+    self.homeConfigurations.dkumlin.config
+  ];
 pkgs.runCommand "personal-secrets-tests"
   {
     nativeBuildInputs = [

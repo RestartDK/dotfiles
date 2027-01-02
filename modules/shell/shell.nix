@@ -1,8 +1,39 @@
 { config, ... }:
 let
   inherit (config.flake.modules) homeManager;
+  utilities =
+    pkgs: archiver: with pkgs; [
+      yq
+      file
+      ffmpeg
+      archiver
+      unzip
+      poppler-utils
+      resvg
+      imagemagick
+    ];
 in
 {
+  perSystem =
+    { config, pkgs, ... }:
+    {
+      devPackages = utilities pkgs pkgs._7zz ++ [
+        config.packages.repo-exec
+        pkgs.eza
+        pkgs.fd
+        pkgs.ripgrep
+        pkgs.fzf
+        pkgs.bat
+        pkgs.jq
+        pkgs.lazygit
+        pkgs.yazi
+        pkgs.zoxide
+        pkgs.direnv
+        pkgs.zsh
+        pkgs.starship
+      ];
+    };
+
   flake.modules.homeManager.shell =
     {
       config,
@@ -10,6 +41,9 @@ in
       pkgs,
       ...
     }:
+    let
+      archiver = if pkgs.config.allowUnfree then pkgs._7zz-rar else pkgs._7zz;
+    in
     {
       imports = [
         homeManager.repo-commands
@@ -39,7 +73,7 @@ in
         yazi = {
           enable = true;
           enableZshIntegration = lib.mkDefault false;
-          package = lib.mkDefault (pkgs.yazi.override { _7zz = pkgs._7zz-rar; });
+          package = lib.mkDefault (pkgs.yazi.override { _7zz = archiver; });
         };
         zoxide = {
           enable = true;
@@ -47,16 +81,7 @@ in
         };
       };
 
-      home.packages = with pkgs; [
-        yq
-        file
-        ffmpeg
-        _7zz-rar
-        unzip
-        poppler-utils
-        resvg
-        imagemagick
-      ];
+      home.packages = utilities pkgs archiver;
 
       programs.direnv = {
         enable = true;

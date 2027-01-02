@@ -1,20 +1,27 @@
+let
+  packages =
+    pkgs:
+    [
+      pkgs.rustc
+      pkgs.cargo
+      pkgs.rustfmt
+      pkgs.clippy
+      pkgs.pkg-config
+      pkgs.openssl
+      pkgs.gnumake
+    ]
+    ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.gcc;
+in
 {
-  flake.modules.homeManager.rust =
-    { lib, pkgs, ... }:
+  perSystem =
+    { pkgs, ... }:
     {
-      home.packages =
-        with pkgs;
-        [
-          rustc
-          cargo
-          rustfmt
-          clippy
-          pkg-config
-          openssl
-          gnumake
-        ]
-        ++ lib.optionals stdenv.hostPlatform.isLinux [
-          gcc
-        ];
+      devPackages = packages pkgs;
+    };
+
+  flake.modules.homeManager.rust =
+    { pkgs, ... }:
+    {
+      home.packages = packages pkgs;
     };
 }
