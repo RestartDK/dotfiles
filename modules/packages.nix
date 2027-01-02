@@ -77,7 +77,7 @@
   # The packages this flake contributes to Home Manager, as one typed option.
   #
   # The set travels with every Home Manager configuration that imports it,
-  # including consumers of homeManagerModules.default that run with
+  # including consumers of homeManagerModules.dev-config that run with
   # useGlobalPkgs and cannot take an overlay. Modules read
   # `config.my.packages.<name>`; a consumer replaces one package by setting that
   # attribute.

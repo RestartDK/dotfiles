@@ -41,11 +41,11 @@ let
       ];
     }
   ];
-  cobb =
+  managedHome =
     (inputs.home-manager.lib.homeManagerConfiguration {
-      pkgs = self.nixosConfigurations.srv-nana.pkgs;
+      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
-        self.homeManagerModules.default
+        self.homeManagerModules.dev-config
         {
           my.ai.profile = "work";
           home = {
@@ -151,7 +151,7 @@ assert builtins.all
     && home.home.file.".pi/agent/models.json".source == ../config/pi/agent/models.json
   )
   [
-    cobb
+    managedHome
     self.homeConfigurations.dkumlin.config
   ];
 pkgs.runCommand "personal-secrets-tests"

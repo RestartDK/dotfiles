@@ -195,7 +195,6 @@ in
 
     {
       imports = [
-        homeManager.cobb-forwarding
         homeManager.dev-toolchains
         homeManager.fleet
         homeManager.agent-desktop
