@@ -52,6 +52,14 @@ refuse 'review package drafts'
 rm "$menu/packages/draft.nix"
 [[ $(git diff --cached --name-only) == notes && ! -e $base/nixarchy/apps.nix ]]
 
+# Updating from the partition must check both locks before changing either.
+mkdir -p inputs/personal
+touch inputs/personal/flake.nix
+printf '<<<<<<< pending\n' >inputs/personal/flake.lock
+if (cd inputs/personal && "$TRAITOR" update private) >"$root/log" 2>&1; then exit 1; fi
+grep -Fq 'traitor: inputs/personal/flake.lock contains conflict markers' "$root/log"
+rm inputs/personal/flake.lock
+
 # Stop the real switch at traitor preflight, before nix flake archive.
 printf '<<<<<<< pending\n' >flake.lock
 refuse 'traitor: flake.lock contains conflict markers' --yes

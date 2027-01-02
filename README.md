@@ -3,6 +3,7 @@ flowchart TD
   flake["flake.nix"] -->|imports| features["modules/<br/>Shared features"]
   config["config/<br/>Tool settings"] --> features
 
+  inputs["inputs/personal/flake.nix"] -->|personal partition| hosts
   features --> hosts["modules/hosts/<br/>Each host selects its features"]
   features --> dev["modules/dev.nix<br/>Development tools"]
   dev --> shell["nix develop .#dev"]
@@ -19,6 +20,8 @@ flowchart TD
 ```
 
 ## Development tools
+
+The root lockfile covers the development shell, Home Manager module and editor. Hosts, deployments and repository checks use a separate lockfile in `inputs/personal`. Run `traitor update` to refresh both, or `traitor update <input>` to update one input.
 
 - `nix develop .#dev` opens a temporary development shell. It doesn't activate Home Manager or change your login shell.
 - Plain `nix develop` is for maintaining this repository.

@@ -41,6 +41,15 @@ jobs:
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
             access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
 
+      - name: Evaluate development tools without personal inputs
+        run: |
+          public=$(mktemp -d)
+          git archive HEAD -- . ':(exclude)inputs/personal' | tar -xC "$public"
+          cd "$public"
+          nix eval --no-update-lock-file .#devShells.x86_64-linux.dev.drvPath
+          nix eval --no-update-lock-file .#devShells.aarch64-darwin.dev.drvPath
+          nix eval --no-update-lock-file .#homeConfigurations.dkumlin.activationPackage.drvPath
+
       - name: Flake checks
         run: |
           nix build --no-link --print-build-logs \
