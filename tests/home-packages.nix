@@ -10,12 +10,20 @@ let
   macHome = self.darwinConfigurations.dkumlin-macbook-pro.config.home-manager.users.danielkumlin;
   devPackages = self.packages.x86_64-linux;
   devHome = self.homeConfigurations.dkumlin.config;
+  devPkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+  wrappedAgent =
+    name:
+    devPkgs.writeShellScriptBin name ''
+      exec ${devPackages.${name}}/bin/${name} "$@"
+    '';
   managedHome =
     (inputs.home-manager.lib.homeManagerConfiguration {
-      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      pkgs = devPkgs;
       modules = [
-        self.homeManagerModules.dev-config
+        self.homeManagerModules.dev
         {
+          my.packages.pi = wrappedAgent "pi";
+          my.packages.omp = wrappedAgent "omp";
           my.ai.profile = "work";
           my.pi.settingsFile = "config/pi/agent/settings-work.json";
           home = {
@@ -66,6 +74,8 @@ assert !devHome.home.file.".pi/agent/settings.json".force;
 assert !devHome.xdg.configFile."git/ignore".force;
 assert installs devPackages.pi devHome;
 assert installs devPackages.omp devHome;
+assert installs (wrappedAgent "pi") managedHome;
+assert installs (wrappedAgent "omp") managedHome;
 assert !(installs devPackages.pi managedHome);
 assert !(installs devPackages.omp managedHome);
 assert managedHome.home.file.".pi/agent/mcp.json".source == ../config/pi/agent/mcp-work.json;

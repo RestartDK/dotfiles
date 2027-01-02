@@ -17,7 +17,7 @@ in
     };
   };
 
-  config.flake.modules.homeManager.dev-config = {
+  config.flake.modules.homeManager.dev = {
     imports = [
       homeManager.packages
       homeManager.shell
@@ -27,24 +27,14 @@ in
       homeManager.agent-skills
       homeManager.dev-toolchains
       homeManager.gh
-      homeManager.omp
-      homeManager.pi
+      homeManager.omp-cli
+      homeManager.pi-cli
     ];
     disabledModules = [ homeManager.retire-checkout-links ];
     programs.git.enable = true;
   };
 
-  config.flake.modules.homeManager.dev = {
-    imports = [
-      homeManager.dev-config
-      homeManager.omp-cli
-      homeManager.pi-cli
-    ];
-  };
-
-  config.flake.homeManagerModules = {
-    inherit (homeManager) dev dev-config;
-  };
+  config.flake.homeManagerModules.dev = homeManager.dev;
 
   config.flake.homeConfigurations.dkumlin = inputs.home-manager.lib.homeManagerConfiguration {
     pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
