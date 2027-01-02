@@ -9,10 +9,10 @@ let
   encrypt = pkgs.writeShellScript "encrypt-probe" ''
     set -euo pipefail
     umask 077
-    key=/var/lib/sops-nix/key.txt
-    mkdir -p /var/lib/sops-nix
-    if [[ ! -e $key ]]; then ${pkgs.age}/bin/age-keygen -o "$key" 2>/dev/null; fi
-    public=$(${pkgs.age}/bin/age-keygen -y "$key")
+    key=/etc/ssh/ssh_host_ed25519_key
+    mkdir -p /etc/ssh
+    if [[ ! -e $key ]]; then ${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N "" -f "$key"; fi
+    public=$(${pkgs.ssh-to-age}/bin/ssh-to-age -i "$key.pub")
     ${pkgs.jq}/bin/jq -n --arg phase "$1" '{value: ($phase + "\n$HOME $(exit 2) # \"\\\n"), other: "private"}' |
       ${pkgs.sops}/bin/sops encrypt --age "$public" --input-type json --output-type yaml /dev/stdin >/run/probe.yaml
   '';
@@ -40,8 +40,7 @@ pkgs.testers.runNixOSTest {
     virtualisation.vlans = [ ];
     networking.useDHCP = false;
     sops = {
-      age.keyFile = "/var/lib/sops-nix/key.txt";
-      age.sshKeyPaths = [ ];
+      age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
       gnupg.sshKeyPaths = [ ];
       useSystemdActivation = true;
       # This guest creates its own mutable ciphertext after boot.
@@ -83,7 +82,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("${encrypt} second && systemctl restart sops-install-secrets")
     machine.wait_until_succeeds("test -e /run/geisha-probe/second", timeout=20)
     assert before.strip() and machine.succeed(invocation) == before
-    machine.succeed("systemctl stop geisha-probe sops-install-secrets; rm /var/lib/sops-nix/key.txt")
+    machine.succeed("systemctl stop geisha-probe sops-install-secrets; rm /etc/ssh/ssh_host_ed25519_key")
     machine.fail("systemctl start geisha-probe")
     machine.fail("systemctl is-active --quiet geisha-probe")
   '';

@@ -11,7 +11,7 @@ source "$2"
 name=geisha
 snapshot_host=srv-geisha
 expected_receiver=$3
-secrets=/run/secrets/geisha
+secrets=/run/geisha-onepassword
 credentials
 scratch=/var/tmp
 work=$(mktemp -d "$scratch/backup.XXXXXXXX")

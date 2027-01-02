@@ -17,8 +17,7 @@ done
 
 root=$tmp/root
 base=$tmp/bootstrap
-cd "$tmp"
-mkdir -p "$root/lost+found" "$base"/{etc/ssh,var/lib/{geisha,sops-nix,tailscale}}
+mkdir -p "$root/lost+found" "$base"/{etc/ssh,var/lib/{geisha,opnix,tailscale}}
 check_empty "$root"
 touch "$root/lost+found/recovered"
 reject check_empty "$root"
@@ -29,16 +28,8 @@ reject check_empty "$root"
 unlink "$root/lost+found"
 ssh-keygen -q -t ed25519 -N '' -f "$base/$host_key"
 pin=$(<"$base/$host_key.pub")
-encrypted=modules/hosts/srv-geisha/backup.yaml
-mkdir -p "$(dirname "$encrypted")"
-age-keygen -o "$base/$age_key" 2>/dev/null
-recipient=$(age-keygen -y "$base/$age_key")
-printf 'keys:\n  - &geisha %s\n' "$recipient" >.sops.yaml
-encrypt_backup() {
-  sops encrypt --age "$1" --input-type json --output-type yaml /dev/stdin >"$encrypted"
-}
-fixture='{"restic-repository":"repo","restic-ca":"cert","restic-password":"pw","restic-rest-password":"http","backup-databases":"{\"postgres\":{},\"redis\":{}}"}'
-encrypt_backup "$recipient" <<<"$fixture"
+echo 'synthetic' >"$base/$token"
+echo '{"synthetic":true}' >"$base/$refs"
 jq '{data_uuid}' <<<"$spec" >"$base/$backup"
 echo "$spec" >"$base/var/lib/geisha/storage.json"
 echo '{"_machinekey":"dGVzdA==","_current-profile":"cHJvZmlsZS10ZXN0","profile-test":"dGVzdA=="}' >"$base/$identity"
@@ -59,16 +50,10 @@ for state in '{"_machinekey":"dGVzdA=="}' '{"_machinekey":"dGVzdA==","profile-te
   reject check_seeds "$base" "$spec" "$pin"
 done
 cp "$root/$identity" "$base/$identity"
-mv .sops.yaml policy
+echo '{}' >"$base/$refs"
 reject check_seeds "$base" "$spec" "$pin"
-mv policy .sops.yaml
-rm "$encrypted"
-reject check_seeds "$base" "$spec" "$pin"
-other=$(age-keygen 2>/dev/null | age-keygen -y)
-encrypt_backup "$other" <<<"$fixture"
-reject check_seeds "$base" "$spec" "$pin"
-encrypt_backup "$recipient" <<<"$(jq 'del(.["restic-password"])' <<<"$fixture")"
-reject check_seeds "$base" "$spec" "$pin"
-encrypt_backup "$recipient" <<<"$fixture"
-printf 'keys:\n  - &geisha %s\n  - &recovery %s\n' "$other" "$recipient" >.sops.yaml
-reject check_seeds "$base" "$spec" "$pin"
+cp "$root/$refs" "$base/$refs"
+for value in '' $'two\nlines'; do
+  echo "$value" >"$base/$token"
+  reject check_seeds "$base" "$spec" "$pin"
+done

@@ -48,7 +48,7 @@ start_backup() {
   snapshot_host=$2
   metric=
   state=/var/lib/$name
-  secrets=/run/secrets/$name
+  secrets=/run/$name-onepassword
   passwords=$secrets/backup-databases
   [[ -d $state && ! -L $state && $(stat -c %u:%a "$state") == 0:700 ]]
   exec {lock}>>"$state/backup.lock"

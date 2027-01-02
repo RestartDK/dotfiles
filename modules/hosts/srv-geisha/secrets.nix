@@ -1,47 +1,63 @@
 { inputs, self, ... }:
 {
   flake.modules.nixos.srv-geisha =
+    { config, lib, ... }:
+    let
+      cfg = config.services.onepassword-secrets;
+      references = "/var/lib/geisha/opnix.json";
+      required = [
+        "restic-repository"
+        "restic-password"
+        "restic-rest-password"
+        "restic-ca"
+        "backup-databases"
+      ];
+    in
     {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    {
-      imports = [ inputs.sops-nix.nixosModules.sops ];
+      imports = [
+        inputs.opnix.nixosModules.default
+        inputs.sops-nix.nixosModules.sops
+      ];
 
+      # The installer and sshd both verify this key against the same host pin.
       sops = {
         useSystemdActivation = true;
-        age.keyFile = "/var/lib/sops-nix/key.txt";
-        age.sshKeyPaths = [ ];
+        age.sshKeyPaths = map (key: key.path) config.services.openssh.hostKeys;
         gnupg.sshKeyPaths = [ ];
       };
-
-      # Check the ciphertext in the same source tree that supplies the manifest.
       system.checks = [ self.checks.x86_64-linux.geisha-secret-policy ];
-      systemd.services.sops-install-secrets = lib.mkIf (config.sops.secrets != { }) {
-        preStart =
-          if builtins.pathExists ../../../.sops.yaml && builtins.pathExists ./backup.yaml then
-            ''
-              key=${config.sops.age.keyFile}
-              test ! -L "$key"
-              test "$(stat -c %u:%g:%a:%h "$key")" = 0:0:600:1
-              recipient=$(${pkgs.age}/bin/age-keygen -y "$key" 2>/dev/null)
-              [[ $recipient =~ ^age1[a-z0-9]+$ ]]
-              grep -Fxq "  - &geisha $recipient" ${../../../.sops.yaml}
-            ''
-          else
-            ''
-              echo 'Missing Geisha recipient policy or encrypted backup.yaml' >&2
-              exit 1
-            '';
-      };
 
-      systemd.tmpfiles.rules = [ "d /var/lib/geisha 0700 root root -" ];
-      # The offline installer verifies the staged identity before touching the disk.
-      system.extraDependencies = [
-        pkgs.age
-        pkgs.sops
+      services.onepassword-secrets = {
+        enable = true;
+        tokenFile = "/var/lib/opnix/token";
+        configFiles = [ references ];
+        outputDir = "/run/geisha-onepassword";
+      };
+      systemd.tmpfiles.rules = [
+        "d /var/lib/geisha 0700 root root -"
+        "d /var/lib/opnix 0700 root root -"
       ];
+      systemd.services.opnix-secrets = {
+        preStart = ''
+          test -s ${cfg.tokenFile}
+          test -s ${references}
+          test "$(stat -c %u:%g:%a ${references})" = 0:0:600
+        '';
+        postStart = lib.concatMapStringsSep "\n" (name: ''
+          test -s ${cfg.outputDir}/${name}
+          case "$(stat -c %u:%g:%a ${cfg.outputDir}/${name})" in
+            0:0:400|0:0:600) ;;
+            *) exit 1 ;;
+          esac
+        '') required;
+        serviceConfig = {
+          UMask = "0077";
+          StandardOutput = "null";
+          StandardError = "null";
+          PrivateTmp = true;
+          ProtectHome = true;
+          NoNewPrivileges = true;
+        };
+      };
     };
 }
