@@ -9,7 +9,7 @@ rex.set("resume.trust.omp", {
 rex.set("resume.trust.lazygit", { command = { "lazygit" }, detect = true })
 rex.set("resume.trust.htop", { command = { "htop" }, detect = true })
 rex.set("resume.trust.ssh", {
-  command = { "ssh", { "titan", "titan-2", "nana", "srv-nana", "hatchi", "srv-hatchi" } },
+  command = { "ssh", { "titan-2", "nana", "srv-nana", "hatchi", "srv-hatchi" } },
   detect = true,
 })
 
@@ -61,7 +61,7 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
   end)
 end
 
-local REX_HOSTS = { "titan", "titan-2", "srv-hatchi", "srv-nana", "dkumlin-framework" }
+local REX_HOSTS = { "titan-2", "srv-hatchi", "srv-nana", "dkumlin-framework" }
 
 local function hostname()
   local f = io.open("/etc/hostname")

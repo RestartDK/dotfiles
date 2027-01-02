@@ -40,7 +40,7 @@ in
       # OpenSSH receives the hidden answer directly over its askpass pipe.
       askpass = pkgs.writeScript "work-ssh-askpass" ''
         #!/usr/bin/osascript
-        return text returned of (display dialog "Unlock ${cfg.identities.titan} for Titan login and Git signing." default answer "" with hidden answer with title "Work SSH agent")
+        return text returned of (display dialog "Unlock ${cfg.identities.titan} for ${cfg.rexHost} login and Git signing." default answer "" with hidden answer with title "Work SSH agent")
       '';
     in
     {
@@ -50,7 +50,7 @@ in
           description = "Trusted SSH alias whose Rex sessions may use the work agent.";
         };
         identities.github = identity "GitHub authentication";
-        identities.titan = identity "Titan login and commit signing";
+        identities.titan = identity "Work SSH login and commit signing";
       };
 
       config = {
@@ -68,7 +68,6 @@ in
             IdentitiesOnly = true;
             AddKeysToAgent = true;
           };
-          titan.IdentityFile = titanKey;
           "titan-2".IdentityFile = titanKey;
         };
 
@@ -200,13 +199,6 @@ in
             User = "dkumlin";
           }
           // fleetIdentity;
-
-          titan = {
-            HostName = "titan";
-            Port = 2222;
-            User = "daniel";
-          }
-          // titanAuth;
 
           "titan-2" = {
             HostName = "titan-2";
