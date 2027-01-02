@@ -225,9 +225,6 @@ in
         };
       };
 
-      # The direct Tailscale path to titan-2 stalls even when Titan can reach it.
-      programs.ssh.settings."titan-2".ProxyJump = "titan";
-
       programs.rex = {
         enable = true;
         config = ../../../config/rex/init.lua;

@@ -1,4 +1,4 @@
--- Both invocations run on the Mac. Only the forwarding worker connects to Titan.
+-- Both invocations run on the Mac. Only the forwarding worker connects to the remote host.
 -- Keep children in their script's top-level scope so Rex reaps them on exit.
 local cfg = rex.args
 local env = { SSH_AUTH_SOCK = cfg.socket, SSH_ASKPASS_REQUIRE = "never" }
@@ -59,14 +59,14 @@ local function startAgent()
       env = { SSH_AUTH_SOCK = cfg.socket, SSH_ASKPASS = cfg.askpass, SSH_ASKPASS_REQUIRE = "force" },
     }))
     if not unlock.ok then
-      io.stderr:write("Titan is locked. Unlock with an interactive Titan login.\n")
+      io.stderr:write("Work key is locked. Unlock it with an interactive login to ", cfg.server, ".\n")
     end
   end
   return agent
 end
 
 local function loadGithub(alreadyLoaded)
-  -- A GitHub connection can auto-add its key while Titan is locked.
+  -- A GitHub connection can auto-add its key while the work key is locked.
   -- OpenSSH only moves an identity to the end if we remove it first.
   if alreadyLoaded then
     assert(rex.exec({ "ssh-add", "-q", "-d", cfg.githubKey .. ".pub" }, { env = env }).ok)
