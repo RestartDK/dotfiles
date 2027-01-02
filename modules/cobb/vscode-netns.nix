@@ -1,11 +1,9 @@
 {
   flake.modules.homeManager.cobb-vscode-netns =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
 
     {
-      # The portable live .zshrc sources this optional fragment before loading the
-      # rest of the shell. It is inert away from Cobb hosts and non-VS Code shells.
-      xdg.configFile."shell/cobb-vscode-netns.zsh".text = ''
+      programs.zsh.initContent = lib.mkOrder 500 ''
         if [[ -n "''${VSCODE_IPC_HOOK_CLI:-}" ]] && [[ -e /var/run/netns/dev-$USER ]]; then
           current_ns="$(${pkgs.coreutils}/bin/stat -Lc '%d:%i' /proc/self/ns/net)"
           target_ns="$(${pkgs.coreutils}/bin/stat -Lc '%d:%i' /var/run/netns/dev-$USER)"

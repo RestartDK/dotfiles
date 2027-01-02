@@ -1,64 +1,49 @@
-local M = {}
-
--- Written by theme(1) from the active palette, outside config/nvim so the live
--- checkout stays the only writer of this directory. It names the plugin, the
--- option that selects the variant, and the variant, so this file holds no table
--- of its own.
-local state_path = (vim.env.XDG_DATA_HOME or (vim.env.HOME .. "/.local/share")) .. "/theme/nvim.lua"
-
-local function read_state()
-  local ok, state = pcall(dofile, state_path)
-  if ok and type(state) == "table" and state.plugin and state.option and state.variant then
-    return state
-  end
-  return { plugin = "tokyonight", option = "style", variant = "night", mode = "dark" }
+if vim.g.neorex then
+  vim.cmd.colorscheme("neorex")
+  return
 end
 
-local function apply(state)
-  if M.applied_plugin == state.plugin and M.applied_variant == state.variant then
+local path = (vim.env.XDG_DATA_HOME or (vim.env.HOME .. "/.local/share")) .. "/theme/nvim.lua"
+local scheme
+local function sync()
+  if vim.fn.filereadable(path) == 0 then
     return
   end
-
-  vim.o.background = state.mode == "light" and "light" or "dark"
-
-  local opts = {
-    [state.option] = state.variant,
-    styles = { sidebars = "transparent", floats = "transparent" },
-  }
-
-  -- The two plugins spell transparency and terminal colours differently.
-  if state.plugin == "catppuccin" then
-    opts.transparent_background = true
-    opts.term_colors = true
-  else
-    opts.transparent = true
-    opts.terminal_colors = true
-    opts.on_colors = function(colors)
-      colors.bg_gutter = "none"
-    end
+  local p = dofile(path)
+  if not p.scheme or p.scheme == scheme then
+    return
   end
-
-  require(state.plugin).setup(opts)
-
-  M.applied_plugin = state.plugin
-  M.applied_variant = state.variant
-
-  vim.cmd.colorscheme(state.plugin)
+  scheme = p.scheme
+  vim.o.background = p.mode
+  vim.cmd.colorscheme("default")
+  local groups = {
+    Normal = { fg = p.foreground, bg = p.background },
+    NormalFloat = { fg = p.foreground, bg = p.surface },
+    StatusLine = { fg = p.background, bg = p.accent, bold = true },
+    StatusLineNC = { fg = p.foreground, bg = p.surface },
+    CursorLine = { bg = p.surface },
+    CursorLineNr = { fg = p.accent, bold = true },
+    LineNr = { fg = p.muted },
+    Visual = { bg = p.selection },
+    Pmenu = { link = "NormalFloat" },
+    PmenuSel = { link = "StatusLine" },
+    Comment = { fg = p.muted, italic = true },
+    String = { fg = p.green },
+    Function = { fg = p.blue },
+    Statement = { fg = p.magenta },
+    Constant = { fg = p.orange },
+    Identifier = { fg = p.foreground },
+    Type = { fg = p.cyan },
+    Special = { fg = p.yellow },
+    DiagnosticError = { fg = p.red },
+    DiagnosticWarn = { fg = p.yellow },
+    DiagnosticInfo = { fg = p.blue },
+    DiagnosticHint = { fg = p.cyan },
+  }
+  for name, attrs in pairs(groups) do
+    vim.api.nvim_set_hl(0, name, attrs)
+  end
 end
 
--- Re-read on refocus rather than on a timer. theme(1) may have run while Neovim
--- was in the background.
-function M.sync()
-  apply(read_state())
-end
-
-function M.setup()
-  M.sync()
-
-  vim.api.nvim_create_autocmd("FocusGained", {
-    group = vim.api.nvim_create_augroup("DanielThemeSync", { clear = true }),
-    callback = M.sync,
-  })
-end
-
-return M
+sync()
+vim.api.nvim_create_autocmd("FocusGained", { callback = sync })

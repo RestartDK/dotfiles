@@ -2,8 +2,6 @@
   description = "Daniel's Nix-native cross-device configuration";
 
   inputs = {
-    # The top-level configuration every file under ./modules belongs to, and
-    # the library that imports them all.
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     import-tree.url = "github:vic/import-tree";
@@ -51,13 +49,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Private repo: the git fetcher uses git credentials instead of the
-    # anonymous API.
-    # Mangy is an application with its own lockfile. It builds and runs on the
-    # nixpkgs it pins, so a bump here cannot change its bun.
     mangy.url = "git+https://github.com/RestartDK/mangy?ref=main";
 
-    # Release each Geisha application independently, with its own locked toolchain.
     bugpoint.url = "github:RestartDK/bugpoint";
     capstone.url = "github:RestartDK/capstone";
     complai.url = "github:RestartDK/compl.ai";
@@ -73,15 +66,18 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Rex terminal multiplexer: prebuilt CLI plus its home-manager module.
-    # Preview channel to match the manually installed Rex Beta app on macOS.
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Keep Rex Rune's nixpkgs pin for its Rust and Zig toolchain.
     rex-rune.url = "github:shuv1337/rex-rune/v0.23.1";
+
+    neovim-nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    neorex = {
+      url = "github:alexrlocke/neorex/v0.3.4";
+      inputs.nixpkgs.follows = "neovim-nixpkgs";
+    };
 
     nixarchy.url = "github:olafkfreund/nixarchy/release";
     nixarchy.inputs.nixpkgs.follows = "nixpkgs-unstable";
@@ -105,8 +101,5 @@
 
   };
 
-  # The dendritic pattern (https://github.com/mightyiam/dendritic): this file
-  # is the only entry point, and every Nix file under ./modules is a module of
-  # one flake-parts configuration. Paths containing "/_" are not imported.
   outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

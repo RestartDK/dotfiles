@@ -1,27 +1,17 @@
--- Rex keys: cmd shortcuts, a ctrl+x leader tree, and vim-style
--- ctrl+h/j/k/l that hands the key to (n)vim when it is in front.
+dofile(os.getenv("HOME") .. "/.config/rex/neorex.lua")
 
 local L = "ctrl+x>"
 
--- Program resume -----------------------------------------------------------
--- OMP reports a session file. Only trust the native launcher and default store.
 rex.set("resume.trust.omp", {
   command = { "omp", "--restore", rex.match.under("~/.omp/agent/sessions") },
 })
 
--- These programs do not report a session. Relaunch the foreground command
--- without extra arguments. SSH only reconnects to our configured aliases.
 rex.set("resume.trust.lazygit", { command = { "lazygit" }, detect = true })
 rex.set("resume.trust.htop", { command = { "htop" }, detect = true })
 rex.set("resume.trust.ssh", {
   command = { "ssh", { "titan", "titan-2", "nana", "srv-nana", "hatchi", "srv-hatchi" } },
   detect = true,
 })
-
--- Vim-aware pane navigation -------------------------------------------------
--- In (n)vim the key is typed into the editor, so its own splits move first;
--- config/nvim/lua/daniel/core/terminal_nav.lua hands off to Rex at the edge.
--- Anywhere else the key moves Rex focus.
 
 local VIM = { nvim = true, vim = true, vi = true }
 local CTRL_BYTE = { h = "\b", j = "\n", k = "\v", l = "\f" }
@@ -39,8 +29,6 @@ local function focus(ctx, direction)
   rex.call("session.focus_direction", { session_id = ctx.session_id, direction = direction })
 end
 
--- Tiling-style swap: trade places with the neighbour in a direction and keep
--- focus on the pane that moved.
 local function swap(ctx, direction)
   local sid, me = ctx.session_id, ctx.block_id
   focus(ctx, direction)
@@ -73,8 +61,6 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
   end)
 end
 
--- Every machine that runs a Rex server. Each one lists the others as hosts,
--- so the pickers below see them all; `rex do` scripts reach these hosts.
 local REX_HOSTS = { "titan", "titan-2", "srv-hatchi", "srv-nana", "dkumlin-framework" }
 
 local function hostname()
@@ -90,15 +76,9 @@ end
 local this_host = hostname()
 for _, label in ipairs(REX_HOSTS) do
   if label ~= this_host then
-    -- These hosts accept Rex only over ssh; nothing listens on the network.
     rex.host({ label = label, endpoint = "ssh://" .. label })
   end
 end
-
--- Pickers --------------------------------------------------------------------
--- A key-bound action can't call other servers (rex.servers() is empty there),
--- so the pickers run their cross-host work as `rex do` scripts. The server's
--- PATH is the system default, so find the rex CLI by its full path.
 
 local HERE = "here"
 
@@ -129,8 +109,6 @@ local function rex_do(src, env)
   return rex.json.decode(r.stdout)
 end
 
--- Lists sessions, and with REX_SCAN_AGENTS=1 the agents in them, on this
--- server and every host.
 local SCAN = [==[
 local AGENT_PROCESSES = {
   claude = "claude-code",
@@ -192,7 +170,6 @@ end
 return out
 ]==]
 
--- Focuses REX_BLOCK (if set) and shows REX_SESSION from host REX_HOST in this app.
 local SHOW_REMOTE = [==[
 local host, sid, bid = os.getenv("REX_HOST"), os.getenv("REX_SESSION"), os.getenv("REX_BLOCK")
 local srv = rex.server(host)
@@ -264,8 +241,6 @@ rex.action({
   end,
 })
 
--- Direct shortcuts --------------------------------------------------------
-
 rex.bind("cmd+t", "client.tab.new")
 rex.bind("cmd+w", "client.tab.close")
 rex.bind("ctrl+tab", "client.tab.next")
@@ -299,8 +274,6 @@ for i = 1, 9 do
   rex.bind("cmd+" .. i, "client.tab.goto", { index = i })
 end
 
--- Leader: ctrl+x -----------------------------------------------------------
-
 rex.bind(L .. "shift+l", "pane.split.right")
 rex.bind(L .. "shift+j", "pane.split.down")
 rex.bind(L .. "c", "client.tab.new")
@@ -311,11 +284,9 @@ for i = 1, 9 do
   rex.bind(L .. "alt+" .. i, "client.tab.goto", { index = i })
 end
 
--- e: sidebar
 rex.bind(L .. "e>e", "client.sidebar.toggle")
 rex.bind(L .. "e>w", "client.sidebar.filter.focus")
 
--- p: panes (focus stays on ctrl+h/j/k/l; p h/j/k/l swaps with the neighbour)
 rex.bind(L .. "p>x", "pane.close")
 rex.bind(L .. "p>z", "pane.zoom")
 rex.bind(L .. "p>=", "pane.balance")
@@ -329,18 +300,15 @@ for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   end)
 end
 
--- t: tabs
 rex.bind(L .. "t>o", "client.tab.new")
 rex.bind(L .. "t>x", "client.tab.close")
 rex.bind(L .. "t>n", "client.tab.next")
 rex.bind(L .. "t>p", "client.tab.previous")
 
--- s: sessions
 rex.bind(L .. "s>n", "session.new")
 rex.bind(L .. "s>w", "session.close")
 rex.bind(L .. "s>s", "session.switch")
 
--- f: find
 rex.bind(L .. "f>a", "client.sidebar.activity.toggle")
 rex.bind(L .. "a", "go_to_agent")
 rex.bind(L .. "f>d", "pane.go_to_directory")
@@ -349,10 +317,8 @@ rex.bind(L .. "f>p", "pane.go_to")
 rex.bind(L .. "f>s", "session.switch")
 rex.bind(L .. "f>h", "client.palette.toggle")
 
--- r: resize mode, then h/j/k/l, escape to leave
 rex.mode("resize")
 rex.bind(L .. "r", "client.mode.enter", { name = "resize" })
--- A key in a mode is written "<mode>/<key>"; outside the mode it does nothing.
 for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   rex.bind("resize/" .. key, "pane.resize", { direction = dir, amount = 5 })
 end

@@ -23,6 +23,8 @@ in
         homeManager.ssh
       ];
 
+      programs.rex.config = ../../../config/rex/init.lua;
+
       home = {
         username = osConfig.my.host.userName;
         homeDirectory = osConfig.my.host.homeDirectory;
