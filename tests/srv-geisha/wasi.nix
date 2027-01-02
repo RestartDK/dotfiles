@@ -78,7 +78,7 @@ let
   # Probe the worker's OS boundary independently of the WebAssembly guest.
   probe = pkgs.writeShellScript "check-worker-isolation" ''
     set -eu
-    test ! -r /run/geisha-onepassword/fixture
+    test ! -r /run/secrets/fixture
     test ! -r /srv/geisha/apps/fixture
     ${pkgs.python3.interpreter} -I -S - <<'PY'
     import os, socket
@@ -125,7 +125,7 @@ in
     };
     testScript = ''
       machine.start()
-      machine.succeed("mkdir -p /run/geisha-onepassword /srv/geisha/apps; touch /run/geisha-onepassword/fixture /srv/geisha/apps/fixture; chmod 644 /run/geisha-onepassword/fixture /srv/geisha/apps/fixture")
+      machine.succeed("mkdir -p /run/secrets /srv/geisha/apps; touch /run/secrets/fixture /srv/geisha/apps/fixture; chmod 644 /run/secrets/fixture /srv/geisha/apps/fixture")
       machine.succeed("systemctl start geisha-{bugpoint-mcp,complai}-wasi.socket")
       bug = "${wasiClients.geisha-bugpoint-mcp}"
       rules = "${wasiClients.geisha-complai}"

@@ -80,18 +80,18 @@ pkgs.testers.runNixOSTest {
         ExecStart = "${pkgs.util-linux}/bin/findmnt -rn -M /srv/geisha -t tmpfs -O rw";
       };
     };
-    systemd.services.opnix-secrets = {
+    systemd.services.sops-install-secrets = {
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
         UMask = "0077";
       };
       script = ''
-        mkdir -p /run/geisha-onepassword
         head -c 32 /dev/urandom | base64 > /run/redis-test
-        for name in flox holodeck; do
-          echo "user default on >$(cat /run/redis-test) ~* +@all" > "/run/geisha-onepassword/$name-redis.acl"
-        done
+        ${pkgs.lib.concatMapStringsSep "\n" (store: ''
+          mkdir -p "$(dirname ${store.aclFile})"
+          echo "user default on >$(cat /run/redis-test) ~* +@all" > ${store.aclFile}
+        '') (builtins.attrValues fixtures.redis)}
       '';
     };
   };

@@ -26,5 +26,8 @@ jobs:
       - uses: DeterminateSystems/determinate-nix-action@v3.21.9
         with:
           extra-conf: |
+            # Keep the four service VMs and the SOPS build from competing
+            # with the WASI worker's production handshake deadline.
+            max-jobs = 1
             access-tokens = github.com=${{ secrets.DOTFILES_PRIVATE_TOKEN }}
       - run: ./bin/traitor verify "$TARGET"

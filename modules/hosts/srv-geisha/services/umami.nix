@@ -8,7 +8,11 @@
     }:
     let
       cfg = config.geisha.umami;
-      inherit (config.geisha) secretRoot;
+      secretKeys = [
+        "app-secret"
+        "database-url"
+      ]
+      ++ lib.optional cfg.twoFactor "two-factor-encryption-key";
       port = 13114;
     in
     {
@@ -25,15 +29,25 @@
           };
         }
         (lib.mkIf cfg.enable {
+          sops.secrets = lib.genAttrs' secretKeys (
+            key:
+            lib.nameValuePair "umami/${key}" {
+              inherit key;
+              sopsFile = ./umami.yaml;
+              restartUnits = [ "umami.service" ];
+            }
+          );
           services.umami = {
             enable = true;
             createPostgresqlDatabase = false;
             settings = {
               PORT = port;
               HOSTNAME = "127.0.0.1";
-              APP_SECRET_FILE = "${secretRoot}/umami-app-secret";
-              DATABASE_URL_FILE = "${secretRoot}/umami-database-url";
-              TWO_FACTOR_ENCRYPTION_KEY_FILE = lib.mkIf cfg.twoFactor "${secretRoot}/umami-two-factor";
+              APP_SECRET_FILE = config.sops.secrets."umami/app-secret".path;
+              DATABASE_URL_FILE = config.sops.secrets."umami/database-url".path;
+              TWO_FACTOR_ENCRYPTION_KEY_FILE =
+                lib.mkIf cfg.twoFactor
+                  config.sops.secrets."umami/two-factor-encryption-key".path;
             };
           };
           geisha.unitPolicy.umami = {

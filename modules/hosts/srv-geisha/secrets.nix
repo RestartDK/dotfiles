@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   flake.modules.nixos.srv-geisha =
     { config, lib, ... }:
@@ -14,7 +14,19 @@
       ];
     in
     {
-      imports = [ inputs.opnix.nixosModules.default ];
+      imports = [
+        inputs.opnix.nixosModules.default
+        inputs.sops-nix.nixosModules.sops
+      ];
+
+      # The installer and sshd both verify this key against the same host pin.
+      sops = {
+        useSystemdActivation = true;
+        age.sshKeyPaths = map (key: key.path) config.services.openssh.hostKeys;
+        gnupg.sshKeyPaths = [ ];
+      };
+      system.checks = [ self.checks.x86_64-linux.geisha-secret-policy ];
+
       services.onepassword-secrets = {
         enable = true;
         tokenFile = "/var/lib/opnix/token";

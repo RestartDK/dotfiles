@@ -33,6 +33,8 @@
     nixos-anywhere.inputs.disko.follows = "disko";
     opnix.url = "github:brizzbuzz/opnix/0ea3a9e6a94fdd0c444aa7729b98e568a0588222";
     opnix.inputs.nixpkgs.follows = "nixpkgs";
+    sops-nix.url = "github:Mic92/sops-nix/031cadb3ecf121a36c6808fd920bc7475e4215e7";
+    sops-nix.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs/414ac5f35d79aabe5a0bf52451d8cf61eadf6c88";
     deploy-rs.inputs.nixpkgs.follows = "nixpkgs";
 

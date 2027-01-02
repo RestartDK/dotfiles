@@ -26,7 +26,7 @@
             message = "Bugpoint requires operator authentication on both origins.";
           }
         ];
-        geisha.apps.bugpoint-mcp = {
+        server.apps.bugpoint-mcp = {
           package = packages.mcp;
           executable = "mcp";
           persistent = true;

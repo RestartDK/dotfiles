@@ -34,7 +34,6 @@ in
     let
       inherit (config.geisha)
         dataRoot
-        secretRoot
         postgres
         redis
         ;
@@ -96,7 +95,7 @@ in
             "!${dir}/appendonly.aof"
           ];
           serviceConfig = {
-            LoadCredential = [ "users.acl:${secretRoot}/${name}-redis.acl" ];
+            LoadCredential = [ "users.acl:${store.aclFile}" ];
             BindPaths = [ "${dir}:/run/${redisUnit name}/data" ];
           };
           postStart = ''
@@ -126,6 +125,7 @@ in
               options = {
                 inherit port;
                 appendOnly = mkOption { type = types.bool; };
+                aclFile = mkOption { type = types.strMatching "/run/secrets/.+"; };
               };
             }
           );

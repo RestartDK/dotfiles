@@ -99,7 +99,14 @@ assert ssh.authorizedKeysFiles == [ "/etc/ssh/authorized_keys.d/%u" ];
 assert map (key: key.path) ssh.hostKeys == [ "/etc/ssh/ssh_host_ed25519_key" ];
 assert pinMatches && distinctKeys && keysMatch;
 assert account.linger && home.services.rex.enable && home.services.rex.extraListen == [ ];
+assert
+  cfg.sops.age.keyFile == null && cfg.sops.age.sshKeyPaths == [ "/etc/ssh/ssh_host_ed25519_key" ];
+assert cfg.sops.gnupg.sshKeyPaths == [ ];
+assert cfg.sops.useSystemdActivation && cfg.sops.validateSopsFiles;
 assert cfg.services.onepassword-secrets.enable && cfg.services.onepassword-secrets.users == [ ];
+assert cfg.services.onepassword-secrets.outputDir == "/run/geisha-onepassword";
+assert lib.elem "opnix-secrets.service" cfg.systemd.services.geisha-backup.requires;
+assert !(lib.elem "sops-install-secrets.service" cfg.systemd.services.geisha-backup.after);
 assert cfg.services.prometheus.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.node.listenAddress == "127.0.0.1";
 assert cfg.services.prometheus.exporters.blackbox.listenAddress == "127.0.0.1";
