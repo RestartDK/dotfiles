@@ -3,7 +3,6 @@
     { lib, pkgs, ... }:
 
     {
-      # Enter the development namespace before completion and prompt setup.
       programs.zsh.initContent = lib.mkOrder 500 ''
         if [[ -n "''${VSCODE_IPC_HOOK_CLI:-}" ]] && [[ -e /var/run/netns/dev-$USER ]]; then
           current_ns="$(${pkgs.coreutils}/bin/stat -Lc '%d:%i' /proc/self/ns/net)"

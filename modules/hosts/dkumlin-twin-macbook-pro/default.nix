@@ -168,10 +168,7 @@ in
 
       system = {
         primaryUser = "danielkumlin";
-        # Keep macOS's per-display work area. SketchyBar covers the menu strip
-        # until the tray is clicked, so Spaceman needs no extra top gap.
         defaults.NSGlobalDomain._HIHideMenuBar = false;
-        # Keep the Home Manager copy on the release pinned in the dotfiles.
         defaults.CustomUserPreferences."com.earendil.pi-roam" = {
           SUEnableAutomaticChecks = false;
           SUAutomaticallyUpdate = false;

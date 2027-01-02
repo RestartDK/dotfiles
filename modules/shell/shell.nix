@@ -60,7 +60,6 @@ in
 
       programs.direnv = {
         enable = true;
-        # repo-env runs direnv after the selected repository provider.
         enableZshIntegration = lib.mkDefault false;
         config = {
           global = {
@@ -91,8 +90,6 @@ in
         };
         siteFunctions.pi = ''command repo-exec env -u PI_CODING_AGENT_DIR pi "$@"'';
 
-        # Optional tool directories are relative to HOME. Only add installed
-        # tools, and don't move entries inherited from a development shell.
         localVariables = {
           _profileBins = [
             "${config.xdg.stateHome}/nix/profiles/home-manager/home-path/bin"
@@ -132,7 +129,6 @@ in
               fi
             }
 
-            # Reinsert both profiles, managed first, even in nested shells.
             path=("''${(@)path:|_profileBins}")
             for dir in /run/current-system/sw/bin "$HOME/.nix-profile/bin" $_profileBins /opt/homebrew/bin; do
               _prepend_bin "$dir"

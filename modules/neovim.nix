@@ -21,7 +21,6 @@ in
     }:
     let
       inherit (config.my.packages) neovim neorex;
-      # NeoRex starts nvim by name. Keep nvim itself usable by scripts and nested terminals.
       editor = pkgs.writeShellScriptBin "v" ''
         if [[ -t 0 && -n ''${REX_BLOCK:-} && -z ''${NVIM:-} ]] && command -v rex >/dev/null; then
           export PATH="${lib.makeBinPath [ neovim ]}:$PATH"
@@ -30,7 +29,6 @@ in
         exec ${lib.getExe neovim} "$@"
       '';
 
-      # Use nixpkgs' matched parser/query revisions, never the plugin's Lua runtime.
       ts =
         inputs.neovim-nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.vimPlugins.nvim-treesitter;
       languages = [
@@ -112,7 +110,6 @@ in
         force = true;
       };
 
-      # Load the same prompt action as the installed frontend, not a mutable copy.
       xdg.configFile."rex/neorex.lua".source = "${neorex}/share/neorex/runtime/rex/neorex.lua";
     };
 }

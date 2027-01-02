@@ -17,7 +17,6 @@ api.nvim_create_autocmd("LspAttach", {
     local client = lsp.get_client_by_id(ev.data.client_id)
     if client:supports_method("textDocument/completion", ev.buf) then
       vim.bo[ev.buf].complete = "o,.,w,b"
-      -- Native completion expands LSP snippets and provides Tab / Shift-Tab jumps.
       lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
     end
   end,
@@ -88,8 +87,6 @@ local function tailwind_root(buf, start)
   end
 end
 
--- Vue sends notifications without a buffer ID. Start it after TypeScript attaches
--- and route each request to the TS client for that same project, not the current tab.
 local function vue_root(buf, start)
   local function ready()
     local ts = lsp.get_clients({ bufnr = buf, name = "ts_ls" })[1]

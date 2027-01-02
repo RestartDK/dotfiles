@@ -3,7 +3,6 @@ if vim.g.neorex then
   return
 end
 
--- The runtime theme command writes the active palette on Stylix-managed hosts.
 local path = (vim.env.XDG_DATA_HOME or (vim.env.HOME .. "/.local/share")) .. "/theme/nvim.lua"
 local scheme
 local function sync()

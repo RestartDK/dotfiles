@@ -1,4 +1,3 @@
--- Only plain Neovim has internal splits. At the edge, hand focus to the multiplexer.
 for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   vim.keymap.set("n", "<C-" .. key .. ">", function()
     local prev = vim.api.nvim_get_current_win()

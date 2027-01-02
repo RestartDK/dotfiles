@@ -105,7 +105,6 @@ api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
 vim.keymap.set("n", "<leader>l", function()
   local buf = api.nvim_get_current_buf()
   lint(buf)
-  -- Oxlint runs as a language server so unsaved edits are linted too.
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf, method = "textDocument/diagnostic" })) do
     client:request("textDocument/diagnostic", {
       identifier = vim.tbl_get(client.server_capabilities, "diagnosticProvider", "identifier"),

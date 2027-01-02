@@ -38,7 +38,6 @@ local function commands(buf, path, range)
     table.insert(black, "-")
     return { { "isort", "--stdout", "--filename", path, "-" }, black }
   elseif ft == "rust" then
-    -- rust-analyzer passes the crate's edition to rustfmt, including workspace inheritance.
     if
       range or not vim.lsp.get_clients({ bufnr = buf, name = "rust_analyzer", method = "textDocument/formatting" })[1]
     then
@@ -47,8 +46,6 @@ local function commands(buf, path, range)
   end
 end
 
--- Keep unchanged lines and marks intact. For tools without range support, only
--- take edits within the selection, splitting adjacent line replacements at its edges.
 local function apply(buf, input, output, range)
   if output == input then
     return
